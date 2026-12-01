@@ -11,6 +11,7 @@ import clock3 from 'lucide-static/icons/clock-3.svg?raw';
 import cloudRain from 'lucide-static/icons/cloud-rain.svg?raw';
 import coins from 'lucide-static/icons/coins.svg?raw';
 import crown from 'lucide-static/icons/crown.svg?raw';
+import eye from 'lucide-static/icons/eye.svg?raw';
 import handCoins from 'lucide-static/icons/hand-coins.svg?raw';
 import landmark from 'lucide-static/icons/landmark.svg?raw';
 import layers from 'lucide-static/icons/layers.svg?raw';
@@ -47,6 +48,7 @@ const icons = {
   'cloud-rain': cloudRain,
   'coins': coins,
   'crown': crown,
+  'eye': eye,
   'hand-coins': handCoins,
   'landmark': landmark,
   'layers': layers,

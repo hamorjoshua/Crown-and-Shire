@@ -3,9 +3,10 @@ import '@fontsource-variable/fraunces';
 import './style.css';
 import { icon } from './icons.js';
 import {
-  SHIRES, POLICIES, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
-  newRealm, number, petitionDetails, rule, setPolicy, shireInfo, shireRoutes, shireStatus, weatherName,
+  SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
+  newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
+import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
 
 const STORAGE_KEY = 'crown-and-shire-v1';
 const TABS = [
@@ -20,11 +21,14 @@ const app = document.querySelector('#app');
 const announcement = document.querySelector('#announcement');
 const fallback = newRealm();
 let state = fallback;
-let catchUpResult = 0;
+let notice = null;
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   if (saved?.version === fallback.version && saved.shires?.length === SHIRES.length && Number.isFinite(saved.savedAt)) {
-    ({ state, seasons: catchUpResult } = catchUp({ routes: {}, ...saved }, Date.now()));
+    const before = { routes: {}, ...saved };
+    const result = catchUp(before, Date.now());
+    state = result.state;
+    if (result.seasons) notice = summarizeAbsence(before, state, result.seasons);
   }
 } catch {
   // An unavailable save store still allows play for the current session.
@@ -33,10 +37,12 @@ let selectedShire = 'reedmere';
 let selectedPetition = state.petitions[0]?.id;
 let tab = 'realm';
 let mapMode = 'map';
-let notice = catchUpResult ? `While you were away, ${catchUpResult} ${catchUpResult === 1 ? 'season passed' : 'seasons passed'}.` : '';
+let watching = false;
 let previousFrame = Date.now();
 let previousSave = Date.now();
 let storageAvailable = true;
+let watchLock;
+let lockPending = false;
 
 const strip = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -96,22 +102,86 @@ function stats() {
   </section>`;
 }
 
-function realmMap() {
+const FORECAST_LABELS = { secure: 'Enough grain expected', 'at-risk': 'Could run short', short: 'Shortfall expected' };
+
+function tradeMovements() {
+  return state.shires.flatMap((receiver) => (receiver.report?.partners ?? []).flatMap((partner) => {
+    const from = shireInfo(partner.id) ?? SHIRES.find(({ name }) => name === partner.name);
+    return from ? [{ from, to: shireInfo(receiver.id), grain: partner.grain }] : [];
+  }));
+}
+
+function routeStyle(from, to) {
+  return `--sx:${from.x};--sy:${from.y};--dx:${to.x - from.x};--dy:${to.y - from.y};--ex:${to.x};--ey:${to.y}`;
+}
+
+function mapEnvironment(movements) {
+  return `<div class="map-environment" data-turn="${state.turn}" data-weather="${state.weather}" aria-hidden="true">
+    <div class="map-weather weather-${state.weather}"></div>
+    ${movements.map(({ from, to, grain }, index) =>
+      `<div class="map-trail past-trade" style="${routeStyle(from, to)}"></div><span class="caravan" style="${routeStyle(from, to)};--stagger:${index % 4}">${icon('wheat')}${grain}</span>`).join('')}
+  </div>`;
+}
+
+function forecastPaths(forecast) {
+  const shire = forecast.shires[selectedShire];
+  return shire.partners.map((partner) => {
+    const from = shireInfo(partner.id) ?? SHIRES.find(({ name }) => name === partner.name);
+    return from ? `<div class="map-trail future-trade" aria-hidden="true" style="${routeStyle(from, shireInfo(selectedShire))}"></div>` : '';
+  }).join('');
+}
+
+function forecastPanel(forecast, id = selectedShire) {
+  const shire = forecast.shires[id];
+  const range = ({ low, high }) => low === high ? number(low) : `${number(low)}–${number(high)}`;
+  const amounts = [
+    ['Already stored', number(shire.opening)], ['Harvest', range(shire.harvest)],
+    ['Trade in', range(shire.imports)], ['Needed', number(shire.need)],
+  ];
+  const suppliers = shire.partners.map(({ name }) => name);
+  return `<section class="forecast-strip" aria-label="${shireInfo(id).name} grain forecast">
+    <div class="forecast-top"><h3>${icon(SEASON_ICONS[forecast.turn % 4])} Forecast <span>${dateLabel(forecast.turn)}</span></h3>
+      <span class="forecast-risk ${shire.risk}">${FORECAST_LABELS[shire.risk]}</span>
+    </div>
+    <dl class="forecast-numbers">${amounts.map(([label, amount]) => `<div><dt>${label}</dt><dd>${amount}</dd></div>`).join('')}</dl>
+    ${shire.shortage.high ? `<p class="forecast-consequence">Projected shortage of ${range(shire.shortage)} grain.</p>` : ''}
+    ${suppliers.length ? `<p class="forecast-sources">Potential imports from ${strip(suppliers.join(', '))}</p>` : ''}
+  </section>`;
+}
+
+function realmMap(forecast, movements) {
+  const showingMap = watching || mapMode === 'map';
+  const blocked = shireRoutes(state, selectedShire).filter((route) => route.embargo);
+  const latest = state.chronicle[0];
   return `<section class="panel board-panel" aria-labelledby="board-title">
     <div class="panel-header">
       <div class="panel-heading"><span class="heading-icon">${icon('layers')}</span><h2 id="board-title">The Six Shires</h2></div>
-      <div class="view-switch" aria-label="Shire display">
+      <div class="board-controls">
+      ${!watching ? `<div class="view-switch" aria-label="Shire display">
         ${button('map-mode', '', 'Map', mapMode === 'map' ? 'chosen' : '', `data-value="map" aria-pressed="${mapMode === 'map'}"`)}
         ${button('map-mode', '', 'Ledger', mapMode === 'ledger' ? 'chosen' : '', `data-value="ledger" aria-pressed="${mapMode === 'ledger'}"`)}
+      </div>` : button('watch-speed', 'Watch at 4×', `${icon('play')} 4×`, state.speed === 4 ? 'watch-button chosen' : 'watch-button', `aria-pressed="${state.speed === 4}"`)}
+      ${button('watch', watching ? 'Exit watch mode' : 'Watch the realm', `${icon('eye')} <span>${watching ? 'Exit watch' : 'Watch'}</span>`, watching ? 'watch-button chosen' : 'watch-button', `aria-pressed="${watching}"`)}
       </div>
     </div>
-    ${mapMode === 'map' ? `<div class="realm-map" role="group" aria-label="Map of the six shires">
+    ${showingMap ? `<div class="realm-map season-${SEASONS[state.turn % 4].toLowerCase()}${state.speed ? '' : ' clock-paused'}" role="group" aria-label="Map of the six shires">
+      ${mapEnvironment(movements)}
+      ${forecastPaths(forecast)}
+      ${blocked.map((route) => {
+        const style = routeStyle(shireInfo(route.id), shireInfo(selectedShire));
+        return `<div class="map-trail blocked-trade" aria-hidden="true" style="${style}"></div><span class="map-closure" aria-hidden="true" style="${style}">${icon('minus')}</span>`;
+      }).join('')}
       <div class="weather-chip">${icon(WEATHER_ICONS[state.weather])} ${weatherName(state.weather)}</div>
       ${SHIRES.map((info) => {
         const shire = state.shires.find(({ id }) => id === info.id);
         const status = shireStatus(shire);
-        return button('shire', `${info.name}, ${status}`,
-          `<span class="pin-symbol">${icon(info.icon)}</span><span class="pin-label">${info.name}</span>`,
+        const works = shire.built.map((kind) => WORKS[kind].name);
+        if (shire.project) works.push(`${WORKS[shire.project.kind].name} under construction`);
+        const risk = forecast.shires[info.id].risk;
+        return button('shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
+          `<span class="pin-symbol">${icon(info.icon)}${risk !== 'secure' ? `<span class="pin-risk ${risk}" aria-hidden="true">!</span>` : ''}</span>
+            <span class="pin-label">${info.name}</span>
+            ${works.length ? `<span class="pin-works" aria-hidden="true">${shire.built.map((kind) => icon(WORKS[kind].icon)).join('')}${shire.project ? icon('wrench') : ''}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
           `data-value="${info.id}" style="--x:${info.x}%;--y:${info.y}%" aria-pressed="${info.id === selectedShire}"`);
       }).join('')}
@@ -126,7 +196,14 @@ function realmMap() {
           `data-value="${info.id}" aria-pressed="${selectedShire === info.id}"`);
       }).join('')}
     </div>`}
+    ${showingMap && (movements.length || forecast.shires[selectedShire].partners.length || blocked.length) ? `<div class="map-key">
+      ${movements.length ? '<span><i class="key-trade"></i> Grain moved this season</span>' : ''}
+      ${forecast.shires[selectedShire].partners.length ? '<span><i class="key-forecast"></i> Possible grain supply next season</span>' : ''}
+      ${blocked.map(({ name, embargo }) => `<span class="blocked-key"><i class="key-blocked"></i> ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
+    </div>` : ''}
+    ${watching && latest ? `<div class="map-event">${icon(CHRONICLE_ICONS[latest.type] ?? 'book-open')} <strong>${strip(latest.title)}</strong></div>` : ''}
     ${shireBar()}
+    ${forecastPanel(forecast)}
   </section>`;
 }
 
@@ -148,10 +225,11 @@ function shireBar() {
   </div>`;
 }
 
-function petitionPanel(full = false) {
+function petitionPanel(full = false, forecast) {
   const petitions = state.petitions;
   const petition = petitions.find(({ id }) => id === selectedPetition) ?? petitions[0];
   const detail = petition && petitionDetails(state, petition);
+  const outlook = petition ? choiceOutlook(state, petition, forecast) : {};
   return `<section class="panel petition-panel${full ? ' full-petition' : ''}" aria-labelledby="petition-title">
     <div class="panel-header">
       <div class="panel-heading"><span class="heading-icon">${icon('scroll-text')}</span><h2 id="petition-title">Royal Petitions</h2></div>
@@ -169,7 +247,7 @@ function petitionPanel(full = false) {
         ${detail.options.map((option, index) => {
           const disabled = option.disabled || (option.cost ?? 0) > state.silver;
           return button('rule', '',
-            `<span class="directive-icon">${icon(option.icon)}</span><span class="directive-content"><strong>${option.name}</strong><small>${option.cost > state.silver ? 'The treasury is short of silver.' : option.text}</small></span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}</span>` : icon('chevron-right')}`,
+            `<span class="directive-icon">${icon(option.icon)}</span><span class="directive-content"><strong>${option.name}</strong><small>${option.cost > state.silver ? 'The treasury is short of silver.' : strip(option.text)}</small>${!disabled && outlook[option.id] ? `<small class="directive-outlook">${strip(outlook[option.id])}</small>` : ''}</span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}</span>` : icon('chevron-right')}`,
             `directive${index === 0 ? ' primary' : ''}`, `data-value="${option.id}" data-petition="${petition.id}" ${disabled ? 'disabled' : ''}`);
         }).join('')}
       </div>
@@ -188,6 +266,28 @@ function petitionPanel(full = false) {
 
 const CHRONICLE_ICONS = { weather: 'waves', trade: 'route', people: 'users-round', petition: 'scroll-text', ruling: 'scale', works: 'wrench' };
 
+function watchActivity(movements) {
+  const entries = state.summary?.events?.length ? state.summary.events : state.chronicle.filter(({ turn }) => turn === state.turn);
+  return `<section class="panel watch-activity" aria-labelledby="activity-title">
+    <div class="panel-header"><div class="panel-heading"><span class="heading-icon">${icon('eye')}</span><h2 id="activity-title">Across the Realm</h2></div>
+    </div>
+    ${state.summary ? `<div class="watch-totals">
+      <span>${icon('wheat')} <strong>${state.summary.imported}</strong> grain traded</span>
+      <span>${icon('layers')} <strong>${state.summary.shortages}</strong> shires short of grain</span>
+    </div>` : ''}
+    <div class="chronicle-entries">
+      ${entries.slice(0, 5).map((entry) => `<article class="chronicle-entry">
+        <span class="entry-icon ${entry.type}">${icon(CHRONICLE_ICONS[entry.type] ?? 'book-open')}</span>
+        <div class="entry-copy"><h3>${strip(entry.title)}</h3><p>${strip(entry.detail)}</p></div>
+      </article>`).join('')}
+    </div>
+    ${movements.length ? `<div class="watch-trade">
+      <h3>Grain on the roads</h3>
+      <ul>${movements.map(({ from, to, grain }) => `<li><span>${from.name} to ${to.name}</span><strong>${grain} grain</strong></li>`).join('')}</ul>
+    </div>` : ''}
+  </section>`;
+}
+
 function chronicle(full = false) {
   const entries = full ? state.chronicle : state.chronicle.slice(0, 2);
   return `<section class="panel chronicle-panel" aria-labelledby="chronicle-title">
@@ -197,7 +297,7 @@ function chronicle(full = false) {
     </div>
     <div class="chronicle-entries">
       ${entries.map((entry) => `<article class="chronicle-entry">
-        <span class="entry-icon ${entry.type}">${icon(CHRONICLE_ICONS[entry.type])}</span>
+        <span class="entry-icon ${entry.type}">${icon(CHRONICLE_ICONS[entry.type] ?? 'book-open')}</span>
         <div class="entry-copy"><h3>${strip(entry.title)}</h3><p>${strip(entry.detail)}</p></div>
         <time>${dateLabel(entry.turn)}</time>
       </article>`).join('')}
@@ -222,11 +322,12 @@ function council() {
   </section>`;
 }
 
-function selectedShirePanel() {
+function selectedShirePanel(forecast) {
   const shire = state.shires.find(({ id }) => id === selectedShire);
   const info = shireInfo(selectedShire);
   const report = shire.report;
   const status = shireStatus(shire);
+  const effects = shireEffects(state, shire.id);
   const quantities = [['Opening stores', report?.opening], ['Harvest', report?.harvest], ['Traded in', report?.bought], ['Traded out', report?.sent], ['Households ate', report?.eaten], ['Storage loss', report?.loss], ['Closing stores', report?.closing]];
   return `<section class="panel shire-panel">
     <div class="panel-header"><div class="panel-heading"><span class="heading-icon">${icon(info.icon)}</span><h2>${info.name}</h2></div>
@@ -236,12 +337,16 @@ function selectedShirePanel() {
         ${SHIRES.map((candidate) => button('select-shire', '', candidate.name, candidate.id === selectedShire ? 'chosen' : '', `data-value="${candidate.id}" aria-pressed="${candidate.id === selectedShire}"`)).join('')}
       </div>
       <div class="local-stats"><div><span>Grain on hand</span><strong>${shire.grain}</strong></div><div><span>Households</span><strong>${shire.homes}</strong></div><div><span>Contentment</span><strong>${shire.contentment}<small>/100</small></strong></div><div><span>Trade friction</span><strong>${shire.friction}<small>/12</small></strong></div></div>
+      ${forecastPanel(forecast, shire.id)}
       <h3>Grain ledger</h3>
       ${report ? `<div class="grain-ledger">${quantities.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
-        <p class="muted">${report.shortage ? `${report.shortage} grain short last season.` : 'Local households had enough grain last season.'} ${report.partners.map((partner) => `${partner.name} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}
+        <p class="muted">${report.shortage ? `${report.shortage} grain short this season.` : 'Local households had enough grain this season.'} ${report.partners.map((partner) => `${strip(partner.name)} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}
+      ${effects.length ? `<h3>Agreements and disputes</h3>
+        <ul class="shire-effects">${effects.map(({ label, detail, expires }) =>
+          `<li><strong>${strip(label)}</strong>${expires != null ? `<span>Through ${dateLabel(expires)}</span>` : ''}<p>${strip(detail)}</p></li>`).join('')}</ul>` : ''}
       <h3>Trade routes</h3>
       <p class="muted">Regular trade builds trust and lets a road carry more grain. Tolls and disputes reduce its capacity.</p>
-      <div class="route-list">${shireRoutes(state, info.id).map((route) => `<div><strong>${route.name}</strong><span>${route.trust ? `Trust ${route.trust}/5` : 'No trading ties yet'} · Up to ${Math.max(0, route.capacity)} grain/season</span></div>`).join('')}</div>
+      <div class="route-list">${shireRoutes(state, info.id).map((route) => `<div><strong>${route.name}</strong><span>${route.embargo ? `Closed · ${route.embargo} ${route.embargo === 1 ? 'season' : 'seasons'}` : `${route.safePassage ? 'Safe passage · ' : ''}${route.trust ? `Trust ${route.trust}/5` : 'No trading ties yet'} · Up to ${Math.max(0, route.capacity)} grain/season`}</span></div>`).join('')}</div>
       <h3>Commission local works</h3>
       ${shire.project ? `<p class="work-progress">${icon('wrench')} ${WORKS[shire.project.kind].name} completes in ${shire.project.completes - state.turn} ${shire.project.completes - state.turn === 1 ? 'season' : 'seasons'}.</p>` : ''}
       <div class="works-options">${Object.entries(WORKS).map(([kind, work]) => {
@@ -255,8 +360,14 @@ function selectedShirePanel() {
 }
 
 function gameViews() {
-  if (tab === 'realm') return `<div class="realm-grid">${realmMap()}${petitionPanel()}</div>${chronicle()}`;
-  if (tab === 'council') return `<div class="council-grid">${council()}${selectedShirePanel()}</div>`;
+  if (tab === 'realm') {
+    const forecast = forecastSeason(state);
+    const movements = tradeMovements();
+    return watching
+      ? `<div class="realm-grid watch-grid">${realmMap(forecast, movements)}${watchActivity(movements)}</div>`
+      : `<div class="realm-grid">${realmMap(forecast, movements)}${petitionPanel(false, forecast)}</div>${chronicle()}`;
+  }
+  if (tab === 'council') return `<div class="council-grid">${council()}${selectedShirePanel(forecastSeason(state))}</div>`;
   if (tab === 'chronicle') return chronicle(true);
   return `<div class="petition-grid">${petitionPanel(true)}<section class="panel docket-panel" aria-label="Petition docket">
     <div class="panel-header"><div class="panel-heading"><span class="heading-icon">${icon('scale')}</span><h2>The Docket</h2></div></div>
@@ -268,9 +379,24 @@ function gameViews() {
   </section></div>`;
 }
 
+function absenceNotice() {
+  if (!notice) return '';
+  return `<section class="absence-notice" aria-label="While you were away">
+    <span class="heading-icon">${icon('clock-3')}</span>
+    <div class="absence-copy"><h2>${strip(notice.headline)}</h2>
+      ${notice.details.length ? `<ul>${notice.details.map((detail) => `<li>${strip(detail)}</li>`).join('')}</ul>` : ''}
+      ${notice.petitionId && state.petitions.some(({ id }) => id === notice.petitionId)
+        ? button('notice-petition', '', `Read the petition ${icon('arrow-right')}`, 'text-button', `data-value="${strip(notice.petitionId)}"`)
+        : ''}
+    </div>
+    ${button('dismiss', 'Dismiss return report', icon('check'), 'small-button')}
+  </section>`;
+}
+
 function render() {
   const focused = document.activeElement?.closest('button[data-action]');
   const focusKey = focused && [focused.dataset.action, focused.dataset.value, focused.dataset.petition].join('|');
+  const oldEnvironment = app.querySelector('.map-environment');
   const headers = {
     realm: ['Your Realm', 'Watch six shires trade, grow, and bring their hardest disputes to the Crown.'],
     petitions: ['Petitions', 'Hear the shires and decide when the Crown should intervene.'],
@@ -279,14 +405,17 @@ function render() {
   };
   const [title, subtitle] = headers[tab];
   app.innerHTML = `${header()}
-    <main id="main">
-      <div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>
-      <span class="save-indicator"><i></i>${storageAvailable ? 'Saved on this device' : 'This session only'}</span></div>
-      ${notice ? `<div class="absence-notice">${icon('clock-3')}<span>${strip(notice)}</span>${button('dismiss', 'Dismiss notice', icon('check'), 'small-button')}</div>` : ''}
-      ${stats()}
+    <main id="main"${watching ? ' class="watch-view"' : ''}>
+      ${watching ? '<h1 class="sr-only">Watch the Realm</h1>' : `<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>
+      <span class="save-indicator"><i></i>${storageAvailable ? 'Saved on this device' : 'This session only'}</span></div>`}
+      ${absenceNotice()}
+      ${watching ? '' : stats()}
       ${gameViews()}
     </main>
     <footer class="site-footer"><span>${icon('crown')} Crown &amp; Shire</span><span>${state.speed ? 'Seasons advance while you play or are away.' : 'The seasonal clock is paused.'}</span></footer>`;
+  const newEnvironment = app.querySelector('.map-environment');
+  if (oldEnvironment && newEnvironment && oldEnvironment.dataset.turn === newEnvironment.dataset.turn
+    && oldEnvironment.dataset.weather === newEnvironment.dataset.weather) newEnvironment.replaceWith(oldEnvironment);
   if (focusKey) {
     [...app.querySelectorAll('button[data-action]')].find(({ dataset }) =>
       [dataset.action, dataset.value, dataset.petition].join('|') === focusKey)?.focus({ preventScroll: true });
@@ -316,9 +445,37 @@ function step(now) {
 }
 
 function changeTab(destination) {
+  if (watching) {
+    watching = false;
+    syncWatchLock();
+  }
   if (destination !== tab) {
     tab = destination;
     window.scrollTo(0, 0);
+  }
+}
+
+async function syncWatchLock() {
+  if (!watching || document.hidden) {
+    const lock = watchLock;
+    watchLock = undefined;
+    await lock?.release().catch(() => {});
+    return;
+  }
+  if (!navigator.wakeLock || watchLock || lockPending) return;
+  lockPending = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!watching || document.hidden) {
+      await lock.release();
+      return;
+    }
+    watchLock = lock;
+    lock.addEventListener('release', () => { if (watchLock === lock) watchLock = undefined; });
+  } catch {
+    // The realm can still be watched when the browser declines a screen wake lock.
+  } finally {
+    lockPending = false;
   }
 }
 
@@ -331,6 +488,15 @@ app.addEventListener('click', (event) => {
   switch (action) {
     case 'tab': changeTab(value); break;
     case 'map-mode': mapMode = value; break;
+    case 'watch':
+      watching = !watching;
+      syncWatchLock();
+      if (watching) window.scrollTo(0, 0);
+      break;
+    case 'watch-speed':
+      state.speed = state.speed === 4 ? 1 : 4;
+      message = state.speed === 4 ? 'Watching at four times season speed.' : 'Watching at normal season speed.';
+      break;
     case 'shire':
       selectedShire = value;
       message = `${shireInfo(value).name} selected.`;
@@ -338,7 +504,12 @@ app.addEventListener('click', (event) => {
     case 'select-shire': selectedShire = value; break;
     case 'inspect': changeTab('council'); break;
     case 'petition': selectedPetition = value; break;
-    case 'dismiss': notice = ''; break;
+    case 'notice-petition':
+      selectedPetition = value;
+      notice = null;
+      changeTab('petitions');
+      break;
+    case 'dismiss': notice = null; break;
     case 'pause':
       state.speed = state.speed ? 0 : 1;
       message = state.speed ? 'Seasons resumed.' : 'Seasons paused.';
@@ -381,10 +552,11 @@ app.addEventListener('click', (event) => {
 });
 
 function resume(now) {
-  const result = catchUp(state, now);
+  const before = state;
+  const result = catchUp(before, now);
   state = result.state;
   previousFrame = now;
-  if (result.seasons) notice = `While you were away, ${result.seasons} ${result.seasons === 1 ? 'season passed' : 'seasons passed'}.`;
+  if (result.seasons) notice = summarizeAbsence(before, state, result.seasons);
   save(now);
   render();
 }
@@ -398,6 +570,7 @@ document.addEventListener('visibilitychange', () => {
   } else {
     resume(now);
   }
+  syncWatchLock();
 });
 window.addEventListener('pagehide', () => {
   if (!document.hidden) {

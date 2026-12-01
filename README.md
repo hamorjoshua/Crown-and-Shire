@@ -19,9 +19,9 @@ The development server prints its address. For the installable build, use `npm r
 
 At 1×, a season passes every 24 seconds. You can pause, accelerate, or step forward. When you return, the game catches up at 1× for up to eight hours. A paused game stays paused.
 
-- **Realm.** Read shire conditions from the map or ledger. Select a shire and open its details to see how much it harvested, consumed, and traded.
-- **Petitions.** See how a shortage or dispute arose, compare the costs of each ruling, and decide whether to intervene. Shires can settle some petitions on their own.
-- **Council.** Set a policy for the next season or spend silver on a granary, market hall, or drainage works. Terrain, weather, trust, and tolls affect what a shire can grow or trade.
-- **Chronicle.** Read the record of rulings, works, and changes in the realm.
+- **Realm.** See grain shipments cross the map, or choose **Watch** to follow the board and seasonal activity together. Select a shire to see its grain forecast and possible suppliers. Forecasts use the same rules as the simulation across plausible weather for the coming season.
+- **Petitions.** Compare what each ruling costs, what it does this season, and what it commits the realm to later. Buying relief preserves seed for future harvests. Taking grain from a neighbor instead can close the road between the two shires. Shires sometimes settle petitions locally while the Crown waits.
+- **Council.** Set a policy for the next season or spend silver on a granary, market hall, or drainage works. Inspect a shire to see its trade ties, active commitments, and completed works.
+- **Chronicle.** Follow the history of trade, migration, construction, and Crown rulings. A return report summarizes what changed while you were away.
 
 Run `npm test` for simulation checks.
