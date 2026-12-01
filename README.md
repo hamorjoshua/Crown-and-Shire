@@ -17,11 +17,13 @@ The development server prints its address. For the installable build, use `npm r
 
 ## A season in the realm
 
-At 1×, a season passes every 24 seconds. You can pause, accelerate, or step forward. When you return, the game catches up at 1× for up to eight hours. A paused game stays paused.
+At 1×, a season passes every 24 seconds while the game is visible. Choose 1×, 4×, or 10×, or use the pause and advance buttons to control the calendar.
+
+**Away work** has its own switch. While the game is closed or in the background, stewards collect 3 silver and store 1 grain per shire for each five-minute block. Each season allows up to 36 silver and 2 grain per shire, or 6 in a shire with a granary. Shires also respect their regular storage limits. Each absence counts up to eight hours, and unfinished blocks carry forward. The calendar, petitions, and commissioned works wait until live play resumes.
 
 - **Realm.** See grain shipments cross the map, or choose **Watch** to follow the board and seasonal activity together. Select a shire to see its grain forecast and possible suppliers. Forecasts use the same rules as the simulation across plausible weather for the coming season.
 - **Petitions.** Compare what each ruling costs, what it does this season, and what it commits the realm to later. Buying relief preserves seed for future harvests. Taking grain from a neighbor instead can close the road between the two shires. Shires sometimes settle petitions locally while the Crown waits.
 - **Council.** Set a policy for the next season or spend silver on a granary, market hall, or drainage works. Inspect a shire to see its trade ties, active commitments, and completed works.
-- **Chronicle.** Follow the history of trade, migration, construction, and Crown rulings. A return report summarizes what changed while you were away.
+- **Chronicle.** Follow the history of trade, migration, construction, and Crown rulings. When you return, a separate report shows the resources your stewards collected and the date you returned to.
 
 Run `npm test` for simulation checks.

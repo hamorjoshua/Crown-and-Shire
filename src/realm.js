@@ -1,5 +1,6 @@
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 export const SEASON_MS = 24_000;
+export const AWAY_BLOCK_MS = 5 * 60 * 1000;
 export const OFFLINE_LIMIT = 8 * 60 * 60 * 1000;
 
 export const SHIRES = [
@@ -50,8 +51,11 @@ const SAFE_PASSAGE_CAPACITY = 4;
 const TOLL_SEASONS = 6;
 const FRANCHISE_TOLL = 5;
 const FRANCHISE_REVENUE = 2;
+const AWAY_SILVER_PER_BLOCK = 3;
+const AWAY_SILVER_PER_SEASON = 36;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const needs = (shire) => Math.ceil(shire.homes * 0.46);
+const grainCapacity = (shire) => shire.built.includes('granary') ? 205 : 125;
 const getShire = (state, id) => state.shires.find((shire) => shire.id === id);
 const inForce = (until, turn) => (until ?? -1) >= turn;
 export const shireInfo = (id) => SHIRES.find((shire) => shire.id === id);
@@ -106,6 +110,7 @@ export function newRealm(now = Date.now()) {
   return {
     version: 1, savedAt: now, turn: 0, seed: 614831, silver: 124, legitimacy: 72,
     weather: 'rain', routes: {}, embargoes: {}, policy: 'customary', nextPolicy: 'customary', speed: 1, elapsed: 0,
+    awayEnabled: true, awayElapsed: 0,
     shires: SHIRES.map(({ id }, index) => {
       const [homes, grain, contentment, friction] = INITIAL[index];
       return { id, homes, grain, contentment, friction, toll: id === 'greenholt' ? 3 : 0, project: null, built: [], cooldowns: {}, report: null };
@@ -182,7 +187,7 @@ function finishSeason(state, shire) {
   shire.report.shortage = shortage;
   shire.grain -= shire.report.eaten;
   const granary = shire.built.includes('granary');
-  const capacity = granary ? 205 : 125;
+  const capacity = grainCapacity(shire);
   shire.report.loss = Math.max(0, shire.grain - capacity) + Math.floor(Math.min(shire.grain, capacity) * (granary ? 0.015 : 0.065));
   shire.grain -= shire.report.loss;
   shire.report.closing = shire.grain;
@@ -452,11 +457,32 @@ export function setPolicy(previous, policy) {
 }
 
 export function catchUp(previous, now) {
-  const gap = Math.max(0, now - previous.savedAt);
-  if (previous.speed === 0) return { state: { ...previous, savedAt: now }, seasons: 0 };
-  const elapsed = previous.elapsed + Math.min(gap, OFFLINE_LIMIT);
-  const seasons = Math.floor(elapsed / SEASON_MS);
-  let state = { ...previous, savedAt: now, elapsed: elapsed % SEASON_MS };
-  for (let index = 0; index < seasons; index++) state = advanceSeason(state);
-  return { state, seasons };
+  const awayEnabled = previous.awayEnabled ?? (previous.speed !== 0);
+  const awayElapsed = previous.awayElapsed ?? 0;
+  const state = { ...previous, savedAt: now, awayEnabled, awayElapsed };
+  const gains = { blocks: 0, silver: 0, grain: 0 };
+  if (!awayEnabled) return { state, gains };
+
+  const gap = clamp(now - previous.savedAt, 0, OFFLINE_LIMIT);
+  const elapsed = awayElapsed + gap;
+  gains.blocks = Math.floor(elapsed / AWAY_BLOCK_MS);
+  state.awayElapsed = elapsed % AWAY_BLOCK_MS;
+  if (!gains.blocks) return { state, gains };
+
+  const previousYield = previous.awayYield?.turn === state.turn ? previous.awayYield : null;
+  const storedGrain = { ...previousYield?.grain };
+  const silver = previousYield?.silver ?? 0;
+  gains.silver = Math.max(0, Math.min(AWAY_SILVER_PER_SEASON - silver, AWAY_SILVER_PER_BLOCK * gains.blocks));
+  state.silver += gains.silver;
+  state.shires = state.shires.map((shire) => {
+    const stored = storedGrain[shire.id] ?? 0;
+    const allowance = shire.built.includes('granary') ? 6 : 2;
+    const added = Math.max(0, Math.min(gains.blocks, allowance - stored, grainCapacity(shire) - shire.grain));
+    if (!added) return shire;
+    storedGrain[shire.id] = stored + added;
+    gains.grain += added;
+    return { ...shire, grain: shire.grain + added };
+  });
+  state.awayYield = { turn: state.turn, silver: silver + gains.silver, grain: storedGrain };
+  return { state, gains };
 }

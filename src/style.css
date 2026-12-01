@@ -44,7 +44,8 @@ svg { width: 1.125rem; height: 1.125rem; stroke-width: 1.65; flex: none; vertica
 .clock-button:hover { background: #ffffff16; }
 .clock-button svg { width: 16px; height: 16px; }
 .clock-button.speed { font-weight: 750; font-size: .76rem; }
-.clock-progress { position: absolute; top: calc(50% + 21px); right: 5px; width: 102px; height: 1px; background: #ffffff1a; border-radius: 5px; overflow: hidden; }
+.clock-button.speed[aria-pressed="true"] { background: #f3d69527; color: #f9e9b7; }
+.clock-progress { position: absolute; top: calc(50% + 21px); right: 5px; width: 174px; height: 1px; background: #ffffff1a; border-radius: 5px; overflow: hidden; }
 .clock-progress > div { height: 100%; background: #d4b46b; transition: width .18s linear; }
 
 main, .site-footer { max-width: 1352px; padding: 0 36px; margin: 0 auto; }
@@ -53,6 +54,13 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
 .page-heading p { color: var(--muted); font-size: .91rem; margin-top: 9px; line-height: 1.45; }
 .save-indicator { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 0 1px 3px; color: #646858; font-size: .75rem; }
 .save-indicator i, .status i { display: inline-block; height: 7px; width: 7px; border-radius: 50%; background: #71815d; flex: none; }
+.away-settings { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; padding: 5px 7px 5px 12px; background: #efeade; border: 1px solid #e6dfce; border-radius: 8px; }
+.away-settings p { color: #625b4a; font-size: .78rem; line-height: 1.35; }
+.away-toggle { min-height: 37px; border: 1px solid #dcd2bc; border-radius: 6px; padding: 5px 9px; background: #faf6eb; color: #51493b; font-size: .77rem; font-weight: 650; white-space: nowrap; }
+.away-toggle strong { margin-left: 4px; color: #625b4a; }
+.away-toggle[aria-pressed="true"] { border-color: #bdc6a7; background: #e7ecd9; color: #3e5633; }
+.away-toggle[aria-pressed="true"] strong { color: inherit; }
+.away-toggle:hover { filter: brightness(.97); }
 .absence-notice { display: flex; align-items: start; gap: 11px; background: #efecda; border: 1px solid #dfdbc1; padding: 10px 12px; border-radius: 8px; margin-bottom: 15px; font-size: .87rem; }
 .absence-notice > .small-button { margin-left: auto; }
 .absence-copy h2 { font: 580 1.13rem/1.25 var(--serif); }
@@ -307,7 +315,7 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
   .board-panel .panel-header { padding-inline: 11px; }
 }
 
-@media (min-width: 691px) and (max-width: 920px) {
+@media (min-width: 691px) and (max-width: 1000px) {
   .header-inner { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 57px 40px; gap: 0 12px; }
   .main-nav { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
   .clock { grid-column: 2; grid-row: 1; }
@@ -322,7 +330,7 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
   .clock-label { font-size: .71rem; }
   .clock-label svg { display: block; width: 12px; height: 12px; }
   .clock-controls { padding: 1px; gap: 0; }
-  .clock-button { width: 35px; height: 30px; }
+  .clock-button { width: 33px; height: 31px; }
   .clock-progress { top: auto; bottom: 9px; right: 3px; width: calc(100% - 6px); }
   .main-nav { position: fixed; inset: auto 0 0; z-index: 8; min-height: 58px; padding: 2px 4px env(safe-area-inset-bottom, 0px); background: #252d25; border-top: 1px solid #a68a52; gap: 2px; justify-content: space-around; box-shadow: 0 -2px 14px #0003; }
   .nav-button { flex: 1; flex-direction: column; gap: 3px; padding: 6px 1px; font-size: .68rem; }
@@ -332,6 +340,7 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
   main, .site-footer { padding-inline: 13px; }
   .page-heading { margin: 23px 0 15px; align-items: flex-start; }
   .page-heading p { margin-top: 6px; font-size: .84rem; }
+  .away-settings { gap: 8px; margin-bottom: 11px; padding-left: 9px; }
   .save-indicator { display: none; }
   .resources { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 13px; }
   .resource { padding: 8px 9px; gap: 8px; grid-template-columns: 34px minmax(0, 1fr); border-radius: 8px; }
@@ -364,6 +373,9 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
 }
 
 @media (max-width: 380px) {
+  .header-inner { padding-inline: 9px; gap: 6px; }
+  .wordmark { font-size: 1.13rem; }
+  .clock-button { width: 29px; }
   .clock-label strong { font-size: .68rem; }
   .shire-name div > span { font-size: .67rem; }
 }
@@ -372,7 +384,7 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
   .header-inner { padding-inline: 8px; gap: 5px; }
   .wordmark { font-size: 1.06rem; gap: 4px; }
   .wordmark-icon { width: 25px; height: 25px; }
-  .clock-button { width: 31px; }
+  .clock-button { width: 27px; }
   .shire-symbol { display: none; }
   .shire-bar-stats { gap: 5px; }
   .board-panel .panel-heading h2 { font-size: 1.05rem; }

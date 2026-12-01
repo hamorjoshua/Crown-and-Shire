@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { forecastSeason, choiceOutlook, summarizeAbsence } from '../src/observatory.js';
-import { advanceSeason, commission, newRealm, rule } from '../src/realm.js';
+import { AWAY_BLOCK_MS, advanceSeason, catchUp, newRealm, rule } from '../src/realm.js';
 
 test('forecasts cover the real season and do not reveal the weather seed', () => {
   let state = newRealm(0);
@@ -37,13 +37,10 @@ test('a ruling changes the outlook without applying it to the current realm', ()
   assert.ok(after.closing.high > before.closing.high || after.shortage.high < before.shortage.high);
 });
 
-test('an absence report retains construction and a decision after old entries roll out of the chronicle', () => {
-  const before = commission(newRealm(0), 'reedmere', 'drainage');
-  let after = before;
-  for (let season = 0; season < 100; season++) after = advanceSeason(after);
-  const report = summarizeAbsence(before, after, 100);
-  assert.match(report.headline, /100 seasons/);
-  assert.ok(report.details.some((detail) => detail.includes('Reedmere finished its drainage works')));
-  assert.ok(report.details.length <= 3);
-  if (after.petitions.length) assert.ok(after.petitions.some(({ id }) => id === report.petitionId));
+test('a return report lists granted resources and the unchanged date', () => {
+  const { state, gains } = catchUp(newRealm(0), AWAY_BLOCK_MS);
+  const report = summarizeAbsence(state, gains);
+  assert.equal(report.headline, 'While you were away');
+  assert.match(report.details[0], /\+3 silver and \+6 grain/);
+  assert.match(report.details[1], /Spring, 1284/);
 });

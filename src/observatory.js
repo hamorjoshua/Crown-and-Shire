@@ -1,4 +1,4 @@
-import { advanceSeason, gameStats, nextSeasonWeather, number, petitionDetails, rule, shireInfo, WORKS } from './realm.js';
+import { AWAY_BLOCK_MS, advanceSeason, dateLabel, nextSeasonWeather, number, petitionDetails, rule, shireInfo } from './realm.js';
 
 function spread(values) {
   return { low: Math.min(...values), high: Math.max(...values) };
@@ -88,47 +88,13 @@ export function choiceOutlook(state, petition, current = forecastSeason(state)) 
   return forecasts;
 }
 
-export function summarizeAbsence(before, after, seasons) {
-  const headline = `${number(seasons)} ${seasons === 1 ? 'season passed' : 'seasons passed'} while you were away`;
-  const details = [];
-  const shortages = after.shires.filter((shire) => shire.report?.shortage > 0)
-    .sort((a, b) => b.report.shortage - a.report.shortage);
-
-  if (shortages.length) {
-    const hardest = shortages[0];
-    details.push(`${shireInfo(hardest.id).name} was ${hardest.report.shortage} grain short last season${shortages.length > 1 ? `, and ${shortages.length - 1} other ${shortages.length === 2 ? 'shire ran' : 'shires ran'} short` : ''}.`);
-  } else if (after.summary) {
-    details.push(`All six shires met their grain needs last season${after.summary.imported ? `, helped by ${after.summary.imported} grain traded between neighbors` : ''}.`);
-  }
-
-  const completed = after.shires.flatMap((shire) => {
-    const alreadyBuilt = before.shires.find(({ id }) => id === shire.id)?.built ?? [];
-    return shire.built.filter((id) => !alreadyBuilt.includes(id)).map((id) => ({ shire, work: WORKS[id] }));
-  });
-  if (completed.length) {
-    const [{ shire, work }] = completed;
-    const suffix = completed.length > 1 ? `. ${completed.length - 1} other ${completed.length === 2 ? 'project finished' : 'projects finished'}` : '';
-    details.push(`${shireInfo(shire.id).name} finished its ${work.name.toLowerCase()}${suffix}.`);
-  }
-
-  const localNews = after.chronicle.find((entry) => entry.turn > before.turn && ['people', 'petition', 'ruling'].includes(entry.type));
-  if (localNews) details.push(`${localNews.title}. ${localNews.detail}`);
-
-  if (details.length < 3) {
-    const oldTotals = gameStats(before);
-    const newTotals = gameStats(after);
-    const silver = newTotals.silver - oldTotals.silver;
-    const homes = newTotals.homes - oldTotals.homes;
-    const changes = [
-      homes ? `${number(Math.abs(homes))} ${homes > 0 ? 'more' : 'fewer'} households` : '',
-      silver ? `${number(Math.abs(silver))} ${silver > 0 ? 'more' : 'less'} silver in the treasury` : '',
-    ].filter(Boolean);
-    if (changes.length) details.push(`The realm has ${changes.join(' and ')}.`);
-  }
-
-  const petition = shortages.map((shire) =>
-    after.petitions.find((item) => item.shire === shire.id && item.kind === 'grain')).find(Boolean)
-    ?? after.petitions.find((item) => item.opened > before.turn)
-    ?? after.petitions[0];
-  return { headline, details, petitionId: petition?.id };
+export function summarizeAbsence(state, { blocks, silver, grain }) {
+  const gains = [silver ? `+${number(silver)} silver` : '', grain ? `+${number(grain)} grain` : ''].filter(Boolean);
+  return {
+    headline: 'While you were away',
+    details: [
+      gains.length ? `${gains.join(' and ')} from ${number(blocks * AWAY_BLOCK_MS / 60_000)} minutes of away work.` : 'The stewards had reached this season’s storage and collection limits.',
+      `You returned in ${dateLabel(state.turn)}. Season timers and petition deadlines stayed put.`,
+    ],
+  };
 }

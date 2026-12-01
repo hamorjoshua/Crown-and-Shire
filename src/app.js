@@ -9,6 +9,7 @@ import {
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
 
 const STORAGE_KEY = 'crown-and-shire-v1';
+const LIVE_SPEEDS = [1, 4, 10];
 const TABS = [
   ['realm', 'Realm', 'layers'], ['petitions', 'Petitions', 'scroll-text'],
   ['council', 'Council', 'landmark'], ['chronicle', 'Chronicle', 'book-open'],
@@ -25,10 +26,8 @@ let notice = null;
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   if (saved?.version === fallback.version && saved.shires?.length === SHIRES.length && Number.isFinite(saved.savedAt)) {
-    const before = { routes: {}, ...saved };
-    const result = catchUp(before, Date.now());
-    state = result.state;
-    if (result.seasons) notice = summarizeAbsence(before, state, result.seasons);
+    state = { routes: {}, ...saved };
+    if (!document.hidden) applyAway(Date.now());
   }
 } catch {
   // An unavailable save store still allows play for the current session.
@@ -40,6 +39,7 @@ let mapMode = 'map';
 let watching = false;
 let previousFrame = Date.now();
 let previousSave = Date.now();
+let awayStartedAt = document.hidden ? state.savedAt : null;
 let storageAvailable = true;
 let watchLock;
 let lockPending = false;
@@ -49,6 +49,12 @@ const strip = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 }[char]));
 const button = (action, label, contents, className = '', attributes = '') =>
   `<button type="button" data-action="${action}" class="${className}" ${label ? `aria-label="${strip(label)}" title="${strip(label)}"` : ''} ${attributes}>${contents}</button>`;
+
+function applyAway(now) {
+  const { state: updated, gains } = catchUp(state, now);
+  state = updated;
+  notice = gains.blocks ? summarizeAbsence(state, gains) : null;
+}
 
 function save(now = Date.now()) {
   state.savedAt = now;
@@ -75,7 +81,8 @@ function header() {
         <div class="clock-label">${icon(SEASON_ICONS[state.turn % 4])}<strong>${dateLabel(state.turn)}</strong></div>
         <div class="clock-controls" aria-label="Season controls">
           ${button('pause', state.speed ? 'Pause seasons' : 'Resume seasons', icon(state.speed ? 'pause' : 'play'), 'clock-button')}
-          ${button('speed', 'Change season speed', `${state.speed || '–'}×`, 'clock-button speed')}
+          ${LIVE_SPEEDS.map((speed) => button('speed', `Live speed ${speed}×`, `${speed}×`, 'clock-button speed',
+            `data-value="${speed}" aria-pressed="${state.speed === speed}"`)).join('')}
           ${button('advance', 'Advance one season', icon('skip-forward'), 'clock-button')}
         </div>
         <div class="clock-progress" aria-hidden="true"><div></div></div>
@@ -160,7 +167,7 @@ function realmMap(forecast, movements) {
       ${!watching ? `<div class="view-switch" aria-label="Shire display">
         ${button('map-mode', '', 'Map', mapMode === 'map' ? 'chosen' : '', `data-value="map" aria-pressed="${mapMode === 'map'}"`)}
         ${button('map-mode', '', 'Ledger', mapMode === 'ledger' ? 'chosen' : '', `data-value="ledger" aria-pressed="${mapMode === 'ledger'}"`)}
-      </div>` : button('watch-speed', 'Watch at 4×', `${icon('play')} 4×`, state.speed === 4 ? 'watch-button chosen' : 'watch-button', `aria-pressed="${state.speed === 4}"`)}
+      </div>` : ''}
       ${button('watch', watching ? 'Exit watch mode' : 'Watch the realm', `${icon('eye')} <span>${watching ? 'Exit watch' : 'Watch'}</span>`, watching ? 'watch-button chosen' : 'watch-button', `aria-pressed="${watching}"`)}
       </div>
     </div>
@@ -385,11 +392,16 @@ function absenceNotice() {
     <span class="heading-icon">${icon('clock-3')}</span>
     <div class="absence-copy"><h2>${strip(notice.headline)}</h2>
       ${notice.details.length ? `<ul>${notice.details.map((detail) => `<li>${strip(detail)}</li>`).join('')}</ul>` : ''}
-      ${notice.petitionId && state.petitions.some(({ id }) => id === notice.petitionId)
-        ? button('notice-petition', '', `Read the petition ${icon('arrow-right')}`, 'text-button', `data-value="${strip(notice.petitionId)}"`)
-        : ''}
     </div>
     ${button('dismiss', 'Dismiss return report', icon('check'), 'small-button')}
+  </section>`;
+}
+
+function awaySettings() {
+  return `<section class="away-settings" aria-label="Passive stewardship">
+    <p id="away-work-description">Stewards add silver and grain every five minutes while the game is closed or in the background.</p>
+    ${button('away', 'Away work', `Away work <strong>${state.awayEnabled ? 'On' : 'Off'}</strong>`, 'away-toggle',
+      `aria-pressed="${Boolean(state.awayEnabled)}" aria-describedby="away-work-description"`)}
   </section>`;
 }
 
@@ -408,11 +420,12 @@ function render() {
     <main id="main"${watching ? ' class="watch-view"' : ''}>
       ${watching ? '<h1 class="sr-only">Watch the Realm</h1>' : `<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>
       <span class="save-indicator"><i></i>${storageAvailable ? 'Saved on this device' : 'This session only'}</span></div>`}
+      ${awaySettings()}
       ${absenceNotice()}
       ${watching ? '' : stats()}
       ${gameViews()}
     </main>
-    <footer class="site-footer"><span>${icon('crown')} Crown &amp; Shire</span><span>${state.speed ? 'Seasons advance while you play or are away.' : 'The seasonal clock is paused.'}</span></footer>`;
+    <footer class="site-footer"><span>${icon('crown')} Crown &amp; Shire</span><span>${state.speed ? 'Seasons advance while the game is visible.' : 'The seasonal clock is paused.'}</span></footer>`;
   const newEnvironment = app.querySelector('.map-environment');
   if (oldEnvironment && newEnvironment && oldEnvironment.dataset.turn === newEnvironment.dataset.turn
     && oldEnvironment.dataset.weather === newEnvironment.dataset.weather) newEnvironment.replaceWith(oldEnvironment);
@@ -429,7 +442,7 @@ function progress() {
 }
 
 function step(now) {
-  if (document.hidden) return;
+  if (document.hidden || awayStartedAt !== null) return;
   state.elapsed += Math.max(0, now - previousFrame) * state.speed;
   previousFrame = now;
   if (state.elapsed >= SEASON_MS) {
@@ -493,10 +506,6 @@ app.addEventListener('click', (event) => {
       syncWatchLock();
       if (watching) window.scrollTo(0, 0);
       break;
-    case 'watch-speed':
-      state.speed = state.speed === 4 ? 1 : 4;
-      message = state.speed === 4 ? 'Watching at four times season speed.' : 'Watching at normal season speed.';
-      break;
     case 'shire':
       selectedShire = value;
       message = `${shireInfo(value).name} selected.`;
@@ -504,19 +513,23 @@ app.addEventListener('click', (event) => {
     case 'select-shire': selectedShire = value; break;
     case 'inspect': changeTab('council'); break;
     case 'petition': selectedPetition = value; break;
-    case 'notice-petition':
-      selectedPetition = value;
-      notice = null;
-      changeTab('petitions');
-      break;
     case 'dismiss': notice = null; break;
     case 'pause':
-      state.speed = state.speed ? 0 : 1;
+      if (state.speed) {
+        state.resumeSpeed = state.speed;
+        state.speed = 0;
+      } else {
+        state.speed = state.resumeSpeed ?? 1;
+      }
       message = state.speed ? 'Seasons resumed.' : 'Seasons paused.';
       break;
     case 'speed':
-      state.speed = ({ 0: 1, 1: 4, 4: 10, 10: 1 })[state.speed];
+      state.speed = Number(value);
       message = `Season speed ${state.speed} times.`;
+      break;
+    case 'away':
+      state.awayEnabled = !state.awayEnabled;
+      message = state.awayEnabled ? 'Away work enabled.' : 'Away work disabled.';
       break;
     case 'advance':
       state = advanceSeason({ ...state, elapsed: 0 });
@@ -552,38 +565,32 @@ app.addEventListener('click', (event) => {
 });
 
 function resume(now) {
-  const before = state;
-  const result = catchUp(before, now);
-  state = result.state;
+  if (awayStartedAt === null || document.hidden) return;
+  awayStartedAt = null;
+  applyAway(now);
   previousFrame = now;
-  if (result.seasons) notice = summarizeAbsence(before, state, result.seasons);
   save(now);
   render();
 }
 
+function suspend(now) {
+  if (awayStartedAt !== null) return;
+  state.elapsed = Math.min(SEASON_MS - 1, state.elapsed + Math.max(0, now - previousFrame) * state.speed);
+  awayStartedAt = now;
+  save(now);
+}
+
 document.addEventListener('visibilitychange', () => {
-  const now = Date.now();
-  if (document.hidden) {
-    state.elapsed = Math.min(SEASON_MS - 1, state.elapsed + Math.max(0, now - previousFrame) * state.speed);
-    previousFrame = now;
-    save(now);
-  } else {
-    resume(now);
-  }
+  if (document.hidden) suspend(Date.now());
+  else resume(Date.now());
   syncWatchLock();
 });
-window.addEventListener('pagehide', () => {
-  if (!document.hidden) {
-    const now = Date.now();
-    step(now);
-    save(now);
-  }
-});
+window.addEventListener('pagehide', () => suspend(Date.now()));
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) resume(Date.now());
 });
 
-save();
+if (awayStartedAt === null) save();
 render();
 window.setInterval(() => step(Date.now()), 200);
 

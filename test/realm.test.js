@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { OFFLINE_LIMIT, SEASON_MS, SHIRES, advanceSeason, catchUp, commission, newRealm, rule, setPolicy } from '../src/realm.js';
+import { AWAY_BLOCK_MS, OFFLINE_LIMIT, SHIRES, advanceSeason, catchUp, commission, newRealm, rule, setPolicy } from '../src/realm.js';
 
 test('a season is deterministic and balances local grain and realm trade', () => {
   const initial = newRealm(0);
@@ -68,12 +68,53 @@ test('policy and construction apply on the advertised season', () => {
   assert.match(second.chronicle.find(({ type }) => type === 'works').title, /completes/);
 });
 
-test('offline time advances at normal speed, has a cap, and respects pause', () => {
-  const initial = { ...newRealm(0), speed: 10, elapsed: 2_000 };
-  const continued = catchUp(initial, 3 * SEASON_MS + 500);
-  assert.equal(continued.seasons, 3);
-  assert.equal(continued.state.elapsed, 2_500);
-  assert.equal(continued.state.turn, 3);
-  assert.equal(catchUp({ ...initial, speed: 0 }, 20 * SEASON_MS).seasons, 0);
-  assert.equal(catchUp(initial, OFFLINE_LIMIT * 2).seasons, OFFLINE_LIMIT / SEASON_MS);
+test('away work leaves the timeline and decisions in place at any live speed', () => {
+  const initial = { ...commission(advanceSeason(newRealm(0)), 'reedmere', 'drainage'), speed: 10, elapsed: 2_000 };
+  const returned = catchUp(initial, AWAY_BLOCK_MS + 500);
+  assert.deepEqual(returned.gains, { blocks: 1, silver: 3, grain: 6 });
+  assert.equal(returned.state.silver, initial.silver + 3);
+  assert.equal(returned.state.elapsed, 2_000);
+  assert.equal(returned.state.awayElapsed, 500);
+  for (const field of ['turn', 'seed', 'weather', 'routes', 'embargoes', 'policy', 'nextPolicy', 'chronicle', 'petitions', 'summary', 'legitimacy']) {
+    assert.deepEqual(returned.state[field], initial[field]);
+  }
+  assert.deepEqual(returned.state.shires.map(({ grain, ...shire }) => shire), initial.shires.map(({ grain, ...shire }) => shire));
+  const paused = catchUp({ ...initial, speed: 0 }, AWAY_BLOCK_MS + 500);
+  assert.deepEqual(paused.gains, returned.gains);
+  assert.equal(paused.state.speed, 0);
+});
+
+test('partial stewardship carries across absences and a separate toggle opts out', () => {
+  const initial = newRealm(0);
+  const partial = catchUp(initial, AWAY_BLOCK_MS - 1);
+  assert.deepEqual(partial.gains, { blocks: 0, silver: 0, grain: 0 });
+  const disabled = catchUp({ ...partial.state, awayEnabled: false }, 2 * AWAY_BLOCK_MS);
+  assert.equal(disabled.gains.blocks, 0);
+  assert.equal(disabled.state.awayElapsed, AWAY_BLOCK_MS - 1);
+  const reenabled = catchUp({ ...disabled.state, awayEnabled: true }, 2 * AWAY_BLOCK_MS + 1);
+  assert.deepEqual(reenabled.gains, { blocks: 1, silver: 3, grain: 6 });
+  assert.equal(reenabled.state.awayElapsed, 0);
+  assert.equal(catchUp(reenabled.state, reenabled.state.savedAt).gains.blocks, 0);
+
+  const { awayEnabled, awayElapsed, ...legacy } = initial;
+  assert.equal(catchUp({ ...legacy, speed: 0 }, AWAY_BLOCK_MS).state.awayEnabled, false);
+  assert.equal(catchUp({ ...legacy, speed: 0 }, AWAY_BLOCK_MS).gains.blocks, 0);
+  assert.equal(catchUp(legacy, AWAY_BLOCK_MS).state.awayEnabled, true);
+  assert.equal(catchUp(legacy, AWAY_BLOCK_MS).gains.blocks, 1);
+});
+
+test('stewardship is capped per absence and cannot refill a spent seasonal allowance', () => {
+  const initial = newRealm(0);
+  initial.shires[0].grain = 124;
+  initial.shires[1].built.push('granary');
+  const capped = catchUp(initial, OFFLINE_LIMIT * 2);
+  assert.deepEqual(capped.gains, { blocks: OFFLINE_LIMIT / AWAY_BLOCK_MS, silver: 36, grain: 15 });
+  assert.equal(capped.state.shires[0].grain, 125);
+  assert.equal(capped.state.shires[1].grain, initial.shires[1].grain + 6);
+  const spent = { ...capped.state, silver: 0, shires: capped.state.shires.map((shire) => ({ ...shire, grain: shire.id === 'highfell' ? 125 : 0 })) };
+  const visited = catchUp(spent, spent.savedAt + AWAY_BLOCK_MS);
+  assert.deepEqual(visited.gains, { blocks: 1, silver: 0, grain: 0 });
+  const followingSeason = advanceSeason(visited.state);
+  const renewed = catchUp(followingSeason, followingSeason.savedAt + AWAY_BLOCK_MS);
+  assert.equal(renewed.gains.silver, 3);
 });
