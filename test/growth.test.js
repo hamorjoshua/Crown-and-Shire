@@ -120,6 +120,38 @@ test('live growth produces late land claims under managed and unattended play', 
       if (state.turn <= 8) assert.ok(!state.petitions.some(p => p.kind === 'land'));
       if (state.turn > 40 && state.summary.events.some(e => e.title === 'The shire settles its own land claim')) lateLocalSettlement = true;
     }
-    assert.ok(managed ? lateCharter : lateLocalSettlement);
+    assert.ok(managed ? lateCharter : lateLocalSettlement, managed ? 'managed' : 'unattended');
   }
+});
+
+test('farming plots add weather-dependent grain only while households can work them', () => {
+  const state = newRealm(0);
+  const owner = shire(state, 'barleywick');
+  owner.homes = householdCapacity(owner);
+  state.turn = 1;
+  const ordinary = advanceSeason(state, { weather: 'mild' });
+  owner.extraPlots = 18;
+  const crop = s => shire(s, owner.id).report;
+  const autumn = crop(advanceSeason(JSON.parse(JSON.stringify(state)), { weather: 'mild' }));
+  assert.equal(autumn.workedPlots, 18);
+  assert.ok(autumn.fieldHarvest > 0);
+  assert.equal(autumn.harvest - crop(ordinary).harvest, autumn.fieldHarvest);
+  state.turn = 2;
+  assert.ok(crop(advanceSeason(state, { weather: 'frost' })).fieldHarvest < autumn.fieldHarvest);
+  owner.homes = 35;
+  assert.equal(crop(advanceSeason(state)).fieldHarvest, 0);
+});
+
+test('a full shire needs a changed case to repeat a refused land claim', () => {
+  const s = newRealm(0);
+  const owner = shire(s, 'barleywick');
+  owner.homes = householdCapacity(owner);
+  owner.grain = 100;
+  owner.landPressure = 7;
+  const first = advanceSeason(s);
+  const p = first.petitions.find(p => p.kind === 'land');
+  const refused = rule(first, p.id, 'decline');
+  const next = seasons(refused, 12);
+  assert.ok(!shire(next, owner.id).record.some(e => e.kind === 'land' && e.turn > first.turn));
+  assert.ok(!next.petitions.some(p => p.kind === 'land' && p.shire === owner.id));
 });

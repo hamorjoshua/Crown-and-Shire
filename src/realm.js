@@ -116,25 +116,35 @@ export function repair(previous, id, kind) {
   return state;
 }
 
+function landClaimChange(shire) {
+  const last = shire.lastLandClaim;
+  if (!last) return '';
+  const capacity = householdCapacity(shire);
+  if (shire.report.shortage >= last.shortage + 3) return ` The grain shortfall rose from ${last.shortage} to ${shire.report.shortage}.`;
+  if (shire.homes >= last.homes + Math.ceil(capacity / 10)) return ` Households have risen from ${last.homes} to ${shire.homes} since the last claim.`;
+  if (capacity > last.capacity && shire.homes === capacity && shire.grain >= needs(shire)) return ` Every new plot is occupied and the stores hold ${shire.grain} grain.`;
+  if (shire.report.settled && shire.grain >= last.grain + needs(shire) / 2) return ` New households settled as stores rose from ${last.grain} to ${shire.grain} grain.`;
+  return null;
+}
+
 function pressForLand(state) {
   for (const s of state.shires) {
     s.landPressure = s.homes >= householdCapacity(s) * 0.9 ? (s.landPressure ?? 0) + 1 : 0;
   }
-  if (state.nextLandHearing > state.turn || state.petitions.some(p => p.kind === 'land')) return;
-  const shire = state.shires.filter(s => s.landPressure >= 8 && !(s.cooldowns.land > state.turn))
-    .sort((a, b) => b.landPressure - a.landPressure)[0];
+  if (state.petitions.some(p => p.kind === 'land')) return;
+  const shire = state.shires.filter(s => s.landPressure >= 8)
+    .sort((a, b) => b.landPressure - a.landPressure).find(s => landClaimChange(s) !== null);
   if (!shire) return;
   const capacity = householdCapacity(shire);
   const prior = shire.record?.findLast(e => e.kind === 'land');
   const history = prior ? ` The previous land claim in ${dateLabel(prior.turn)} ended with ${prior.result}.` : '';
-  const detail = `${reeveTitle(shire.id)} counts ${shire.homes} households on land for ${capacity}. Occupancy has stayed above nine tenths for ${shire.landPressure} seasons.${history}`;
+  const detail = `${reeveTitle(shire.id)} counts ${shire.homes} households on land for ${capacity}. Occupancy has stayed above nine tenths for ${shire.landPressure} seasons.${history}${landClaimChange(shire)}`;
   const plots = Math.ceil(shire.homes / 12);
-  state.nextLandHearing = state.turn + 4;
+  shire.lastLandClaim = { capacity, homes: shire.homes, shortage: shire.report.shortage, grain: shire.grain };
   if (state.legitimacy < LOW_AUTHORITY) {
     const localPlots = shire.grain >= needs(shire) ? Math.ceil(plots / 2) : 0;
     shire.extraPlots = (shire.extraPlots ?? 0) + localPlots;
     shire.localDuesUntil = state.turn + 6;
-    shire.cooldowns.land = state.turn + 12;
     shire.landPressure = 0;
     const decision = localPlots ? `opens ${localPlots} plots locally` : 'protects the existing commons because stores are below a season’s demand';
     const cause = `${detail} With legitimacy at ${state.legitimacy}, the reeve ${decision} and retains up to 2 silver in dues for six seasons.`;
@@ -405,6 +415,16 @@ function draw(state) {
   return state.seed / 4294967296;
 }
 
+function workedFarmland(shire, plots) {
+  // Existing households can start farming new land before new homes are occupied.
+  return Math.min(plots, Math.max(0, shire.homes - Math.floor(shireInfo(shire.id).capacity * 0.8)));
+}
+
+function fieldYieldPerPlot(shire) {
+  const soil = shireInfo(shire.id);
+  return 1.7 * soil.yield / soil.capacity;
+}
+
 function describeHarvest(state, shire) {
   const info = shireInfo(shire.id);
   const drainage = inService(shire, 'drainage');
@@ -417,9 +437,12 @@ function describeHarvest(state, shire) {
   const care = shire.contentment >= 75 ? 1.08 : shire.contentment < 35 ? 0.88 : 1;
   const yieldBeforeWeather = info.yield * HARVEST[state.turn % 4] * labor * care;
   const seedReserve = inForce(shire.seedReserveUntil, state.turn) ? SEED_RESERVE_GRAIN : 0;
-  const harvest = Math.max(0, Math.round(yieldBeforeWeather * WEATHER[state.weather].factor) + (drainage ? 5 : 0) - losses) + seedReserve;
-  const weatherLoss = Math.max(0, Math.round(yieldBeforeWeather) + (drainage ? 5 : 0) + seedReserve - harvest);
-  return { harvest, weatherLoss, seedReserve };
+  const workedPlots = workedFarmland(shire, shire.extraPlots ?? 0);
+  const fieldYield = workedPlots * fieldYieldPerPlot(shire) * HARVEST[state.turn % 4] * care;
+  const fieldHarvest = Math.round(fieldYield * WEATHER[state.weather].factor);
+  const harvest = Math.max(0, Math.round(yieldBeforeWeather * WEATHER[state.weather].factor) + (drainage ? 5 : 0) - losses) + seedReserve + fieldHarvest;
+  const weatherLoss = Math.max(0, Math.round(yieldBeforeWeather) + (drainage ? 5 : 0) + seedReserve + Math.round(fieldYield) - harvest);
+  return { harvest, fieldHarvest, workedPlots, weatherLoss, seedReserve };
 }
 
 function settleTrade(state) {
@@ -797,7 +820,6 @@ function updatePetitions(state, previous) {
     const shire = getShire(state, petition.shire);
     if (petition.kind === 'land') {
       shire.landPressure = 0;
-      shire.cooldowns.land = state.turn + 10;
       shire.friction = clamp(shire.friction + 3, 0, 12);
       const cause = petition.cause + ' The hearing closed without new plots. Local friction rose by 3.';
       remember(state, shire, 'land', cause, { result: 'no ruling' });
@@ -961,11 +983,16 @@ export function petitionDetails(state, petition) {
   const hearing = `Hearing closes in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}. Without a ruling, lose ${UNHEARD_COST} legitimacy if the issue persists or ${DELEGATION_COST} if it settles locally.`;
   if (petition.kind === 'land') {
     const plots = petition.plots;
+    const farmland = count => {
+      const existing = shire.extraPlots ?? 0;
+      const workable = workedFarmland(shire, existing + count) - workedFarmland(shire, existing);
+      return `Open ${count} farming plots. Today’s workforce can tend ${workable} more, worth about ${Math.round(workable * fieldYieldPerPlot(shire) * HARVEST[2])} grain in a mild autumn. Fully settled, the new households need about ${needs({ homes: count })} grain every season.`;
+    };
     return { title: `Common land for ${name}`, subject: 'Crowded shire', icon: 'users-round',
       hearing: `Hearing closes in ${remaining} seasons. Leaving it unheard costs ${UNHEARD_COST} legitimacy and raises local friction by 3.`,
       options: [
-        { id: 'allot', name: 'Survey new plots', cost: plots * 3, icon: 'coins', text: `Make room for ${plots} more households. More households will need more grain.` },
-        ...(petition.charter ? [{ id: 'town', name: 'Grant a town charter', cost: plots * 2, icon: 'scroll-text', text: `Open ${plots * 2} plots. The town retains 1 silver of seasonal dues permanently.` }] : []),
+        { id: 'allot', name: 'Survey new plots', cost: plots * 3, icon: 'coins', text: farmland(plots) },
+        ...(petition.charter ? [{ id: 'town', name: 'Grant a town charter', cost: plots * 2, icon: 'scroll-text', text: farmland(plots * 2) + ' The town retains 1 silver of seasonal dues permanently.' }] : []),
         { id: 'decline', name: 'Keep the commons intact', icon: 'minus', text: 'Preserve the tax base and existing capacity. Lose 1 legitimacy.' },
       ] };
   }
@@ -1070,9 +1097,8 @@ export function rule(previous, petitionId, optionId) {
     if (optionId === 'town') shire.charteredPlots = (shire.charteredPlots ?? 0) + plots;
     if (!plots) state.legitimacy = Math.max(0, state.legitimacy - DELEGATION_COST);
     shire.landPressure = 0;
-    shire.cooldowns.land = state.turn + 12;
     state.petitions = state.petitions.filter(p => p.id !== petitionId);
-    const detail = `${petition.cause} ${option.name}. ${plots} plots added.`;
+    const detail = `${petition.cause} ${option.name}. ${plots} farming plots added.`;
     remember(state, shire, 'land', detail, { result: plots ? plots + ' new plots' : 'the commons intact' });
     addEntry(state, 'ruling', details.title, detail, shire.id);
     return state;
