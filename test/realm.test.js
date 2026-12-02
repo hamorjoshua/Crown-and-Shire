@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { AWAY_BLOCK_MS, OFFLINE_LIMIT, SHIRES, advanceSeason, catchUp, commission, newRealm, rule, setPolicy } from '../src/realm.js';
+import { AWAY_BLOCK_MS, OFFLINE_LIMIT, householdCapacity, advanceSeason, catchUp, commission, newRealm, rule, setPolicy } from '../src/realm.js';
 
 test('a season is deterministic and balances local grain and realm trade', () => {
   const initial = newRealm(0);
@@ -19,7 +19,7 @@ test('a season is deterministic and balances local grain and realm trade', () =>
       assert.equal(opening + harvest + bought - sent - eaten - loss, closing);
       assert.equal(shire.grain, closing);
       assert.ok(closing >= 0);
-      assert.ok(shire.homes >= 20 && shire.homes <= SHIRES.find(({ id }) => id === shire.id).capacity);
+      assert.ok(shire.homes >= 20 && shire.homes <= householdCapacity(shire));
       grainBought += bought;
       grainSent += sent;
     }

@@ -3,7 +3,7 @@ import '@fontsource-variable/fraunces';
 import './style.css';
 import { icon } from './icons.js';
 import {
-  ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
+  LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
   crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
@@ -98,7 +98,7 @@ function stats() {
   const metrics = [
     { name: 'Crown silver', glyph: 'coins', value: totals.silver, detail: largestChange === null ? 'Treasury' : `${largestChange >= 0 ? '+' : '−'}${Math.abs(largestChange)} last season`, tint: 'gold' },
     { name: 'Grain stores', glyph: 'wheat', value: totals.grain, detail: 'Across all shires', tint: 'wheat' },
-    { name: 'Legitimacy', glyph: 'shield', value: totals.legitimacy, detail: totals.legitimacy >= 70 ? 'Trusted' : totals.legitimacy >= 40 ? 'Wavering' : 'Dues withheld', tint: 'wine', max: '/100', title: 'The Crown’s standing. Below 40, discontented shires withhold part of their dues.' },
+    { name: 'Legitimacy', glyph: 'shield', value: totals.legitimacy, detail: totals.legitimacy >= HIGH_AUTHORITY ? 'Town charters' : totals.legitimacy >= LOW_AUTHORITY ? 'Crown hearings' : 'Local settlements', tint: 'wine', max: '/100', title: 'The Crown’s standing. Below 40, discontented shires withhold part of their dues.' },
     { name: 'Households', glyph: 'users-round', value: totals.homes, detail: 'Across six shires', tint: 'green' },
   ];
   return `<section class="resources" aria-label="Realm resources">
@@ -386,6 +386,11 @@ function selectedShirePanel(forecast) {
       ${shire.project ? `<p class="work-progress">${icon('wrench')} ${WORKS[shire.project.kind].name} completes in ${shire.project.completes - state.turn} ${shire.project.completes - state.turn === 1 ? 'season' : 'seasons'}.</p>` : ''}
       <div class="works-options">${Object.entries(WORKS).map(([kind, work]) => {
         const built = shire.built.includes(kind);
+        if (built && workAge(shire, kind, state.turn) >= REPAIR_AGE) {
+          const cost = repairCost(kind);
+          return button('repair', '', `<span class="heading-icon">${icon('wrench')}</span><span><strong>Repair ${work.name.toLowerCase()}</strong><small>Age ${workAge(shire, kind, state.turn)} seasons. Benefits stop at ${WORN_AGE}. Repairs occupy the works slot for two seasons.</small></span><span class="directive-cost">${cost} silver</span>`,
+            'directive', `data-value="${kind}" ${shire.project || cost > state.silver ? 'disabled' : ''}`);
+        }
         const building = shire.project?.kind === kind;
         return button('work', '', `<span class="heading-icon">${icon(work.icon)}</span><span><strong>${work.name}</strong><small>${work.description}</small></span><span class="directive-cost">${built ? 'Built' : building ? 'Building' : work.cost > state.silver ? 'Short of silver' : `${icon('coins')} ${work.cost}`}</span>`, 'directive',
           `data-value="${kind}" ${built || shire.project || work.cost > state.silver ? 'disabled' : ''}`);
@@ -394,13 +399,29 @@ function selectedShirePanel(forecast) {
   </section>`;
 }
 
+function realmConditions() {
+  const rows = state.shires.map(s => {
+    const capacity = householdCapacity(s);
+    const condition = s.homes >= capacity * 0.9 ? ' · Near capacity' : '';
+    const works = s.built.filter(kind => workAge(s, kind, state.turn) >= REPAIR_AGE).map(kind =>
+      `${WORKS[kind].name} · ${s.worn?.includes(kind) ? 'Out of service' : 'Ageing'} (${workAge(s, kind, state.turn)} seasons)`);
+    return `<li><strong>${shireInfo(s.id).name}</strong><span>${s.homes}/${capacity} households${condition}</span>
+      ${works.length ? `<p>${works.join(' · ')}</p>` : ''}</li>`;
+  });
+  return `<section class="panel"><div class="shire-detail"><h2>Land and works</h2>
+    <p>Legitimacy ${state.legitimacy}/100. Below ${LOW_AUTHORITY}, crowded shires settle land claims locally. From ${HIGH_AUTHORITY}, they can petition for town charters.</p>
+    <ul class="shire-effects">${rows.join('')}</ul>
+    ${state.lastRot ? `<details><summary>Last grain rot · ${dateLabel(state.lastRot.turn)}</summary><p>${strip(state.lastRot.detail)}</p></details>` : ''}
+    </div></section>`;
+}
+
 function gameViews() {
   if (tab === 'realm') {
     const forecast = forecastSeason(state);
     const movements = tradeMovements();
     return watching
       ? `<div class="realm-grid watch-grid">${realmMap(forecast, movements)}${watchActivity(movements)}</div>`
-      : `<div class="realm-grid">${realmMap(forecast, movements)}${petitionPanel(false, forecast)}</div>${chronicle()}`;
+      : `<div class="realm-grid">${realmMap(forecast, movements)}${petitionPanel(false, forecast)}</div>${realmConditions()}${chronicle()}`;
   }
   if (tab === 'council') return `<div class="council-grid">${council()}${selectedShirePanel(forecastSeason(state))}</div>`;
   if (tab === 'chronicle') return chronicle(true);
@@ -585,6 +606,12 @@ app.addEventListener('click', (event) => {
     case 'royal-action': {
       const next = takeRoyalAction(state, target.dataset.shire, value);
       if (next !== state) message = `${ROYAL_ACTIONS[value].name} ordered for ${shireInfo(target.dataset.shire).name}.`;
+      state = next;
+      break;
+    }
+    case 'repair': {
+      const next = repair(state, selectedShire, value);
+      if (next !== state) message = `${WORKS[value].name} repairs begun.`;
       state = next;
       break;
     }
