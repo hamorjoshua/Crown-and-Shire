@@ -51,3 +51,53 @@ test('migration petitions use actual households and share the existing works slo
   assert.ok(barleywick(finished).built.includes('granary'));
   assert.ok(barleywick(finished).record.some(e => e.kind === 'completed' && e.work === 'granary'));
 });
+
+test('relief and arbitration produce later hearings and cooperation changes the renewal fee', () => {
+  let state = newRealm();
+  state = rule(state, state.petitions[0].id, 'relief');
+  state = rule(state, state.petitions[0].id, 'arbitrate');
+  let reliefHearing = false;
+  const fees = [];
+  for (let i = 0; i < 100 && fees.length < 2; i++) {
+    state = advanceSeason(state);
+    for (const hearing of [...state.petitions]) {
+      if (hearing.source == null) continue;
+      const shire = state.shires.find(s => s.id === hearing.shire);
+      const event = shire.record[hearing.source];
+      if (event.kind === 'relief') {
+        assert.ok(state.turn - event.turn >= 4);
+        assert.ok(hearing.cause.includes(event.detail));
+        reliefHearing = true;
+      }
+      if (hearing.kind === 'toll' && hearing.shire === 'greenholt') {
+        assert.ok(state.turn - event.turn > 4);
+        const option = petitionDetails(state, hearing).options[0];
+        fees.push(option.cost);
+        const renewed = rule(state, hearing.id, option.id);
+        assert.equal(renewed.silver, state.silver - option.cost);
+        state = reload(renewed);
+      }
+    }
+  }
+  assert.equal(reliefHearing, true);
+  assert.deepEqual(fees, [16, 8]);
+});
+
+test('a delegated compensation claim blocks the same donor at a later grain hearing', () => {
+  let state = newRealm();
+  const grain = state.petitions[0];
+  state = advanceSeason(rule(state, grain.id, 'requisition'));
+  const claim = state.petitions.find(p => p.kind === 'compensation');
+  for (const answer of ['grant', 'decline']) {
+    let later = reload(rule(state, claim.id, answer));
+    for (let i = 0; i < 5; i++) later = advanceSeason(later);
+    for (const shire of later.shires) shire.grain = shire.id === claim.shire ? 100 : 0;
+    later.petitions.push(grain);
+    const offer = petitionDetails(later, grain).options.find(o => o.id === 'requisition');
+    assert.equal(offer.disabled, answer === 'decline');
+    if (answer === 'decline') {
+      assert.match(offer.text, /Martin objects.*delegated/);
+      assert.equal(rule(later, grain.id, 'requisition'), later);
+    }
+  }
+});

@@ -145,19 +145,44 @@ function granaryProvided(shire) {
   return shire.built.includes('granary') || shire.project?.kind === 'granary';
 }
 
-const requestNames = { granary: 'Granary grant', compensation: 'Grain compensation' };
+const requestNames = { granary: 'Granary grant', compensation: 'Grain compensation', toll: 'Passage renewal' };
 
 function openReeveHearing(state, shire) {
   if (state.petitions.some(p => p.shire === shire.id && p.source != null)) return;
-  const source = shire.record?.findLastIndex(event => event.turn < state.turn && !event.heard &&
-    (event.kind === 'requisition' || (event.kind === 'received' && !shire.project && !granaryProvided(shire))));
+  const trade = shire.report.bought + shire.report.sent;
+  const pleas = {
+    received: 'Give us a granary to keep grain for the households we took in.',
+    lost: 'We lost households to hunger. Let us store grain against the next lean season.',
+    relief: 'You bought us relief once. Help us keep the harvest against another shortage.',
+    completed: 'We have finished the works. Help us keep the grain now lost from our stores.',
+    requisition: 'Repay our shire for the grain your officers took.',
+    charter: `Our charter has ended. We moved ${trade} grain this season. Give us safe passage on these roads.`,
+    arbitrate: `Our agreement has ended. We moved ${trade} grain this season. Renew safe passage.`,
+  };
+  const lastGranary = shire.record?.findLast(e => e.kind === 'response' &&
+    ['received', 'lost', 'relief', 'completed'].includes(shire.record[e.source]?.kind));
+  const source = shire.record?.findIndex(event => {
+    const age = state.turn - event.turn;
+    if (event.heard || age < 1) return false;
+    if (event.kind === 'requisition') return true;
+    if (event.kind === 'arbitrate' || event.kind === 'charter') {
+      const expired = event.kind === 'arbitrate'
+        ? event.turn + SAFE_PASSAGE_SEASONS === shire.safePassageUntil && age > SAFE_PASSAGE_SEASONS
+        : event.turn === shire.tollFranchiseUntil && age >= 4 && !inForce(shire.safePassageUntil, state.turn);
+      return expired && trade > 0
+        && !inForce(shire.tollFranchiseUntil, state.turn) && !state.petitions.some(p => p.shire === shire.id && p.kind === 'toll');
+    }
+    if (shire.project || granaryProvided(shire)) return false;
+    if (lastGranary && (event.turn <= lastGranary.turn || state.turn - lastGranary.turn < 8)) return false;
+    if (event.kind === 'received') return true;
+    return age >= 4 && (event.kind === 'lost' || event.kind === 'relief' ||
+      (event.kind === 'completed' && shire.report.loss > 0));
+  });
   if (source == null || source < 0) return;
   const event = shire.record[source];
   event.heard = true;
-  const kind = event.kind === 'received' ? 'granary' : 'compensation';
-  const plea = kind === 'granary'
-    ? 'Give us a granary to keep grain for the households we took in.'
-    : 'Repay our shire for the grain your officers took.';
+  const kind = event.kind === 'requisition' ? 'compensation' : ['arbitrate', 'charter'].includes(event.kind) ? 'toll' : 'granary';
+  const plea = pleas[event.kind];
   const cause = `${dateLabel(event.turn)}. ${event.detail} “${plea}”`;
   const reeve = shireInfo(shire.id).reeve;
   state.petitions.push({ id: `${shire.id}-${kind}-${state.turn}`, shire: shire.id, opened: state.turn, kind, source, cause });
@@ -165,7 +190,9 @@ function openReeveHearing(state, shire) {
 }
 
 function answerReeve(state, shire, petition, answer, cost = 0) {
-  const detail = `${requestNames[petition.kind]} ${answer}. ${petition.cause}`;
+  const objection = petition.kind === 'compensation' && ['delegated', 'unheard'].includes(answer)
+    ? ' The reeve will oppose another requisition for three years.' : '';
+  const detail = `${requestNames[petition.kind]} ${answer}. ${petition.cause}${objection}`;
   remember(state, shire, 'response', detail, { answer, source: petition.source });
   const consequence = cost ? ` The Crown lost ${cost} legitimacy.` : '';
   addEntry(state, 'ruling', `Reeve ${shireInfo(shire.id).reeve} returns from court`, detail + consequence, shire.id);
@@ -466,6 +493,16 @@ export function petitionDetails(state, petition) {
     };
   }
   const delegate = { id: 'decline', name: 'Leave it to the shire', icon: 'minus', text: `−${DELEGATION_COST} legitimacy · Local trade continues` };
+  if (petition.kind === 'toll' && petition.source != null) {
+    const priorAnswers = shire.record.filter(e => e.kind === 'response' && e.turn < state.turn);
+    const last = priorAnswers.findLast(e => ['arbitrate', 'charter'].includes(shire.record[e.source]?.kind))
+      ?? priorAnswers.at(-1);
+    const cooperative = last?.answer === 'granted';
+    const terms = cooperative ? `After the grant of ${dateLabel(last.turn)}, the reeve offers half the arbiter’s fee.` : 'The Crown pays the arbiter’s fee.';
+    return { title: `Renew safe passage in ${name}`, subject: `Reeve ${shireInfo(shire.id).reeve}`, icon: 'route', hearing,
+      options: [{ id: 'arbitrate', name: 'Renew the agreement', icon: 'route', cost: cooperative ? 8 : 16,
+        text: `${terms} Safe passage for ${SAFE_PASSAGE_SEASONS} seasons.` }, delegate] };
+  }
   if (petition.source != null) {
     const granary = petition.kind === 'granary';
     const cost = granary ? WORKS.granary.cost : shire.record[petition.source].amount;
@@ -481,8 +518,14 @@ export function petitionDetails(state, petition) {
     };
   }
   if (petition.kind === 'grain') {
-    const donor = shireInfo(shire.id).neighbors.map((id) => getShire(state, id))
-      .sort((a, b) => (b.grain - needs(b)) - (a.grain - needs(a)))[0];
+    const offers = shireInfo(shire.id).neighbors.map(id => {
+      const donor = getShire(state, id);
+      const pastClaim = donor.record?.findLast(e => e.kind === 'response' && e.turn < state.turn &&
+        donor.record[e.source]?.kind === 'requisition');
+      const objects = pastClaim && state.turn - pastClaim.turn <= 12 && ['delegated', 'unheard'].includes(pastClaim.answer);
+      return { donor, pastClaim, objects, surplus: donor.grain - needs(donor) };
+    }).sort((a, b) => b.surplus - a.surplus);
+    const { donor, pastClaim, objects } = offers.find(offer => !offer.objects && offer.surplus > 0) ?? offers[0];
     const available = Math.max(0, donor.grain - needs(donor));
     const amount = Math.min(18, available);
     const donorName = shireInfo(donor.id).name;
@@ -491,8 +534,8 @@ export function petitionDetails(state, petition) {
       options: [
         { id: 'relief', name: 'Buy relief grain', icon: 'coins', text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and +4 legitimacy`, cost: 24 },
         { id: 'requisition', name: 'Requisition from a neighbor', icon: 'arrow-right-left',
-          text: amount ? `Move ${amount} grain from ${donorName} · Their road closes for ${EMBARGO_SEASONS} seasons · −7 contentment there` : 'Neighbors have no surplus to requisition.',
-          donor: donor.id, amount, disabled: amount === 0 },
+          text: objects ? `Reeve ${shireInfo(donor.id).reeve} objects. The compensation claim of ${dateLabel(pastClaim.turn)} was ${pastClaim.answer}.` : amount ? `Move ${amount} grain from ${donorName} · Their road closes for ${EMBARGO_SEASONS} seasons · −7 contentment there` : 'Neighbors have no surplus to requisition.',
+          donor: donor.id, amount, disabled: amount === 0 || Boolean(objects) },
         delegate,
       ],
     };
@@ -567,8 +610,8 @@ export function rule(previous, petitionId, optionId) {
   if (optionId === 'arbitrate' || optionId === 'uphold') {
     state.petitions = state.petitions.filter((item) => item.kind !== 'appeal' || item.shire !== shire.id);
   }
-  if (['arbitrate', 'uphold', 'buyout', 'confirm'].includes(optionId)) remember(state, shire, optionId, option.name + '.');
-  if (petition.source != null) answerReeve(state, shire, petition, optionId === 'grant' ? 'granted' : 'delegated', optionId === 'decline' ? DELEGATION_COST : 0);
+  if (['arbitrate', 'uphold', 'buyout', 'confirm'].includes(optionId)) remember(state, shire, optionId, optionId === 'arbitrate' ? 'The Crown secured safe passage on the local roads.' : option.name + '.');
+  if (petition.source != null) answerReeve(state, shire, petition, ['grant', 'arbitrate'].includes(optionId) ? 'granted' : 'delegated', optionId === 'decline' ? DELEGATION_COST : 0);
   else addEntry(state, 'ruling', details.title, `${option.name}. ${option.text}.`, shire.id);
   return state;
 }
