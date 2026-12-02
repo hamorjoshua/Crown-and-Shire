@@ -378,7 +378,7 @@ function selectedShirePanel(forecast) {
       </details>
       <h3>Grain ledger</h3>
       ${report ? `<div class="grain-ledger">${quantities.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
-        <p class="muted">${shire.extraPlots ? `The harvest includes ${report.fieldHarvest ?? 0} grain from ${report.workedPlots ?? 0} worked expansion plots. ${report.fodder ? `Winter fodder claimed ${report.fodder} grain. ` : ''}` : ''}${report.shortage ? `${report.shortage} grain short this season.` : 'Local households had enough grain this season.'} ${report.partners.map((partner) => `${strip(partner.name)} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}
+        <p class="muted">${shire.extraPlots ? `The harvest includes ${report.fieldHarvest ?? 0} grain from ${report.workedPlots ?? 0} worked expansion plots. ${report.fodder ? `Winter fodder claimed ${report.fodder} grain. ` : ''}` : ''}${report.shortage ? `${report.shortage} grain short this season.` : 'Local households had enough grain this season.'} ${report.fairDue ? `The abbey retained ${report.fairDue} grain in fair dues before delivery. ` : ''}${report.fairRevenue ? `Fair receipts added ${report.fairRevenue} silver to the abbey’s dues. ` : ''}${report.partners.map((partner) => `${strip(partner.name)} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}
       ${effects.length ? `<h3>Agreements and disputes</h3>
         <ul class="shire-effects">${effects.map(({ label, detail, expires }) =>
           `<li><strong>${strip(label)}</strong>${expires != null ? `<span>Through ${dateLabel(expires)}</span>` : ''}<p>${strip(detail)}</p></li>`).join('')}</ul>` : ''}
@@ -404,8 +404,8 @@ function selectedShirePanel(forecast) {
           }).join('')}</details>`;
         }
         if (built && workAge(shire, kind, state.turn) >= REPAIR_AGE) {
-          const cost = repairCost(kind);
-          return button('repair', '', `<span class="heading-icon">${icon('wrench')}</span><span><strong>Repair ${work.name.toLowerCase()}</strong><small>Age ${workAge(shire, kind, state.turn)} seasons. Benefits stop at ${WORN_AGE}. Repairs occupy the works slot for two seasons.</small></span><span class="directive-cost">${cost} silver</span>`,
+          const cost = repairCost(kind, state, shire.id);
+          return button('repair', '', `<span class="heading-icon">${icon('wrench')}</span><span><strong>Repair ${work.name.toLowerCase()}</strong><small>Age ${workAge(shire, kind, state.turn)} seasons. Benefits stop at ${WORN_AGE}. Repairs occupy the works slot for two seasons.${cost < repairCost(kind) ? ' Includes Greenholt’s timber discount.' : ''}</small></span><span class="directive-cost">${cost} silver</span>`,
             'directive', `data-value="${kind}" ${shire.project || cost > state.silver ? 'disabled' : ''}`);
         }
         const building = shire.project?.kind === kind;

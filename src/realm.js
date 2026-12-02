@@ -20,9 +20,12 @@ export const POLICIES = {
 };
 
 export const WORKS = {
-  road: { name: 'Royal road', icon: 'route', cost: 52, duration: 4, description: 'Paving adds 3 loads plus 2 per working market at either end. The route keeps its capacity during road failure.' },
-  terraces: { name: 'Hillside terraces', icon: 'mountain', cost: 34, duration: 3, sites: ['highfell'], description: 'Retaining walls turn worked marginal plots into full-yield fields, even in wet seasons.' },
-  kiln: { name: 'Grain drying kiln', icon: 'wheat', cost: 32, duration: 2, sites: ['barleywick', 'reedmere'], description: 'Dry grain from the fields before storage. Requires a working granary and halves wet-harvest rot.' },
+  timber: { name: 'Royal timber yard', icon: 'trees', sites: ['greenholt'], cost: 30, duration: 3, upkeep: 1, description: 'Supply Greenholt and its neighbors with repair timber for 10 silver off each repair. Neighboring carts need an open road. Timber growing makes four good farming plots marginal while the yard is working.' },
+  court: { name: 'Royal courthouse', icon: 'scale', sites: ['kingsbridge'], cost: 36, duration: 3, upkeep: 1, description: 'Royal clerks cut the cost of mediating between reeves by 6 silver, or 10 when a reeve cites a lost case. A claimant’s supporters refuse the royal bench.' },
+  fair: { name: 'Abbey grain fair', icon: 'store', sites: ['thornabbey'], cost: 32, duration: 2, upkeep: 1, description: 'On ordinary outbound shipments the abbey keeps one grain in four, up to 3 per neighbor, and earns 2 silver per paying neighbor. A shorted shire can seek compensation and take the abbey to court.' },
+  road: { upkeep: 1, name: 'Royal road', icon: 'route', cost: 52, duration: 4, description: 'Paving adds 3 loads plus 2 per working market at either end. The route keeps its capacity during road failure.' },
+  terraces: { upkeep: 1, name: 'Hillside terraces', icon: 'mountain', cost: 34, duration: 3, sites: ['highfell'], description: 'Retaining walls turn worked marginal plots into full-yield fields, even in wet seasons.' },
+  kiln: { upkeep: 1, name: 'Grain drying kiln', icon: 'wheat', cost: 32, duration: 2, sites: ['barleywick', 'reedmere'], description: 'Dry grain from the fields before storage. Requires a working granary and halves wet-harvest rot.' },
   granary: { name: 'Granary', icon: 'wheat', cost: 42, duration: 2, description: 'Cuts storage loss and increases the shire’s grain capacity.' },
   market: { name: 'Market hall', icon: 'store', cost: 48, duration: 3, description: 'Adds up to 4 grain capacity per trade route and yields 3 silver a season.' },
   drainage: { name: 'Drainage works', icon: 'waves', cost: 38, duration: 2, description: 'Adds 5 grain per season and halves the local loss from flooding.' },
@@ -95,7 +98,7 @@ function ageWorks(state, shire) {
     shire.serviced[kind] ??= state.turn - workAge(shire, kind, state.turn);
     const age = workAge(shire, kind, state.turn);
     if (age === REPAIR_AGE) addEntry(state, 'works', `${WORKS[kind].name} upkeep in ${shireInfo(shire.id).name}`,
-      `In service since ${dateLabel(shire.serviced[kind])}. Repairs now cost ${repairCost(kind)} silver. Benefits stop after ${WORN_AGE} seasons without repairs.`, shire.id);
+      `In service since ${dateLabel(shire.serviced[kind])}. Repairs now cost ${repairCost(kind, state, shire.id)} silver. Benefits stop after ${WORN_AGE} seasons without repairs.`, shire.id);
     if (age >= WORN_AGE && !shire.worn?.includes(kind)) {
       (shire.worn ??= []).push(kind);
       remember(state, shire, 'failure', WORKS[kind].name + ' fell out of service.', { work: kind });
@@ -105,18 +108,23 @@ function ageWorks(state, shire) {
   }
 }
 
-export function repairCost(kind) {
-  return Math.ceil(WORKS[kind].cost / 2);
+export function repairCost(kind, state, id) {
+  const base = Math.ceil(WORKS[kind].cost / 2);
+  if (!state) return base;
+  const forest = getShire(state, 'greenholt');
+  const supplied = id === forest.id || shireRoutes(state, forest.id).some(r => r.id === id && r.capacity > 0);
+  return inService(forest, 'timber') && supplied ? base - 10 : base;
 }
 
 export function repair(previous, id, kind) {
   const shire = getShire(previous, id);
   if (!shire?.built.includes(kind) || shire.project || workAge(shire, kind, previous.turn) < REPAIR_AGE ||
-      previous.silver < repairCost(kind)) return previous;
+      previous.silver < repairCost(kind, previous, id)) return previous;
   const state = structuredClone(previous);
-  state.silver -= repairCost(kind);
+  const price = repairCost(kind, previous, id);
+  state.silver -= price;
   getShire(state, id).project = { kind, repair: true, completes: state.turn + 2 };
-  addEntry(state, 'works', `${shireInfo(id).name} repairs its ${WORKS[kind].name.toLowerCase()}`, 'The works slot is committed for two seasons.', id);
+  addEntry(state, 'works', `${shireInfo(id).name} repairs its ${WORKS[kind].name.toLowerCase()}`, `The works slot is committed for two seasons at ${price} silver.${price < repairCost(kind) ? ' Greenholt supplied the repair timber.' : ''}`, id);
   return state;
 }
 
@@ -332,6 +340,7 @@ function openReeveHearing(state, shire) {
     relief: 'You bought us relief once. Help us keep the harvest against another shortage.',
     audit: 'The Crown’s inspection found grain going to waste. Give us a granary before the next harvest.',
     completed: 'We have finished the works. Help us keep the grain now lost from our stores.',
+    fairDue: 'Compensate our households for the abbey’s grain dues.',
     requisition: 'Repay our shire for the grain your officers took.',
     charter: `Our charter has ended. We moved ${trade} grain this season. Give us safe passage on these roads.`,
     arbitrate: `Our agreement has ended. We moved ${trade} grain this season. Renew safe passage.`,
@@ -350,7 +359,7 @@ function openReeveHearing(state, shire) {
     const age = state.turn - event.turn;
     const roadRuling = event.kind === 'arbitrate' || event.kind === 'charter';
     if (event.heard || age < 1 || age > (roadRuling ? 12 : 8)) return false;
-    if (event.kind === 'requisition') return true;
+    if (['requisition', 'fairDue'].includes(event.kind)) return true;
     if (roadRuling) {
       const expired = event.kind === 'arbitrate'
         ? event.turn + SAFE_PASSAGE_SEASONS === shire.safePassageUntil && age > SAFE_PASSAGE_SEASONS
@@ -380,7 +389,7 @@ function openReeveHearing(state, shire) {
   const lossRoad = event.kind === 'lost' && seekRoad;
   const afterGranary = event.kind === 'relief' && reliefRoad && event.turn >= granaryHarvest.turn;
   let kind = 'granary';
-  if (event.kind === 'requisition') kind = 'compensation';
+  if (['requisition', 'fairDue'].includes(event.kind)) kind = 'compensation';
   if (lossRoad || afterGranary || ['arbitrate', 'charter'].includes(event.kind)) kind = 'toll';
   let plea = pleas[event.kind];
   if (afterGranary) plea = `Our granary was finished in ${dateLabel(granaryHarvest.turn)}, yet we needed relief again. We brought in ${shire.report.bought} grain this season. Help our carriers reach us.`;
@@ -396,7 +405,7 @@ function openReeveHearing(state, shire) {
 }
 
 function answerReeve(state, shire, petition, answer, cost = 0) {
-  const objection = petition.kind === 'compensation' && ['delegated', 'unheard'].includes(answer)
+  const objection = shire.record[petition.source]?.kind === 'requisition' && ['delegated', 'unheard'].includes(answer)
     ? ' The reeve will oppose another requisition for three years.' : '';
   const detail = `${requestNames[petition.kind]} ${answer}. ${petition.cause}${objection}`;
   remember(state, shire, 'response', detail, { answer, source: petition.source, request: petition.kind });
@@ -437,7 +446,8 @@ export function remainingCommons(shire) {
 }
 
 function fertilePlots(shire) {
-  return shire.fertilePlots ?? Math.floor(shireInfo(shire.id).capacity / 10);
+  const good = shire.fertilePlots ?? Math.floor(shireInfo(shire.id).capacity / 10);
+  return Math.max(0, good - (inService(shire, 'timber') ? 4 : 0));
 }
 
 export function goodCommons(shire) {
@@ -521,7 +531,12 @@ function settleTrade(state) {
         }
       }
       if (moved === 0) continue;
-      moveGrain(buyer, seller, moved);
+      const due = inService(seller, 'fair') ? Math.min(3, Math.floor(moved / 4)) : 0;
+      moveGrain(buyer, seller, moved - due);
+      if (due) {
+        buyer.report.fairDue = due;
+        seller.report.fairRevenue = (seller.report.fairRevenue ?? 0) + 2;
+      }
     }
   }
   for (const buyer of state.shires) {
@@ -547,6 +562,15 @@ function finishSeason(state, shire) {
   const info = shireInfo(shire.id);
   const demand = needs(shire);
   const shortage = Math.max(0, demand - shire.grain);
+  if (shortage && shire.report.fairDue) {
+    const last = shire.record?.findLast(e => e.kind === 'fairDue');
+    if (!last || state.turn - last.turn >= 8) {
+      const amount = shire.report.fairDue;
+      const detail = `Thorn Abbey’s grain fair kept ${amount} grain from ${info.name}’s shipment. Its households ended the season ${shortage} short.`;
+      remember(state, shire, 'fairDue', detail, { amount, to: 'thornabbey' });
+      addEntry(state, 'trade', `${info.name} challenges the abbey’s fair dues`, detail, shire.id);
+    }
+  }
   shire.report.demand = demand;
   shire.report.eaten = Math.min(demand, shire.grain);
   shire.report.shortage = shortage;
@@ -590,9 +614,9 @@ function finishSeason(state, shire) {
   if (state.legitimacy < 40 && shire.contentment < 65) tax = Math.floor(tax / 2);
   if (inForce(shire.localDuesUntil, state.turn)) tax -= 2;
   if (shire.charteredPlots) tax -= 1;
-  tax -= shire.built.filter(kind => ['road', 'terraces', 'kiln'].includes(kind) && inService(shire, kind)).length;
+  tax -= shire.built.reduce((sum, kind) => sum + (inService(shire, kind) ? WORKS[kind].upkeep ?? 0 : 0), 0);
   const charterPayment = inForce(shire.tollFranchiseUntil, state.turn) ? FRANCHISE_REVENUE : 0;
-  shire.report.silver = Math.max(0, tax) + charterPayment;
+  shire.report.silver = Math.max(0, tax) + charterPayment + (shire.report.fairRevenue ?? 0);
   state.silver += shire.report.silver;
 
   const homesBefore = shire.homes;
@@ -694,14 +718,14 @@ function openDispute(state, previous) {
   const roadCaseResting = recentCase('roadClaim', 12);
   for (const holder of state.shires) {
     const claim = holder.record?.findLast(e => e.kind === 'response' && !e.disputed && state.turn - e.turn <= 6 &&
-      e.turn < state.turn && ['delegated', 'unheard'].includes(e.answer) && holder.record[e.source]?.kind === 'requisition');
+      e.turn < state.turn && ['delegated', 'unheard'].includes(e.answer) && ['requisition', 'fairDue'].includes(holder.record[e.source]?.kind));
     if (claim) {
       const taking = holder.record[claim.source];
       const recipient = getShire(state, taking.to);
       if (recipient.report.harvest > 0) {
         const cause = `${reeveTitle(holder.id)} cites ${dateLabel(taking.turn)}. ${taking.detail} The compensation claim went ${claim.answer}. ${reeveTitle(recipient.id)} asks to keep the harvest. Its households needed ${recipient.report.demand} grain this season and have ${recipient.grain} left.`;
         claim.disputed = true;
-        file('repayment', holder, recipient, cause, { amount: taking.amount });
+        file('repayment', holder, recipient, cause, { amount: taking.amount, ...(taking.kind === 'fairDue' ? { title: 'Repayment of abbey fair dues' } : {}) });
         return;
       }
     }
@@ -772,7 +796,7 @@ function openDispute(state, previous) {
       migration: 'Provisions for arriving households', shipment: 'A short shipment of grain' }[kind];
     state.petitions.push({ id: `${kind}-${state.turn}`, kind, title, opened: state.turn,
       shire: claimant.id, other: respondent.id, cause, ...facts });
-    addEntry(state, 'petition', title, cause, claimant.id);
+    addEntry(state, 'petition', facts.title ?? title, cause, claimant.id);
   }
 }
 
@@ -783,7 +807,9 @@ function disputeDetails(state, p) {
   const loser = old.findIndex(e => e?.outcome === 'lost');
   const reactions = [claimant, respondent].flatMap(s => ['visit', 'keeper'].map(action =>
     s.record?.findLast(e => e.kind === 'royalResponse' && e.action === action && e.until >= state.turn))).filter(Boolean);
-  const fee = Math.max(0, (loser >= 0 ? 12 : 6) + reactions.reduce((sum, e) => sum + e.surcharge, 0));
+  const court = inService(getShire(state, 'kingsbridge'), 'court') && !claimant.claimant && !respondent.claimant;
+  const saving = court ? (loser >= 0 ? 10 : 6) : 0;
+  const fee = Math.max(0, (loser >= 0 ? 12 : 6) - saving + reactions.reduce((sum, e) => sum + e.surcharge, 0));
   const terms = loser < 0 ? 'The Crown pays for mediation.' :
     `${reeveTitle(loser === 0 ? p.shire : p.other)} cites the loss of ${dateLabel(old[loser].turn)} and insists on Crown-funded mediation at the higher fee.`;
   const awards = {
@@ -812,7 +838,7 @@ function disputeDetails(state, p) {
   const options = [
     { id: 'claimant', name: `Find for ${shireInfo(p.shire).name}`, icon: 'scale', text: favorClaimant },
     { id: 'respondent', name: `Find for ${shireInfo(p.other).name}`, icon: 'landmark', text: favorRespondent },
-    { id: 'settle', name: 'Broker a settlement', icon: 'hand-coins', cost: fee, text: [compromise, terms, ...reactions.map(e => e.detail)].join(' ') },
+    { id: 'settle', name: 'Broker a settlement', icon: 'hand-coins', cost: fee, text: [compromise, terms, ...(court ? [`Kingsbridge’s courthouse covers up to ${saving} silver.`] : []), ...reactions.map(e => e.detail)].join(' ') },
     { id: 'decline', name: 'Leave it to both shires', icon: 'minus', text: `Lose ${DELEGATION_COST} legitimacy. Both reeves record the delegation.` },
   ];
   const remaining = PETITION_SEASONS + p.opened - state.turn;
@@ -1298,7 +1324,7 @@ export function rule(previous, petitionId, optionId) {
 export function workTerms(state, shire, kind, to) {
   const work = WORKS[kind];
   if (work.sites && !work.sites.includes(shire.id)) return { eligible: false };
-  if (!['road', 'terraces', 'kiln'].includes(kind)) return { eligible: true, text: work.description };
+  if (!work.upkeep) return { eligible: true, text: work.description };
   let eligible = true;
   let effect = '';
   if (kind === 'road') {
@@ -1310,6 +1336,15 @@ export function workTerms(state, shire, kind, to) {
   } else if (kind === 'kiln') {
     eligible = inService(shire, 'granary');
     effect = `Recover 1 extra grain per 4 worked plots each harvest (+${Math.floor(workedFarmland(shire, shire.extraPlots ?? 0) / 4)} today). ${eligible ? 'The granary is in service.' : 'Build or repair the granary first.'}`;
+  } else if (kind === 'timber') {
+    const reachable = shireRoutes(state, shire.id).filter(r => r.capacity > 0).map(r => r.name);
+    effect = `Timber can currently reach ${[shireInfo(shire.id).name, ...reachable].join(', ')}.`;
+  } else if (kind === 'court') {
+    const cases = state.petitions.filter(p => p.other).length;
+    effect = cases ? 'A dispute is before the Crown.' : 'No dispute is before the Crown.';
+  } else if (kind === 'fair') {
+    const exports = shire.report?.sent ?? 0;
+    effect = `The abbey exported ${exports} grain last season. Court-ordered shipments are exempt.`;
   } else {
     const plots = shire.extraPlots ?? 0;
     const improved = { ...shire, built: [...shire.built, kind] };

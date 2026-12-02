@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advanceSeason, catchUp, commission, householdCapacity, newRealm, OFFLINE_LIMIT,
-  repair, shireRoutes, workTerms } from '../src/realm.js';
+  goodCommons, petitionDetails, repair, repairCost, rule, shireRoutes, workTerms } from '../src/realm.js';
 
 const local = (state, id) => state.shires.find(s => s.id === id);
 function advance(state, count) {
@@ -83,4 +83,83 @@ test('upland terraces benefit worked marginal plots and the kiln depends on loca
   assert.match(wet(state).lastRot.detail, /sound granary, drying kiln/);
   local(state, 'reedmere').worn = ['granary'];
   assert.equal(crop(state).fieldHarvest, crop(plainKiln).fieldHarvest);
+});
+
+test('Greenholt trades fertile soil for cheaper repairs on roads that carry timber', () => {
+  let state = newRealm(0);
+  assert.equal(commission(state, 'thornabbey', 'timber'), state);
+  state = advance(commission(state, 'greenholt', 'timber'), 3);
+  const forest = local(state, 'greenholt');
+  forest.fertilePlots = 12;
+  assert.equal(goodCommons(forest), 8);
+  const hill = local(state, 'highfell');
+  hill.built = ['granary'];
+  hill.serviced = { granary: 0 };
+  state.turn = 25;
+  assert.equal(repairCost('granary', state, hill.id), 11);
+  assert.equal(repairCost('granary', state, 'reedmere'), 21);
+  const repaired = repair(state, hill.id, 'granary');
+  assert.equal(repaired.silver, state.silver - 11);
+  assert.match(repaired.chronicle[0].detail, /Greenholt supplied/);
+  state.embargoes['greenholt-highfell'] = state.turn + 2;
+  assert.equal(repairCost('granary', state, hill.id), 21);
+  forest.worn = ['timber'];
+  assert.equal(goodCommons(forest), 12);
+  assert.equal(repairCost('market', state, 'greenholt'), 24);
+});
+
+test('the royal bench funds mediation only while sound and accepted by both reeves', () => {
+  let state = advance(commission(newRealm(0), 'kingsbridge', 'court'), 3);
+  const hearing = { id: 'repayment-bench', shire: 'greenholt', other: 'highfell', kind: 'repayment',
+    title: 'Return grain', opened: state.turn, amount: 4, cause: 'A neighbor seeks repayment.' };
+  state.petitions.push(hearing);
+  const fee = () => petitionDetails(state, hearing).options.find(o => o.id === 'settle').cost;
+  assert.equal(fee(), 0);
+  local(state, 'highfell').claimant = true;
+  assert.equal(fee(), 6);
+  local(state, 'highfell').claimant = false;
+  local(state, 'highfell').record.push({ kind: 'judgment', turn: state.turn - 1, neighbor: 'greenholt', outcome: 'lost', hearing: 'repayment-old' });
+  assert.equal(fee(), 2);
+  const settled = rule(state, hearing.id, 'settle');
+  assert.equal(settled.silver, state.silver - 2);
+  assert.match(settled.chronicle[0].detail, /courthouse covers/);
+  local(state, 'kingsbridge').worn = ['court'];
+  assert.equal(fee(), 12);
+});
+
+test('fair dues from real shipments can lead to a compensation hearing and an enforceable repayment', () => {
+  let state = advance(commission(newRealm(0), 'thornabbey', 'fair'), 2);
+  // A short winter with just one nearby exporter.
+  for (const s of state.shires) {
+    s.grain = s.id === 'thornabbey' ? 110 : 0;
+    s.homes = householdCapacity(s);
+  }
+  const ordinary = structuredClone(state);
+  local(ordinary, 'thornabbey').worn = ['fair'];
+  const without = advanceSeason(ordinary, { weather: 'frost' });
+  state = advanceSeason(state, { weather: 'frost' });
+  const payer = state.shires.find(s => s.record.some(e => e.kind === 'fairDue'));
+  assert.ok(payer);
+  const taking = payer.record.find(e => e.kind === 'fairDue');
+  assert.ok(payer.report.shortage >= 1 && taking.amount > 0);
+  assert.ok(local(state, 'thornabbey').report.fairRevenue > 0);
+  assert.ok(payer.report.bought < local(without, payer.id).report.bought);
+  assert.ok(!state.petitions.some(p => p.kind === 'compensation' && p.shire === payer.id));
+  for (let i = 0; i < 8; i++) {
+    state = advanceSeason(state);
+    if (state.petitions.some(p => p.shire === payer.id && p.kind === 'compensation')) break;
+  }
+  const claim = state.petitions.find(p => p.shire === payer.id && p.kind === 'compensation');
+  assert.match(claim.cause, /Thorn Abbey’s grain fair kept/);
+  const compensated = rule(state, claim.id, 'grant');
+  assert.equal(compensated.silver, state.silver - taking.amount);
+  state = rule(state, claim.id, 'decline');
+  for (let i = 0; i < 6 && !state.petitions.some(p => p.title === 'Repayment of abbey fair dues'); i++) {
+    state = advanceSeason(state);
+  }
+  const dispute = state.petitions.find(p => p.title === 'Repayment of abbey fair dues');
+  assert.equal(dispute.other, 'thornabbey');
+  assert.match(dispute.cause, /compensation claim went delegated/);
+  state = advanceSeason(rule(state, dispute.id, 'claimant'));
+  assert.equal(local(state, dispute.shire).report.recovered, dispute.amount);
 });
