@@ -3,7 +3,7 @@ import '@fontsource-variable/fraunces';
 import './style.css';
 import { icon } from './icons.js';
 import {
-  LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, remainingCommons, goodCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
+  LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, workTerms, remainingCommons, goodCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
   crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
@@ -159,6 +159,7 @@ function forecastPanel(forecast, id = selectedShire) {
 
 function realmMap(forecast, movements) {
   const showingMap = watching || mapMode === 'map';
+  const royalRoads = state.shires.filter(s => s.roadTo || s.project?.to);
   const blocked = shireRoutes(state, selectedShire).filter((route) => route.embargo);
   const latest = state.chronicle[0];
   return `<section class="panel board-panel" aria-labelledby="board-title">
@@ -174,6 +175,13 @@ function realmMap(forecast, movements) {
     </div>
     ${showingMap ? `<div class="realm-map season-${SEASONS[state.turn % 4].toLowerCase()}${state.speed ? '' : ' clock-paused'}" role="group" aria-label="Map of the six shires">
       ${mapEnvironment(movements)}
+      ${royalRoads.map(s => {
+        const to = shireInfo(s.roadTo ?? s.project.to);
+        const status = s.worn?.includes('road') ? 'worn' : s.roadTo ? 'open' : 'building';
+        const style = routeStyle(shireInfo(s.id), to);
+        const label = `Royal road from ${shireInfo(s.id).name} to ${to.name}, ${status}`;
+        return `<div class="map-trail royal-road ${status}" style="${style}"></div><span class="map-closure road-marker" role="img" aria-label="${label}" title="${label}" style="${style}">${icon(status === 'open' ? 'route' : 'wrench')}</span>`;
+      }).join('')}
       ${forecastPaths(forecast)}
       ${blocked.map((route) => {
         const style = routeStyle(shireInfo(route.id), shireInfo(selectedShire));
@@ -204,7 +212,8 @@ function realmMap(forecast, movements) {
           `data-value="${info.id}" aria-pressed="${selectedShire === info.id}"`);
       }).join('')}
     </div>`}
-    ${showingMap && (movements.length || forecast.shires[selectedShire].partners.length || blocked.length) ? `<div class="map-key">
+    ${showingMap && (royalRoads.length || movements.length || forecast.shires[selectedShire].partners.length || blocked.length) ? `<div class="map-key">
+      ${royalRoads.length ? `<span>${icon('route')} Royal road · ${icon('wrench')} Building or worn</span>` : ''}
       ${movements.length ? '<span><i class="key-trade"></i> Grain moved this season</span>' : ''}
       ${forecast.shires[selectedShire].partners.length ? '<span><i class="key-forecast"></i> Possible grain supply next season</span>' : ''}
       ${blocked.map(({ name, embargo }) => `<span class="blocked-key"><i class="key-blocked"></i> ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
@@ -380,20 +389,30 @@ function selectedShirePanel(forecast) {
         const standing = verdict ? ` · Last judgment ${strip(verdict.outcome)} (${dateLabel(verdict.turn)})` : '';
         const road = route.embargo ? `Closed · ${route.embargo} seasons` :
           `${route.safePassage ? 'Safe passage · ' : ''}Trust ${route.trust}/5 · Up to ${route.capacity} grain/season`;
-        return `<div><strong>${route.name}</strong><span>${road}${standing}</span></div>`;
+        return `<div><strong>${route.name}</strong><span>${shire.roadTo === route.id || state.shires.find(s => s.id === route.id)?.roadTo === shire.id ? 'Royal road · ' : ''}${road}${standing}</span></div>`;
       }).join('')}</div>
       <h3>Commission local works</h3>
       ${shire.project ? `<p class="work-progress">${icon('wrench')} ${WORKS[shire.project.kind].name} completes in ${shire.project.completes - state.turn} ${shire.project.completes - state.turn === 1 ? 'season' : 'seasons'}.</p>` : ''}
       <div class="works-options">${Object.entries(WORKS).map(([kind, work]) => {
+        if (work.sites && !work.sites.includes(shire.id)) return '';
         const built = shire.built.includes(kind);
+        if (kind === 'road' && !built && shire.project?.kind !== 'road') {
+          return `<details data-roads="${shire.id}"><summary>Royal road · Choose a neighbor</summary><p>${work.description} Each shire can sponsor one road. Construction uses its works slot for ${work.duration} seasons. Maintenance takes 1 silver from its seasonal dues.</p>${info.neighbors.map(to => {
+            const terms = workTerms(state, shire, kind, to);
+            return button('work', '', `<span class="heading-icon">${icon('route')}</span><span><strong>Road to ${shireInfo(to).name}</strong><small>${terms.eligible ? terms.effect : 'This neighbor already sponsors this route.'}</small></span><span class="directive-cost">${work.cost} silver</span>`, 'directive',
+              `data-value="road" data-to="${to}" ${!terms.eligible || shire.project || work.cost > state.silver ? 'disabled' : ''}`);
+          }).join('')}</details>`;
+        }
         if (built && workAge(shire, kind, state.turn) >= REPAIR_AGE) {
           const cost = repairCost(kind);
           return button('repair', '', `<span class="heading-icon">${icon('wrench')}</span><span><strong>Repair ${work.name.toLowerCase()}</strong><small>Age ${workAge(shire, kind, state.turn)} seasons. Benefits stop at ${WORN_AGE}. Repairs occupy the works slot for two seasons.</small></span><span class="directive-cost">${cost} silver</span>`,
             'directive', `data-value="${kind}" ${shire.project || cost > state.silver ? 'disabled' : ''}`);
         }
         const building = shire.project?.kind === kind;
-        return button('work', '', `<span class="heading-icon">${icon(work.icon)}</span><span><strong>${work.name}</strong><small>${work.description}</small></span><span class="directive-cost">${built ? 'Built' : building ? 'Building' : work.cost > state.silver ? 'Short of silver' : `${icon('coins')} ${work.cost}`}</span>`, 'directive',
-          `data-value="${kind}" ${built || shire.project || work.cost > state.silver ? 'disabled' : ''}`);
+        const terms = workTerms(state, shire, kind, shire.roadTo ?? shire.project?.to);
+        const name = kind === 'road' ? `Road to ${shireInfo(shire.roadTo ?? shire.project.to).name}` : work.name;
+        return button('work', '', `<span class="heading-icon">${icon(work.icon)}</span><span><strong>${name}</strong><small>${terms.text}</small></span><span class="directive-cost">${built ? 'Built' : building ? 'Building' : work.cost > state.silver ? 'Short of silver' : `${icon('coins')} ${work.cost}`}</span>`, 'directive',
+          `data-value="${kind}" ${built || !terms.eligible || shire.project || work.cost > state.silver ? 'disabled' : ''}`);
       }).join('')}</div>
     </div>
   </section>`;
@@ -458,14 +477,15 @@ function awaySettings() {
 
 function render() {
   const focused = document.activeElement?.closest('button[data-action]');
-  const focusKey = focused && [focused.dataset.action, focused.dataset.value, focused.dataset.petition].join('|');
+  const focusKey = focused && [focused.dataset.action, focused.dataset.value, focused.dataset.petition, focused.dataset.to].join('|');
   const openActions = app.querySelector('details[data-actions][open]')?.dataset.actions;
+  const openRoads = app.querySelector('details[data-roads][open]')?.dataset.roads;
   const openRecord = app.querySelector('details[data-reeve][open]')?.dataset.reeve;
   const oldEnvironment = app.querySelector('.map-environment');
   const headers = {
     realm: ['Your Realm', 'Watch six shires trade, grow, and bring their hardest disputes to the Crown.'],
     petitions: ['Petitions', 'Hear the shires and decide when the Crown should intervene.'],
-    council: ['The Council', 'Set realm policy or commission works in a single shire.'],
+    council: ['The Council', 'Set realm policy or commission works on the land and roads.'],
     chronicle: ['Chronicle', 'Follow the weather, trade, and decisions that shaped the realm.'],
   };
   const [title, subtitle] = headers[tab];
@@ -482,13 +502,15 @@ function render() {
   const actions = app.querySelector('details[data-actions]');
   if (actions && actions.dataset.actions === openActions) actions.open = true;
   const record = app.querySelector('details[data-reeve]');
+  const roads = app.querySelector('details[data-roads]');
+  if (roads && roads.dataset.roads === openRoads) roads.open = true;
   if (record && record.dataset.reeve === openRecord) record.open = true;
   const newEnvironment = app.querySelector('.map-environment');
   if (oldEnvironment && newEnvironment && oldEnvironment.dataset.turn === newEnvironment.dataset.turn
     && oldEnvironment.dataset.weather === newEnvironment.dataset.weather) newEnvironment.replaceWith(oldEnvironment);
   if (focusKey) {
     [...app.querySelectorAll('button[data-action]')].find(({ dataset }) =>
-      [dataset.action, dataset.value, dataset.petition].join('|') === focusKey)?.focus({ preventScroll: true });
+      [dataset.action, dataset.value, dataset.petition, dataset.to].join('|') === focusKey)?.focus({ preventScroll: true });
   }
   progress();
 }
@@ -618,7 +640,7 @@ app.addEventListener('click', (event) => {
       break;
     }
     case 'work': {
-      const next = commission(state, selectedShire, value);
+      const next = commission(state, selectedShire, value, target.dataset.to);
       if (next !== state) message = `${WORKS[value].name} commissioned.`;
       state = next;
       break;

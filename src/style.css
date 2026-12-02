@@ -402,3 +402,9 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
 .royal-actions { margin: 0.75rem 1rem; }
 .royal-actions summary { cursor: pointer; font-weight: 650; }
 .royal-actions .directive { margin-top: 0.45rem; width: 100%; }
+
+.royal-road { border-top: 5px double #ffdaad; }
+.royal-road.building, .royal-road.worn { border-top: 3px dashed #c6ad8a; }
+.road-marker { background: #4d493b; }
+.works-options details > summary { padding: .65rem; cursor: pointer; font-weight: 650; }
+.map-key span > svg { width: 14px; height: 14px; }
