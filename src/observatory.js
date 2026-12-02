@@ -78,7 +78,7 @@ export function choiceOutlook(state, petition, current = forecastSeason(state)) 
         continue;
       }
     }
-    const change = petition.kind === 'toll'
+    const change = petition.kind !== 'grain'
       ? [before.exports, after.exports, 'grain shipped to neighbors']
       : [before.closing, after.closing, 'grain left in store'];
     if (changedRange(change[0], change[1])) {
