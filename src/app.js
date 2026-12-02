@@ -4,7 +4,7 @@ import './style.css';
 import { icon } from './icons.js';
 import {
   SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
-  reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
+  crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
 
@@ -238,7 +238,9 @@ function petitionPanel(full = false, forecast) {
   const petition = petitions.find(({ id }) => id === selectedPetition) ?? petitions[0];
   const detail = petition && petitionDetails(state, petition);
   const speaker = petition && state.shires.find(shire => shire.id === petition.shire);
-  const memory = speaker && reeveMemory(state, speaker);
+  const histories = petition?.other
+    ? [speaker, state.shires.find(s => s.id === petition.other)].map(s => crownHistory(state, s))
+    : [speaker && reeveMemory(state, speaker)].filter(Boolean);
   const outlook = petition ? choiceOutlook(state, petition, forecast) : {};
   return `<section class="panel petition-panel${full ? ' full-petition' : ''}" aria-labelledby="petition-title">
     <div class="panel-header">
@@ -248,10 +250,10 @@ function petitionPanel(full = false, forecast) {
     ${petition ? `<div class="petition-paper">
       <div class="petition-intro">
         <div class="seal">${icon(detail.icon)}</div>
-        <div><div class="petition-subject">${shireInfo(petition.shire).name} <span>·</span> ${detail.subject}${petition.source == null ? ` · Reeve ${shireInfo(speaker.id).reeve}` : ''}</div>
+        <div><div class="petition-subject">${shireInfo(petition.shire).name} <span>·</span> ${detail.subject}${petition.source == null && !petition.other ? ` · Reeve ${shireInfo(speaker.id).reeve}` : ''}</div>
         <h3>${detail.title}</h3></div>
       </div>
-      <div class="petition-cause"><span>What happened</span><p>${strip(petition.cause)}</p>${memory ? `<p>${strip(memory)}</p>` : ''}<p>${detail.hearing}</p></div>
+      <div class="petition-cause"><span>What happened</span><p>${strip(petition.cause)}</p>${histories.map(history => `<p>${strip(history)}</p>`).join('')}<p>${detail.hearing}</p></div>
       <div class="directives">
         <h4>Issue a ruling</h4>
         ${detail.options.map((option, index) => {
@@ -338,7 +340,7 @@ function selectedShirePanel(forecast) {
   const report = shire.report;
   const status = shireStatus(shire);
   const effects = shireEffects(state, shire.id);
-  const quantities = [['Opening stores', report?.opening], ['Harvest', report?.harvest], ['Traded in', report?.bought], ['Traded out', report?.sent], ['Households ate', report?.eaten], ['Storage loss', report?.loss], ['Closing stores', report?.closing]];
+  const quantities = [['Opening stores', report?.opening], ['Harvest', report?.harvest], ['Traded in', report?.bought], ['Traded out', report?.sent], ...(report?.recovered ? [['Court repayment received', report.recovered]] : []), ...(report?.repaid ? [['Court repayment sent', report.repaid]] : []), ['Households ate', report?.eaten], ['Storage loss', report?.loss], ['Closing stores', report?.closing]];
   return `<section class="panel shire-panel">
     <div class="panel-header"><div class="panel-heading"><span class="heading-icon">${icon(info.icon)}</span><h2>${info.name}</h2></div>
       <span class="status ${status.toLowerCase()}"><i></i>${status}</span></div>
@@ -349,6 +351,7 @@ function selectedShirePanel(forecast) {
       <div class="local-stats"><div><span>Grain on hand</span><strong>${shire.grain}</strong></div><div><span>Households</span><strong>${shire.homes}</strong></div><div><span>Contentment</span><strong>${shire.contentment}<small>/100</small></strong></div><div><span>Trade friction</span><strong>${shire.friction}<small>/12</small></strong></div></div>
       ${forecastPanel(forecast, shire.id)}
       <details data-reeve="${shire.id}"><summary>Reeve ${info.reeve}’s record (${shire.record.length})</summary>
+        <p>${strip(crownHistory(state, shire))}</p>
         ${shire.record.length ? `<ul class="shire-effects">${shire.record.slice().reverse().map(event =>
           `<li><strong>${dateLabel(event.turn)}</strong><p>${strip(event.detail)}</p></li>`).join('')}</ul>` : '<p class="muted">No events recorded yet.</p>'}
       </details>
@@ -360,7 +363,13 @@ function selectedShirePanel(forecast) {
           `<li><strong>${strip(label)}</strong>${expires != null ? `<span>Through ${dateLabel(expires)}</span>` : ''}<p>${strip(detail)}</p></li>`).join('')}</ul>` : ''}
       <h3>Trade routes</h3>
       <p class="muted">Regular trade builds trust and lets a road carry more grain. Tolls and disputes reduce its capacity.</p>
-      <div class="route-list">${shireRoutes(state, info.id).map((route) => `<div><strong>${route.name}</strong><span>${route.embargo ? `Closed · ${route.embargo} ${route.embargo === 1 ? 'season' : 'seasons'}` : `${route.safePassage ? 'Safe passage · ' : ''}${route.trust ? `Trust ${route.trust}/5` : 'No trading ties yet'} · Up to ${Math.max(0, route.capacity)} grain/season`}</span></div>`).join('')}</div>
+      <div class="route-list">${shireRoutes(state, info.id).map(route => {
+        const verdict = neighborVerdict(shire, route.id);
+        const standing = verdict ? ` · Last judgment ${strip(verdict.outcome)} (${dateLabel(verdict.turn)})` : '';
+        const road = route.embargo ? `Closed · ${route.embargo} seasons` :
+          `${route.safePassage ? 'Safe passage · ' : ''}Trust ${route.trust}/5 · Up to ${route.capacity} grain/season`;
+        return `<div><strong>${route.name}</strong><span>${road}${standing}</span></div>`;
+      }).join('')}</div>
       <h3>Commission local works</h3>
       ${shire.project ? `<p class="work-progress">${icon('wrench')} ${WORKS[shire.project.kind].name} completes in ${shire.project.completes - state.turn} ${shire.project.completes - state.turn === 1 ? 'season' : 'seasons'}.</p>` : ''}
       <div class="works-options">${Object.entries(WORKS).map(([kind, work]) => {
