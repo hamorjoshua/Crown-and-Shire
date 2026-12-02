@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newRealm, advanceSeason, rule, petitionDetails, reeveMemory, commission, WORKS } from '../src/realm.js';
+
+const barleywick = state => state.shires.find(s => s.id === 'barleywick');
+const reload = state => JSON.parse(JSON.stringify(state));
+
+test('Martin cites the opening requisition and remembers the answer after reload', () => {
+  const opening = newRealm(0);
+  const relief = advanceSeason(rule(opening, opening.petitions[0].id, 'relief'));
+  assert.ok(!relief.petitions.some(p => p.kind === 'compensation'));
+  const summer = advanceSeason(rule(opening, opening.petitions[0].id, 'requisition'));
+  const hearing = summer.petitions.find(p => p.kind === 'compensation');
+  const event = barleywick(summer).record[hearing.source];
+  assert.equal(event.amount, 18);
+  assert.match(hearing.cause, /Spring, 1284.*18 grain for Reedmere.*Barleywick–Reedmere road/);
+  assert.ok(summer.chronicle.some(e => e.title.includes('Martin') && e.detail === hearing.cause));
+  const paid = rule(summer, hearing.id, 'grant');
+  const delegated = rule(summer, hearing.id, 'decline');
+  assert.equal(paid.silver, summer.silver - event.amount);
+  assert.equal(delegated.legitimacy, summer.legitimacy - 1);
+  assert.equal(barleywick(paid).friction, barleywick(delegated).friction);
+  const next = advanceSeason(reload(delegated));
+  assert.match(reeveMemory(next, barleywick(next)), /Martin.*delegated.*18 grain/);
+  assert.ok(barleywick(next).friction > barleywick(advanceSeason(paid)).friction);
+  let expired = summer;
+  for (let i = 0; i < 3; i++) expired = advanceSeason(expired);
+  assert.equal(barleywick(expired).record.at(-1).answer, 'unheard');
+  assert.ok(!expired.petitions.some(p => p.id === hearing.id));
+});
+
+test('migration petitions use actual households and share the existing works slot', () => {
+  let state = newRealm(0);
+  for (let i = 0; i < 4; i++) state = advanceSeason(state);
+  const hearing = state.petitions.find(p => p.kind === 'granary');
+  const host = barleywick(state);
+  const event = host.record[hearing.source];
+  assert.equal(event.from, 'reedmere');
+  assert.ok(hearing.cause.includes(event.households + ' household'));
+  const lost = state.shires.find(s => s.id === event.from).record.find(e => e.kind === 'lost');
+  assert.equal(lost.households, event.households);
+  assert.equal(lost.to, host.id);
+  const busy = commission(state, host.id, 'market');
+  assert.equal(rule(busy, hearing.id, 'grant'), busy);
+  assert.equal(rule({ ...state, silver: 0 }, hearing.id, 'grant').silver, 0);
+  assert.equal(petitionDetails(state, hearing).options[0].cost, WORKS.granary.cost);
+  const granted = rule(reload(state), hearing.id, 'grant');
+  assert.equal(granted.silver, state.silver - WORKS.granary.cost);
+  assert.equal(barleywick(granted).project.completes, state.turn + WORKS.granary.duration);
+  const finished = advanceSeason(advanceSeason(reload(granted)));
+  assert.ok(barleywick(finished).built.includes('granary'));
+  assert.ok(barleywick(finished).record.some(e => e.kind === 'completed' && e.work === 'granary'));
+});
