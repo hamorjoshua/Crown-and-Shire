@@ -155,3 +155,44 @@ test('a full shire needs a changed case to repeat a refused land claim', () => {
   assert.ok(!shire(next, owner.id).record.some(e => e.kind === 'land' && e.turn > first.turn));
   assert.ok(!next.petitions.some(p => p.kind === 'land' && p.shire === owner.id));
 });
+
+test('successive plots yield less, wet marginal soil benefits from drainage, and pasture feeds livestock in winter', () => {
+  function crop(plots, weather, drainage = false) {
+    const s = newRealm(0);
+    s.turn = weather === 'frost' ? 2 : 1;
+    const farm = shire(s, 'barleywick');
+    farm.extraPlots = plots;
+    farm.homes = householdCapacity(farm);
+    if (drainage) farm.built.push('drainage');
+    return shire(advanceSeason(s, { weather }), farm.id).report;
+  }
+  const prime = crop(11, 'mild').fieldHarvest;
+  const marginal = crop(22, 'mild').fieldHarvest - prime;
+  assert.ok(marginal > 0 && marginal < prime);
+  assert.ok(crop(22, 'flood', true).fieldHarvest > crop(22, 'flood').fieldHarvest);
+  assert.equal(crop(22, 'frost').fodder, 4);
+  assert.equal(crop(0, 'frost').fodder, 0);
+});
+
+test('the last grant uses only the remaining commons and exhausted shires stop filing', () => {
+  const s = newRealm(0);
+  const owner = shire(s, 'highfell');
+  owner.extraPlots = 28; // 29 convertible plots in Highfell.
+  owner.homes = householdCapacity(owner);
+  owner.landPressure = 7;
+  s.legitimacy = 90;
+  const hearing = advanceSeason(s);
+  const claim = hearing.petitions.find(p => p.kind === 'land');
+  const options = petitionDetails(hearing, claim).options;
+  assert.equal(options.find(o => o.id === 'allot').plots, 1);
+  assert.equal(options.find(o => o.id === 'town').plots, 1);
+  for (const id of ['allot', 'town']) {
+    const ruled = rule(hearing, claim.id, id);
+    assert.equal(shire(ruled, owner.id).extraPlots, 29);
+    let next = ruled;
+    for (let i = 0; i < 30; i++) {
+      next = advanceSeason(next);
+      assert.ok(!next.petitions.some(p => p.kind === 'land' && p.shire === owner.id));
+    }
+  }
+});

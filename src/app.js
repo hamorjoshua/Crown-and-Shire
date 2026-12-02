@@ -3,7 +3,7 @@ import '@fontsource-variable/fraunces';
 import './style.css';
 import { icon } from './icons.js';
 import {
-  LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
+  LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, remainingCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
   crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
@@ -369,7 +369,7 @@ function selectedShirePanel(forecast) {
       </details>
       <h3>Grain ledger</h3>
       ${report ? `<div class="grain-ledger">${quantities.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
-        <p class="muted">${shire.extraPlots ? `The harvest includes ${report.fieldHarvest ?? 0} grain from ${report.workedPlots ?? 0} worked expansion plots. ` : ''}${report.shortage ? `${report.shortage} grain short this season.` : 'Local households had enough grain this season.'} ${report.partners.map((partner) => `${strip(partner.name)} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}
+        <p class="muted">${shire.extraPlots ? `The harvest includes ${report.fieldHarvest ?? 0} grain from ${report.workedPlots ?? 0} worked expansion plots. ${report.fodder ? `Winter fodder claimed ${report.fodder} grain. ` : ''}` : ''}${report.shortage ? `${report.shortage} grain short this season.` : 'Local households had enough grain this season.'} ${report.partners.map((partner) => `${strip(partner.name)} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}
       ${effects.length ? `<h3>Agreements and disputes</h3>
         <ul class="shire-effects">${effects.map(({ label, detail, expires }) =>
           `<li><strong>${strip(label)}</strong>${expires != null ? `<span>Through ${dateLabel(expires)}</span>` : ''}<p>${strip(detail)}</p></li>`).join('')}</ul>` : ''}
@@ -405,7 +405,7 @@ function realmConditions() {
     const condition = s.homes >= capacity * 0.9 ? ' · Near capacity' : '';
     const works = s.built.filter(kind => workAge(s, kind, state.turn) >= REPAIR_AGE).map(kind =>
       `${WORKS[kind].name} · ${s.worn?.includes(kind) ? 'Out of service' : 'Ageing'} (${workAge(s, kind, state.turn)} seasons)`);
-    return `<li><strong>${shireInfo(s.id).name}</strong><span>${s.homes}/${capacity} households${condition}</span>
+    return `<li><strong>${shireInfo(s.id).name}</strong><span>${s.homes}/${capacity} households${condition} · ${remainingCommons(s)} commons plots left</span>
       ${works.length ? `<p>${works.join(' · ')}</p>` : ''}</li>`;
   });
   return `<section class="panel"><div class="shire-detail"><h2>Land and works</h2>

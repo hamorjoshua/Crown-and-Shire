@@ -132,14 +132,14 @@ function pressForLand(state) {
     s.landPressure = s.homes >= householdCapacity(s) * 0.9 ? (s.landPressure ?? 0) + 1 : 0;
   }
   if (state.petitions.some(p => p.kind === 'land')) return;
-  const shire = state.shires.filter(s => s.landPressure >= 8)
+  const shire = state.shires.filter(s => s.landPressure >= 8 && remainingCommons(s) > 0)
     .sort((a, b) => b.landPressure - a.landPressure).find(s => landClaimChange(s) !== null);
   if (!shire) return;
   const capacity = householdCapacity(shire);
   const prior = shire.record?.findLast(e => e.kind === 'land');
   const history = prior ? ` The previous land claim in ${dateLabel(prior.turn)} ended with ${prior.result}.` : '';
   const detail = `${reeveTitle(shire.id)} counts ${shire.homes} households on land for ${capacity}. Occupancy has stayed above nine tenths for ${shire.landPressure} seasons.${history}${landClaimChange(shire)}`;
-  const plots = Math.ceil(shire.homes / 12);
+  const plots = Math.min(remainingCommons(shire), Math.ceil(shire.homes / 12));
   shire.lastLandClaim = { capacity, homes: shire.homes, shortage: shire.report.shortage, grain: shire.grain };
   if (state.legitimacy < LOW_AUTHORITY) {
     const localPlots = shire.grain >= needs(shire) ? Math.ceil(plots / 2) : 0;
@@ -420,9 +420,23 @@ function workedFarmland(shire, plots) {
   return Math.min(plots, Math.max(0, shire.homes - Math.floor(shireInfo(shire.id).capacity * 0.8)));
 }
 
-function fieldYieldPerPlot(shire) {
+export function remainingCommons(shire) {
+  return Math.max(0, Math.floor(shireInfo(shire.id).capacity * 0.4) - (shire.extraPlots ?? 0));
+}
+
+const fertilePlots = shire => Math.floor(shireInfo(shire.id).capacity / 10);
+const winterFodder = plots => Math.ceil(plots / 6);
+
+function fieldCrop(shire, plots, season, weather) {
   const soil = shireInfo(shire.id);
-  return 1.7 * soil.yield / soil.capacity;
+  const worked = workedFarmland(shire, plots);
+  const fertile = Math.min(worked, fertilePlots(shire));
+  const marginal = worked - fertile;
+  const wet = weather === 'rain' || weather === 'flood';
+  const marginalYield = wet && !inService(shire, 'drainage') ? 0.20 : 0.55;
+  const care = shire.contentment >= 75 ? 1.08 : shire.contentment < 35 ? 0.88 : 1;
+  return Math.round((fertile + marginal * marginalYield) * 1.7 * soil.yield / soil.capacity *
+    HARVEST[season] * care * WEATHER[weather].factor);
 }
 
 function describeHarvest(state, shire) {
@@ -437,12 +451,15 @@ function describeHarvest(state, shire) {
   const care = shire.contentment >= 75 ? 1.08 : shire.contentment < 35 ? 0.88 : 1;
   const yieldBeforeWeather = info.yield * HARVEST[state.turn % 4] * labor * care;
   const seedReserve = inForce(shire.seedReserveUntil, state.turn) ? SEED_RESERVE_GRAIN : 0;
-  const workedPlots = workedFarmland(shire, shire.extraPlots ?? 0);
-  const fieldYield = workedPlots * fieldYieldPerPlot(shire) * HARVEST[state.turn % 4] * care;
-  const fieldHarvest = Math.round(fieldYield * WEATHER[state.weather].factor);
-  const harvest = Math.max(0, Math.round(yieldBeforeWeather * WEATHER[state.weather].factor) + (drainage ? 5 : 0) - losses) + seedReserve + fieldHarvest;
-  const weatherLoss = Math.max(0, Math.round(yieldBeforeWeather) + (drainage ? 5 : 0) + seedReserve + Math.round(fieldYield) - harvest);
-  return { harvest, fieldHarvest, workedPlots, weatherLoss, seedReserve };
+  const plots = shire.extraPlots ?? 0;
+  const workedPlots = workedFarmland(shire, plots);
+  const season = state.turn % 4;
+  const fieldHarvest = fieldCrop(shire, plots, season, state.weather);
+  // Converted common pasture no longer supplies winter fodder. Grain replaces it.
+  const fodder = season === 3 ? winterFodder(plots) : 0;
+  const harvest = Math.max(0, Math.round(yieldBeforeWeather * WEATHER[state.weather].factor) + (drainage ? 5 : 0) - losses - fodder) + seedReserve + fieldHarvest;
+  const weatherLoss = Math.max(0, Math.round(yieldBeforeWeather) + (drainage ? 5 : 0) + seedReserve + fieldCrop(shire, plots, season, 'mild') - fodder - harvest);
+  return { harvest, fieldHarvest, fodder, workedPlots, weatherLoss, seedReserve };
 }
 
 function settleTrade(state) {
@@ -982,17 +999,21 @@ export function petitionDetails(state, petition) {
   const remaining = Math.max(1, petition.opened + PETITION_SEASONS - state.turn);
   const hearing = `Hearing closes in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}. Without a ruling, lose ${UNHEARD_COST} legitimacy if the issue persists or ${DELEGATION_COST} if it settles locally.`;
   if (petition.kind === 'land') {
-    const plots = petition.plots;
+    const plots = Math.min(petition.plots, remainingCommons(shire));
+    const townPlots = Math.min(plots * 2, remainingCommons(shire));
     const farmland = count => {
       const existing = shire.extraPlots ?? 0;
       const workable = workedFarmland(shire, existing + count) - workedFarmland(shire, existing);
-      return `Open ${count} farming plots. Today’s workforce can tend ${workable} more, worth about ${Math.round(workable * fieldYieldPerPlot(shire) * HARVEST[2])} grain in a mild autumn. Fully settled, the new households need about ${needs({ homes: count })} grain every season.`;
+      const gain = weather => fieldCrop(shire, existing + count, 2, weather) - fieldCrop(shire, existing, 2, weather);
+      const fodder = winterFodder(existing + count) - winterFodder(existing);
+      const marginal = count - Math.min(count, Math.max(0, fertilePlots(shire) - existing));
+      return `Open ${count} of ${remainingCommons(shire)} remaining plots. ${marginal} have marginal soil. Today’s workforce can tend ${workable} more for +${gain('mild')} grain in a mild autumn, +${gain('flood')} in a flooded one. Drainage protects marginal fields in wet seasons. Winter fodder takes ${fodder} additional grain. At full settlement, new households need about ${needs({ homes: count })} grain each season.`;
     };
     return { title: `Common land for ${name}`, subject: 'Crowded shire', icon: 'users-round',
       hearing: `Hearing closes in ${remaining} seasons. Leaving it unheard costs ${UNHEARD_COST} legitimacy and raises local friction by 3.`,
       options: [
-        { id: 'allot', name: 'Survey new plots', cost: plots * 3, icon: 'coins', text: farmland(plots) },
-        ...(petition.charter ? [{ id: 'town', name: 'Grant a town charter', cost: plots * 2, icon: 'scroll-text', text: farmland(plots * 2) + ' The town retains 1 silver of seasonal dues permanently.' }] : []),
+        { id: 'allot', name: 'Survey new plots', plots, disabled: !plots, cost: plots * 3, icon: 'coins', text: farmland(plots) },
+        ...(petition.charter ? [{ id: 'town', name: 'Grant a town charter', plots: townPlots, disabled: !townPlots, cost: townPlots, icon: 'scroll-text', text: farmland(townPlots) + ' The town retains 1 silver of seasonal dues permanently.' }] : []),
         { id: 'decline', name: 'Keep the commons intact', icon: 'minus', text: 'Preserve the tax base and existing capacity. Lose 1 legitimacy.' },
       ] };
   }
@@ -1092,7 +1113,7 @@ export function rule(previous, petitionId, optionId) {
     return state;
   }
   if (petition.kind === 'land') {
-    const plots = optionId === 'allot' ? petition.plots : optionId === 'town' ? petition.plots * 2 : 0;
+    const plots = option.plots ?? 0;
     shire.extraPlots = (shire.extraPlots ?? 0) + plots;
     if (optionId === 'town') shire.charteredPlots = (shire.charteredPlots ?? 0) + plots;
     if (!plots) state.legitimacy = Math.max(0, state.legitimacy - DELEGATION_COST);
