@@ -45,10 +45,17 @@ test('charter play creates a different pair and the losing reeve changes a later
     for (const p of [...state.petitions]) {
       if (!state.petitions.some(item => item.id === p.id)) continue;
       if (p.other) {
+        if (p.kind === 'shipment') {
+          state = rule(state, p.id, 'respondent');
+          continue;
+        }
         assert.equal(p.kind, 'roadClaim');
+        const losses = [shire(state, p.shire), shire(state, p.other)].flatMap(s => s.report.tollLosses ?? []);
+        assert.ok(losses.some(loss => loss.holder === p.other && loss.blocked >= 3 &&
+          p.cause.includes(`another ${loss.blocked} off that road`)));
         const old = neighborVerdict(shire(state, p.shire), p.other);
         const settlement = petitionDetails(state, p).options.find(o => o.id === 'settle');
-        if (old?.outcome === 'lost') {
+        if (old?.outcome === 'lost' || old?.outcome === 'won') {
           assert.equal(settlement.cost, 12);
           assert.match(settlement.text, /cites the loss/);
           repeat = true;
@@ -80,4 +87,45 @@ test('a shire can take relief in place of a granary before a lean season', () =>
   assert.equal(shire(relieved, p.shire).project, null);
   assert.equal(shire(relieved, p.shire).grain, shire(state, p.shire).grain + 22);
   assert.equal(shire(relieved, p.shire).record.at(-1).answer, 'answered with relief');
+});
+
+test('a shortage after a shipment cut reaches both attentive and unattended courts', () => {
+  for (const attentive of [true, false]) {
+    for (const seed of [614831, 42, 2026]) {
+      let state = newRealm(0);
+      state.seed = seed;
+      let hearing;
+      for (let turn = 0; turn < 100 && !hearing; turn++) {
+        if (attentive) {
+          for (const p of [...state.petitions]) {
+            const answer = { grain: 'relief', toll: 'arbitrate', granary: 'grant' }[p.kind];
+            state = rule(state, p.id, answer);
+          }
+        }
+        const previous = state;
+        state = advanceSeason(state);
+        hearing = state.petitions.find(p => p.kind === 'shipment');
+        if (!hearing) continue;
+        const { shire: buyer, other: seller } = hearing;
+        const before = shire(previous, buyer).report.partners.find(p => p.id === seller).grain;
+        const report = shire(state, buyer).report;
+        const after = report.partners.find(p => p.id === seller)?.grain ?? 0;
+        assert.ok(before - after >= 3 && report.shortage >= 3);
+        assert.ok(hearing.cause.includes(`received ${before} grain`));
+        assert.ok(hearing.cause.includes(`only ${after}`));
+        assert.equal(hearing.amount, Math.min(before - after, report.shortage));
+        const settlement = rule(state, hearing.id, 'settle');
+        assert.equal(shire(state, seller).grain, shire(settlement, seller).grain);
+        assert.equal(settlement.pendingJudgments[0].amount, Math.ceil(hearing.amount / 2));
+        const next = advanceSeason(reload(settlement));
+        assert.ok(next.chronicle.some(e => e.turn === next.turn && e.title === 'The court’s shipment comes due'));
+        assert.equal(next.pendingJudgments, undefined);
+        for (const s of next.shires) {
+          const r = s.report;
+          assert.equal(r.opening + r.harvest + r.bought - r.sent - r.eaten - r.loss, r.closing);
+        }
+      }
+      assert.ok(hearing, `seed ${seed}, attentive ${attentive}`);
+    }
+  }
 });

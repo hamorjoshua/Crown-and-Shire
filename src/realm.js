@@ -84,12 +84,12 @@ export function shireRoutes(state, id) {
   });
 }
 
-function routeCapacity(state, buyer, seller, key, turn, winterPenalty = 0) {
+function routeCapacity(state, buyer, seller, key, turn, winterPenalty = 0, exemptShire) {
   if (inForce(state.embargoes?.[key], turn)) return 0;
   const markets = [buyer, seller].filter((shire) => shire.built.includes('market')).length;
   const trust = state.routes?.[key] ?? 0;
   const safePassage = inForce(buyer.safePassageUntil, turn) || inForce(seller.safePassageUntil, turn) ? SAFE_PASSAGE_CAPACITY : 0;
-  const effectiveToll = (shire, neighbor) => roadToll(shire, turn) -
+  const effectiveToll = (shire, neighbor) => shire.id === exemptShire ? 0 : roadToll(shire, turn) -
     (inForce(shire.tollFranchiseUntil, turn) ? shire.roadAllowances?.[neighbor.id] ?? 0 : 0);
   const toll = Math.max(effectiveToll(buyer, seller), effectiveToll(seller, buyer));
   return Math.max(0, 8 + trust + markets * 4 + safePassage + (state.policy === 'roads' ? 5 : 0)
@@ -269,6 +269,23 @@ function describeHarvest(state, shire) {
 }
 
 function settleTrade(state) {
+  const used = new Map();
+  for (const order of state.pendingJudgments ?? []) {
+    if (order.kind !== 'shipment') continue;
+    const seller = getShire(state, order.from);
+    const buyer = getShire(state, order.to);
+    const key = routeKey(buyer.id, seller.id);
+    const capacity = routeCapacity(state, buyer, seller, key, state.turn, state.weather === 'frost' ? 3 : 0);
+    const moved = Math.max(0, Math.min(order.amount, capacity, seller.grain - needs(seller),
+      Math.ceil(needs(buyer) * 1.08) - buyer.grain));
+    if (moved) {
+      moveGrain(buyer, seller, moved);
+      used.set(key, moved);
+    }
+    addEntry(state, 'trade', 'The court’s shipment comes due',
+      `${reeveTitle(seller.id)} supplies ${moved} of the ${order.amount} grain awarded to ${reeveTitle(buyer.id)}.`, buyer.id);
+  }
+  delete state.pendingJudgments;
   for (const buyer of [...state.shires].sort((a, b) => a.grain / needs(a) - b.grain / needs(b))) {
     const target = Math.ceil(needs(buyer) * 1.08);
     const neighbors = shireInfo(buyer.id).neighbors.map((id) => getShire(state, id));
@@ -277,18 +294,40 @@ function settleTrade(state) {
       if (buyer.grain >= target) break;
       const reserve = Math.ceil(needs(seller) * 1.38);
       const key = routeKey(buyer.id, seller.id);
-      const trust = state.routes[key] ?? 0;
-      const capacity = routeCapacity(state, buyer, seller, key, state.turn, state.weather === 'frost' ? 3 : 0);
-      const moved = Math.max(0, Math.min(capacity, seller.grain - reserve, target - buyer.grain));
+      const winter = state.weather === 'frost' ? 3 : 0;
+      const reserved = used.get(key) ?? 0;
+      const capacity = Math.max(0, routeCapacity(state, buyer, seller, key, state.turn, winter) - reserved);
+      const wanted = Math.max(0, Math.min(seller.grain - reserve, target - buyer.grain));
+      const moved = Math.min(capacity, wanted);
+      if (wanted > moved) {
+        for (const holder of [buyer, seller]) {
+          if (!inForce(holder.tollFranchiseUntil, state.turn)) continue;
+          const exempt = routeCapacity(state, buyer, seller, key, state.turn, winter, holder.id) - reserved;
+          const blocked = Math.min(exempt, wanted) - moved;
+          if (blocked > 0) (buyer.report.tollLosses ??= []).push({ holder: holder.id, seller: seller.id, blocked });
+        }
+      }
       if (moved === 0) continue;
-      seller.grain -= moved;
-      buyer.grain += moved;
-      seller.report.sent += moved;
-      buyer.report.bought += moved;
-      if (moved >= 3) state.routes[key] = Math.min(5, trust + 1);
-      buyer.report.partners.push({ id: seller.id, name: shireInfo(seller.id).name, grain: moved });
+      moveGrain(buyer, seller, moved);
     }
   }
+  for (const buyer of state.shires) {
+    for (const shipment of buyer.report.partners) {
+      if (shipment.grain < 3) continue;
+      const key = routeKey(buyer.id, shipment.id);
+      state.routes[key] = Math.min(5, (state.routes[key] ?? 0) + 1);
+    }
+  }
+}
+
+function moveGrain(buyer, seller, moved) {
+  seller.grain -= moved;
+  buyer.grain += moved;
+  seller.report.sent += moved;
+  buyer.report.bought += moved;
+  const partner = buyer.report.partners.find(p => p.id === seller.id);
+  if (partner) partner.grain += moved;
+  else buyer.report.partners.push({ id: seller.id, name: shireInfo(seller.id).name, grain: moved });
 }
 
 function finishSeason(state, shire) {
@@ -390,8 +429,9 @@ export function neighborVerdict(shire, neighbor, before = Infinity) {
   return shire.record?.findLast(e => e.kind === 'judgment' && e.neighbor === neighbor && e.turn < before);
 }
 
-function openDispute(state) {
+function openDispute(state, previous) {
   if (state.petitions.some(p => p.other)) return;
+  const roadCaseResting = recentCase('roadClaim', 12);
   for (const holder of state.shires) {
     const claim = holder.record?.findLast(e => e.kind === 'response' && !e.disputed && state.turn - e.turn <= 6 &&
       e.turn < state.turn && ['delegated', 'unheard'].includes(e.answer) && holder.record[e.source]?.kind === 'requisition');
@@ -400,26 +440,61 @@ function openDispute(state) {
       const recipient = getShire(state, taking.to);
       if (recipient.report.harvest > 0) {
         const cause = `${reeveTitle(holder.id)} cites ${dateLabel(taking.turn)}. ${taking.detail} The compensation claim went ${claim.answer}. ${reeveTitle(recipient.id)} asks to keep the harvest. Its households needed ${recipient.report.demand} grain this season and have ${recipient.grain} left.`;
-        file('repayment', holder, recipient, claim, cause, { amount: taking.amount });
+        claim.disputed = true;
+        file('repayment', holder, recipient, cause, { amount: taking.amount });
         return;
       }
     }
     const charter = holder.record?.findLast(e => e.kind === 'uphold');
+    if (roadCaseResting) continue;
     if (!charter || charter.disputed || holder.tollFranchiseUntil !== charter.turn + TOLL_SEASONS ||
         holder.tollFranchiseUntil <= state.turn + 1) continue;
     for (const id of shireInfo(holder.id).neighbors) {
       const trader = getShire(state, id);
-      const shipment = trader.report.partners.find(p => p.id === holder.id) ?? holder.report.partners.find(p => p.id === id);
-      if (!shipment || roadToll(trader, state.turn) >= FRANCHISE_TOLL) continue;
-      const cause = `${reeveTitle(trader.id)} seeks passage on the ${shireInfo(id).name}–${shireInfo(holder.id).name} road. ${shipment.name} supplied ${shipment.grain} grain on it this season. ${reeveTitle(holder.id)} invokes the charter granted in ${dateLabel(charter.turn)}, which levies a toll through ${dateLabel(holder.tollFranchiseUntil)}.`;
-      file('roadClaim', trader, holder, charter, cause, { until: holder.tollFranchiseUntil });
+      const buyer = [holder, trader].find(s => s.report.tollLosses?.some(loss =>
+        loss.holder === holder.id && loss.seller === (s === holder ? trader.id : holder.id) && loss.blocked >= 3) && s.grain < needs(s) / 2);
+      if (!buyer || recentlyJudged(trader, holder.id)) continue;
+      const seller = buyer === holder ? trader : holder;
+      const loss = buyer.report.tollLosses.find(e => e.holder === holder.id && e.seller === seller.id);
+      const shipped = buyer.report.partners.find(p => p.id === seller.id)?.grain ?? 0;
+      const cause = `${reeveTitle(trader.id)} seeks passage on the ${shireInfo(id).name}–${shireInfo(holder.id).name} road. ${shireInfo(buyer.id).name} bought ${shipped} grain from ${shireInfo(seller.id).name}. The charter toll kept another ${loss.blocked} off that road. ${reeveTitle(holder.id)} invokes the charter granted in ${dateLabel(charter.turn)}, in force through ${dateLabel(holder.tollFranchiseUntil)}.`;
+      charter.disputed = true;
+      file('roadClaim', trader, holder, cause, { until: holder.tollFranchiseUntil });
       return;
     }
   }
 
-  function file(kind, claimant, respondent, event, cause, facts) {
-    event.disputed = true;
-    const title = kind === 'repayment' ? 'Repayment of requisitioned grain' : 'Passage under a toll charter';
+  if (recentCase('shipment', 6)) return;
+  for (const buyer of state.shires) {
+    if (buyer.report.shortage < 3) continue;
+    const lastShipmentCase = buyer.record?.findLast(e => e.kind === 'judgment' && e.hearing.startsWith('shipment-'));
+    if (lastShipmentCase && state.turn - lastShipmentCase.turn < 12) continue;
+    const earlier = getShire(previous, buyer.id).report?.partners ?? [];
+    for (const prior of earlier) {
+      const seller = getShire(state, prior.id);
+      const now = buyer.report.partners.find(p => p.id === seller.id)?.grain ?? 0;
+      const drop = prior.grain - now;
+      if (prior.grain < 3 || drop < 3 || now > prior.grain / 2 || recentlyJudged(buyer, seller.id) ||
+          inForce(state.embargoes?.[routeKey(buyer.id, seller.id)], state.turn)) continue;
+      const cause = `${reeveTitle(buyer.id)} received ${prior.grain} grain from ${shireInfo(seller.id).name} in ${dateLabel(previous.turn)}, but only ${now} in ${dateLabel(state.turn)}. Its households went ${buyer.report.shortage} grain short. ${reeveTitle(seller.id)} cites a harvest of ${seller.report.harvest} and household demand of ${seller.report.demand}, and asks to keep control of the next shipment.`;
+      file('shipment', buyer, seller, cause, { amount: Math.min(drop, buyer.report.shortage) });
+      return;
+    }
+  }
+
+  function recentCase(kind, seasons) {
+    return state.shires.some(s => s.record?.some(e => e.turn > state.turn - seasons &&
+      e.kind === 'judgment' && e.hearing.startsWith(kind + '-')));
+  }
+
+  function recentlyJudged(party, other) {
+    const last = neighborVerdict(party, other);
+    return last && state.turn - last.turn < 16;
+  }
+
+  function file(kind, claimant, respondent, cause, facts) {
+    const title = { repayment: 'Repayment of requisitioned grain', roadClaim: 'Passage under a toll charter',
+      shipment: 'A short shipment of grain' }[kind];
     state.petitions.push({ id: `${kind}-${state.turn}`, kind, title, opened: state.turn,
       shire: claimant.id, other: respondent.id, cause, ...facts });
     addEntry(state, 'petition', title, cause, claimant.id);
@@ -427,7 +502,6 @@ function openDispute(state) {
 }
 
 function disputeDetails(state, p) {
-  const debt = p.kind === 'repayment';
   const claimant = getShire(state, p.shire);
   const respondent = getShire(state, p.other);
   const old = [neighborVerdict(claimant, p.other, state.turn), neighborVerdict(respondent, p.shire, state.turn)];
@@ -435,14 +509,28 @@ function disputeDetails(state, p) {
   const fee = loser >= 0 ? 12 : 6;
   const terms = loser < 0 ? 'The Crown pays for mediation.' :
     `${reeveTitle(loser === 0 ? p.shire : p.other)} cites the loss of ${dateLabel(old[loser].turn)} and insists on Crown-funded mediation at the higher fee.`;
+  const awards = {
+    shipment: [
+      `Give the buyer first claim on up to ${p.amount} surplus grain next harvest, within road capacity.`,
+      'Keep the supplier’s reserve and let ordinary trade decide next season’s shipments.',
+      `Reserve up to ${Math.ceil(p.amount / 2)} surplus grain for the buyer next harvest within road capacity.`,
+    ],
+    repayment: [
+      `Return up to ${p.amount} grain from the recipient’s stores and next harvest.`,
+      'Release the recipient from repayment so its households keep the grain.',
+      `Return up to ${Math.ceil(p.amount / 2)} grain next harvest.`,
+    ],
+    roadClaim: [
+      'Waive the charter toll on this road next season through the end of its term.',
+      'Preserve the full toll on this road.',
+      `Cut this road’s charter toll from ${FRANCHISE_TOLL} to ${Math.floor(FRANCHISE_TOLL / 2)} next season through the end of its term.`,
+    ],
+  };
+  const [favorClaimant, favorRespondent, compromise] = awards[p.kind];
   const options = [
-    { id: 'claimant', name: `Find for ${shireInfo(p.shire).name}`, icon: 'scale',
-      text: debt ? `Return up to ${p.amount} grain from the recipient’s stores and next harvest.` : 'Waive the charter toll on this road next season through the end of its term.' },
-    { id: 'respondent', name: `Find for ${shireInfo(p.other).name}`, icon: 'landmark',
-      text: debt ? 'Release the recipient from repayment so its households keep the grain.' : 'Preserve the full toll on this road.' },
-    { id: 'settle', name: 'Broker a settlement', icon: 'hand-coins', cost: fee,
-      text: (debt ? `Return up to ${Math.ceil(p.amount / 2)} grain next harvest.` : `Cut this road’s charter toll from ${FRANCHISE_TOLL} to ${Math.floor(FRANCHISE_TOLL / 2)} next season through the end of its term.`) +
-        ' ' + terms },
+    { id: 'claimant', name: `Find for ${shireInfo(p.shire).name}`, icon: 'scale', text: favorClaimant },
+    { id: 'respondent', name: `Find for ${shireInfo(p.other).name}`, icon: 'landmark', text: favorRespondent },
+    { id: 'settle', name: 'Broker a settlement', icon: 'hand-coins', cost: fee, text: compromise + ' ' + terms },
     { id: 'decline', name: 'Leave it to both shires', icon: 'minus', text: `Lose ${DELEGATION_COST} legitimacy. Both reeves record the delegation.` },
   ];
   const remaining = PETITION_SEASONS + p.opened - state.turn;
@@ -477,16 +565,15 @@ function carryOutJudgments(state) {
       from.report.repaid = (from.report.repaid ?? 0) + amount;
       to.report.recovered = (to.report.recovered ?? 0) + amount;
       addEntry(state, 'ruling', 'Grain repayment falls due', `${reeveTitle(from.id)} returns ${amount} grain to ${reeveTitle(to.id)} under the court’s order.`, to.id);
-    } else if (order.until === from.tollFranchiseUntil && order.until >= state.turn) {
+    } else if (order.kind === 'roadClaim' && order.until === from.tollFranchiseUntil && order.until >= state.turn) {
       (from.roadAllowances ??= {})[to.id] = order.amount;
       addEntry(state, 'trade', 'The court’s road terms take effect',
         `${reeveTitle(to.id)} secures a reduction of ${order.amount} in the toll on the road to ${shireInfo(from.id).name}.`, to.id);
     }
   }
-  delete state.pendingJudgments;
 }
 
-function updatePetitions(state) {
+function updatePetitions(state, previous) {
   let hearingCost = 0;
   state.petitions = state.petitions.filter((petition) => {
     if (petition.kind === 'roadClaim' && (getShire(state, petition.other).tollFranchiseUntil !== petition.until || state.turn >= petition.until)) {
@@ -544,7 +631,7 @@ function updatePetitions(state) {
       addEntry(state, 'petition', kind === 'grain' ? `${name} asks for grain` : `${name} disputes its tolls`, cause, shire.id);
     }
   }
-  openDispute(state);
+  openDispute(state, previous);
   return hearingCost;
 }
 
@@ -576,7 +663,7 @@ export function advanceSeason(previous, { weather } = {}) {
   settleTrade(state);
   for (const shire of state.shires) finishSeason(state, shire);
   migrate(state);
-  const hearingCost = updatePetitions(state);
+  const hearingCost = updatePetitions(state, previous);
   const shortages = state.shires.filter((shire) => shire.report.shortage > 0);
   const tax = state.shires.reduce((sum, shire) => sum + shire.report.silver, 0);
   const imported = state.shires.reduce((sum, shire) => sum + shire.report.bought, 0);
