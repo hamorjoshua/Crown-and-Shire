@@ -5,8 +5,12 @@ function choices(state, petition, policy) {
   if (petition.other) return ['respondent'];
   if (petition.kind === 'land') {
     const owner = state.shires.find(s => s.id === petition.shire);
-    const firstGrant = !owner.extraPlots && state.silver >= 50;
-    const preferred = policy === 'selective' ? (firstGrant ? 'allot' : 'decline') : policy;
+    const grantCount = owner.record.filter(e => e.kind === 'land' && e.result.endsWith('new plots')).length;
+    if (policy === 'once' || policy === 'twice') {
+      const limit = policy === 'once' ? 1 : 2;
+      return [grantCount < limit ? 'allot' : 'decline', 'decline'];
+    }
+    const preferred = policy === 'selective' ? (!owner.extraPlots && state.silver >= 50 ? 'allot' : 'decline') : policy;
     return [preferred, 'decline'];
   }
   return {
@@ -38,4 +42,4 @@ function run(seed, policy) {
 }
 
 console.table([614831, 42, 2026, 7, 99].flatMap(seed =>
-  ['decline', 'allot', 'town', 'selective'].map(policy => run(seed, policy))));
+  ['decline', 'allot', 'town', 'selective', 'once', 'twice'].map(policy => run(seed, policy))));

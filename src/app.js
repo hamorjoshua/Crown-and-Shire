@@ -3,7 +3,7 @@ import '@fontsource-variable/fraunces';
 import './style.css';
 import { icon } from './icons.js';
 import {
-  LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, remainingCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
+  LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, remainingCommons, goodCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
   crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
@@ -20,7 +20,7 @@ const WEATHER_ICONS = { mild: 'sun', rain: 'cloud-rain', dry: 'sun', frost: 'sno
 
 const app = document.querySelector('#app');
 const announcement = document.querySelector('#announcement');
-const fallback = newRealm();
+const fallback = newRealm(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
 let state = fallback;
 let notice = null;
 try {
@@ -405,12 +405,14 @@ function realmConditions() {
     const condition = s.homes >= capacity * 0.9 ? ' · Near capacity' : '';
     const works = s.built.filter(kind => workAge(s, kind, state.turn) >= REPAIR_AGE).map(kind =>
       `${WORKS[kind].name} · ${s.worn?.includes(kind) ? 'Out of service' : 'Ageing'} (${workAge(s, kind, state.turn)} seasons)`);
-    return `<li><strong>${shireInfo(s.id).name}</strong><span>${s.homes}/${capacity} households${condition} · ${remainingCommons(s)} commons plots left</span>
+    return `<li><strong>${shireInfo(s.id).name}</strong><span>${s.homes}/${capacity} households${condition} · ${remainingCommons(s)} commons plots left${s.fertilePlots != null ? ` (${goodCommons(s)} good)` : ''}${s.claimant ? ' · Backs the rival claimant' : ''}</span>
       ${works.length ? `<p>${works.join(' · ')}</p>` : ''}</li>`;
   });
   return `<section class="panel"><div class="shire-detail"><h2>Land and works</h2>
-    <p>Legitimacy ${state.legitimacy}/100. Below ${LOW_AUTHORITY}, crowded shires settle land claims locally. From ${HIGH_AUTHORITY}, they can petition for town charters.</p>
+    <p>Legitimacy ${state.legitimacy}/100. Below ${LOW_AUTHORITY}, crowded shires settle land claims locally and aggrieved reeves can refuse court orders. Three seasons of weak authority can draw them to a rival claimant. From ${HIGH_AUTHORITY}, they can petition for town charters.</p>
     <ul class="shire-effects">${rows.join('')}</ul>
+    ${state.shires.some(s => s.claimant) ? `<p>To recall the reeves, restore legitimacy to 40 and give helpful rulings in three separate seasons. Hear cases before they lapse. Seasons credited: ${Math.min(3, state.trustSeasons ?? 0)}/3.</p>` : ''}
+    ${state.lastRoadFailure ? `<details><summary>Last road failure · ${dateLabel(state.lastRoadFailure.turn)}</summary><p>${strip(state.lastRoadFailure.detail)}</p></details>` : ''}
     ${state.lastRot ? `<details><summary>Last grain rot · ${dateLabel(state.lastRot.turn)}</summary><p>${strip(state.lastRot.detail)}</p></details>` : ''}
     </div></section>`;
 }

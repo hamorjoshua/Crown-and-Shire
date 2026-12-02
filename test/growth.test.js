@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   advanceSeason, catchUp, commission, householdCapacity, newRealm, OFFLINE_LIMIT,
-  petitionDetails, repair, rule, workAge,
+  petitionDetails, repair, rule, shireRoutes, workAge,
 } from '../src/realm.js';
 
 const shire = (s, id) => s.shires.find(item => item.id === id);
@@ -195,4 +195,68 @@ test('the last grant uses only the remaining commons and exhausted shires stop f
       assert.ok(!next.petitions.some(p => p.kind === 'land' && p.shire === owner.id));
     }
   }
+});
+
+test('a grievance recruits a claimant who refuses orders until good rulings restore trust', () => {
+  let state = newRealm(0);
+  state.legitimacy = 29;
+  state = rule(state, 'reedmere-grain-0', 'decline');
+  state.petitions = [];
+  for (const s of state.shires) s.grain = 100;
+  state = seasons(state, 2);
+  assert.ok(!shire(state, 'reedmere').claimant);
+  state = advanceSeason(state);
+  assert.ok(shire(state, 'reedmere').claimant);
+  assert.match(shire(state, 'reedmere').record.at(-1).detail, /grain request/);
+  assert.ok(!shire(state, 'highfell').claimant);
+  const returned = catchUp(state, OFFLINE_LIMIT).state;
+  assert.equal(returned.weakSeasons, 3);
+  assert.deepEqual(returned.shires.map(s => s.record), state.shires.map(s => s.record));
+
+  const order = { id: 'repayment', kind: 'repayment', shire: 'barleywick', other: 'reedmere',
+    opened: state.turn, amount: 4, title: 'Repayment', cause: 'The shire lent grain.' };
+  state.petitions.push(order);
+  state = rule(state, order.id, 'claimant');
+  assert.ok(state.pendingJudgments.length);
+  state = advanceSeason(JSON.parse(JSON.stringify(state)));
+  assert.equal(shire(state, 'barleywick').report.recovered, undefined);
+  assert.equal(shire(state, 'reedmere').record.at(-1).kind, 'disobedience');
+
+  for (let i = 1; i <= 3; i++) {
+    state.petitions.push({ id: 'aid', kind: 'grain', shire: 'highfell', opened: state.turn, cause: 'Low stores.' });
+    state = rule(state, 'aid', 'relief');
+    state = advanceSeason(state);
+    assert.equal(shire(state, 'reedmere').claimant, i < 3);
+  }
+  assert.ok(state.legitimacy >= 40);
+  assert.match(shire(state, 'reedmere').record.at(-1).detail, /withdraws support/);
+  state.petitions.push({ ...order, opened: state.turn });
+  state = advanceSeason(rule(state, order.id, 'claimant'));
+  assert.equal(shire(state, 'barleywick').report.recovered, 4);
+});
+
+test('strained roads reduce next-season carrying capacity according to local preparations', () => {
+  const s = newRealm(0);
+  s.roadStrain = 3;
+  for (const place of s.shires) {
+    place.homes = householdCapacity(place);
+    place.grain = 0;
+  }
+  const prepared = shire(s, 'barleywick');
+  prepared.built = ['market'];
+  prepared.grain = 120;
+  shire(s, 'reedmere').friction = 10;
+  const broken = advanceSeason(s);
+  assert.equal(broken.lastRoadFailure.until, broken.turn + 2);
+  assert.equal(shire(broken, prepared.id).roadLoss, 0);
+  assert.equal(shire(broken, 'reedmere').roadLoss, 4);
+  const clear = { ...broken, lastRoadFailure: undefined };
+  const capacity = realm => shireRoutes(realm, 'barleywick').find(r => r.id === 'reedmere').capacity;
+  assert.equal(capacity(clear) - capacity(broken), 4);
+  assert.equal(capacity({ ...broken, turn: broken.lastRoadFailure.until }), capacity(clear));
+  const away = catchUp(broken, OFFLINE_LIMIT).state;
+  assert.deepEqual(away.lastRoadFailure, broken.lastRoadFailure);
+  assert.equal(away.roadStrain, broken.roadStrain);
+  for (const place of s.shires) place.grain = 120;
+  assert.equal(advanceSeason(s).lastRoadFailure, undefined);
 });
