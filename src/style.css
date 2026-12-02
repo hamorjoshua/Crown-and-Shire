@@ -398,3 +398,7 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
   .map-weather::before, .map-weather::after, .caravan { animation: none; }
   .caravan { left: calc((var(--sx) + var(--dx) * .54) * 1%); top: calc((var(--sy) + var(--dy) * .54) * 1%); }
 }
+
+.royal-actions { margin: 0.75rem 1rem; }
+.royal-actions summary { cursor: pointer; font-weight: 650; }
+.royal-actions .directive { margin-top: 0.45rem; width: 100%; }

@@ -45,7 +45,7 @@ test('charter play creates a different pair and the losing reeve changes a later
     for (const p of [...state.petitions]) {
       if (!state.petitions.some(item => item.id === p.id)) continue;
       if (p.other) {
-        if (p.kind === 'shipment') {
+        if (p.kind === 'shipment' || p.kind === 'migration') {
           state = rule(state, p.id, 'respondent');
           continue;
         }
