@@ -27,3 +27,14 @@ At 1×, a season passes every 24 seconds while the game is visible. Choose 1×, 
 - **Chronicle.** Follow the history of trade, migration, construction, and Crown rulings. When you return, a separate report shows the resources your stewards collected and the date you returned to.
 
 Run `npm test` for simulation checks. Run `npm run balance` to compare 100 live seasons of ignoring petitions, delegating each one, or buying relief and arbitration when affordable. Each strategy starts from the same opening and weather seed. The report samples legitimacy, silver, households and the variety of petitions every 20 seasons.
+
+## Hearing playtest and handoff
+
+Start a fresh game, pause live seasons and select Reedmere in Petitions. The opening card gives the three-season deadline and the four-point cost of leaving a persistent shortage unheard. The local ruling shows its one-point cost.
+
+| Opening choice | Advance three seasons with all other petitions untouched | Chronicle entry |
+| --- | --- | --- |
+| Leave Reedmere waiting | 71 legitimacy | Reedmere leaves court unheard, costing 4 legitimacy |
+| Choose “Leave it to the shire” | 74 legitimacy | The grain ruling records the local decision and its 1 legitimacy cost |
+
+Both routes passed in Chromium at 390px and 1280px from separate fresh saves. This checks that a player can find the forecast and trace the result. A first-time player can test comprehension by predicting the difference before advancing. Run `npm test` and `npm run balance` to repeat the simulation checks.
