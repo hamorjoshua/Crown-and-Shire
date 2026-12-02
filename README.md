@@ -22,8 +22,23 @@ At 1×, a season passes every 24 seconds while the game is visible. Choose 1×, 
 **Away work** has its own switch. While the game is closed or in the background, stewards collect 3 silver and store 1 grain per shire for each five-minute block. Each season allows up to 36 silver and 2 grain per shire, or 6 in a shire with a granary. Shires also respect their regular storage limits. Each absence counts up to eight hours, and unfinished blocks carry forward. The calendar, petitions, and commissioned works wait until live play resumes.
 
 - **Realm.** See grain shipments cross the map, or choose **Watch** to follow the board and seasonal activity together. Select a shire to see its grain forecast and possible suppliers. Forecasts use the same rules as the simulation across plausible weather for the coming season.
-- **Petitions.** Compare what each ruling costs, what it does this season, and what it commits the realm to later. Buying relief preserves seed for future harvests. Taking grain from a neighbor instead can close the road between the two shires. Shires sometimes settle petitions locally while the Crown waits.
+- **Petitions.** Compare what each ruling costs, what it does this season, and what it commits the realm to later. Buying relief preserves seed for future harvests. Taking grain from a neighbor instead can close the road between the two shires. A hearing stays open for three live seasons. An explicit local ruling costs 1 legitimacy. If time runs out, a local settlement costs the same, while an unresolved grievance costs 4.
 - **Council.** Set a policy for the next season or spend silver on a granary, market hall, or drainage works. Inspect a shire to see its trade ties, active commitments, and completed works.
 - **Chronicle.** Follow the history of trade, migration, construction, and Crown rulings. When you return, a separate report shows the resources your stewards collected and the date you returned to.
 
-Run `npm test` for simulation checks.
+Run `npm test` for simulation checks. Run `npm run balance` to compare 100 live seasons of ignoring petitions, delegating each one, or buying relief and arbitration when affordable. Each strategy starts from the same opening and weather seed. The report samples legitimacy, silver, households and the variety of petitions every 20 seasons.
+
+## Hearing checks and handoff
+
+Start a fresh game, pause live seasons and select Reedmere in Petitions. The opening card gives the three-season deadline and the four-point cost of leaving a persistent shortage unheard. The local ruling shows its one-point cost.
+
+| Opening choice | Advance three seasons with all other petitions untouched | Chronicle entry |
+| --- | --- | --- |
+| Leave Reedmere waiting | 71 legitimacy | Reedmere leaves court unheard, costing 4 legitimacy |
+| Choose “Leave it to the shire” | 74 legitimacy | The grain ruling records the local decision and its 1 legitimacy cost |
+
+The two browser paths passed at 390px and 1280px. The card showed the cost before the ruling, and the chronicle recorded it afterward.
+
+Run `npm run balance:sweep` to replay four court policies across 16 deterministic weather seeds. The sweep starts from the normal opening realm. At season 60, delegating every petition matched or beat silence on all 16 seeds. At season 100 it still matched or beat silence on all 16. On three seeds, paying for every intervention and then waiting when funds ran out ended at 0–5 legitimacy. Switching to requisition or toll revenue when necessary, then delegating if neither was available, ended those same runs at 75–86. The adaptive strategy finished above both blanket delegation and silence on all 16 seeds.
+
+**Decision.** Keep the three-season deadline and the existing alternatives. The next court experiment should add a petition caused by an earlier ruling, then measure its frequency and consequences with the same weather seeds.

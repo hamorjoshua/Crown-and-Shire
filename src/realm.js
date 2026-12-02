@@ -43,6 +43,9 @@ const WEATHER_BY_SEASON = [
   ['rain', 'mild', 'mild', 'flood', 'mild'],
   ['mild', 'frost', 'mild', 'frost', 'mild'],
 ];
+const PETITION_SEASONS = 3;
+const UNHEARD_COST = 4;
+const DELEGATION_COST = 1;
 const SEED_RESERVE_SEASONS = 4;
 const SEED_RESERVE_GRAIN = 4;
 const EMBARGO_SEASONS = 3;
@@ -251,13 +254,23 @@ function activeIssue(state, shire, kind) {
 }
 
 function updatePetitions(state) {
+  let hearingCost = 0;
   state.petitions = state.petitions.filter((petition) => {
-    if (state.turn - petition.opened < 3) return true;
+    if (state.turn - petition.opened < PETITION_SEASONS) return true;
     const shire = getShire(state, petition.shire);
-    if (activeIssue(state, shire, petition.kind)) return true;
+    if (activeIssue(state, shire, petition.kind)) {
+      hearingCost += UNHEARD_COST;
+      shire.cooldowns[petition.kind] = state.turn + 3;
+      const issue = petition.kind === 'grain' ? 'grain shortage' : 'toll dispute';
+      addEntry(state, 'petition', `${shireInfo(shire.id).name} leaves court unheard`,
+        `The ${issue} persisted through the hearing deadline. The Crown loses ${UNHEARD_COST} legitimacy.`, shire.id);
+      return false;
+    }
+    hearingCost += DELEGATION_COST;
     shire.cooldowns[petition.kind] = state.turn + 2;
+    const settlement = petition.kind === 'grain' ? 'The immediate hunger eased.' : 'The parties settled the dispute locally.';
     addEntry(state, 'petition', `${shireInfo(shire.id).name} withdraws its petition`,
-      petition.kind === 'grain' ? 'The immediate hunger eased before a ruling was needed.' : 'The parties settled the dispute locally.', shire.id);
+      `${settlement} The Crown left the matter to the shire and loses ${DELEGATION_COST} legitimacy.`, shire.id);
     return false;
   });
   for (const shire of state.shires) {
@@ -273,6 +286,7 @@ function updatePetitions(state) {
       addEntry(state, 'petition', kind === 'grain' ? `${name} asks for grain` : `${name} disputes its tolls`, cause, shire.id);
     }
   }
+  return hearingCost;
 }
 
 export function advanceSeason(previous, { weather } = {}) {
@@ -292,7 +306,7 @@ export function advanceSeason(previous, { weather } = {}) {
   settleTrade(state);
   for (const shire of state.shires) finishSeason(state, shire);
   migrate(state);
-  updatePetitions(state);
+  const hearingCost = updatePetitions(state);
   const shortages = state.shires.filter((shire) => shire.report.shortage > 0);
   const tax = state.shires.reduce((sum, shire) => sum + shire.report.silver, 0);
   const imported = state.shires.reduce((sum, shire) => sum + shire.report.bought, 0);
@@ -300,7 +314,7 @@ export function advanceSeason(previous, { weather } = {}) {
   state.silver -= upkeep;
   const toll = shortages.length >= 3 ? -2 : shortages.length === 2 ? -1 : shortages.length ? 0 : 2;
   const legitimacyBefore = state.legitimacy;
-  state.legitimacy = clamp(state.legitimacy + toll, 0, 100);
+  state.legitimacy = clamp(state.legitimacy + toll - hearingCost, 0, 100);
 
   for (const [route, until] of Object.entries(state.embargoes)) {
     if (until > state.turn) continue;
@@ -356,6 +370,9 @@ export function shireStatus(shire) {
 export function petitionDetails(state, petition) {
   const shire = getShire(state, petition.shire);
   const name = shireInfo(shire.id).name;
+  const remaining = Math.max(1, petition.opened + PETITION_SEASONS - state.turn);
+  const hearing = `Hearing closes in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}. Without a ruling, lose ${UNHEARD_COST} legitimacy if the issue persists or ${DELEGATION_COST} if it settles locally.`;
+  const delegate = { id: 'decline', name: 'Leave it to the shire', icon: 'minus', text: `−${DELEGATION_COST} legitimacy · Local trade continues` };
   if (petition.kind === 'grain') {
     const donor = shireInfo(shire.id).neighbors.map((id) => getShire(state, id))
       .sort((a, b) => (b.grain - needs(b)) - (a.grain - needs(a)))[0];
@@ -363,22 +380,22 @@ export function petitionDetails(state, petition) {
     const amount = Math.min(18, available);
     const donorName = shireInfo(donor.id).name;
     return {
-      title: `Grain for ${name}`, subject: 'Food relief', icon: 'wheat',
+      hearing, title: `Grain for ${name}`, subject: 'Food relief', icon: 'wheat',
       options: [
         { id: 'relief', name: 'Buy relief grain', icon: 'coins', text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and +4 legitimacy`, cost: 24 },
         { id: 'requisition', name: 'Requisition from a neighbor', icon: 'arrow-right-left',
           text: amount ? `Move ${amount} grain from ${donorName} · Their road closes for ${EMBARGO_SEASONS} seasons · −7 contentment there` : 'Neighbors have no surplus to requisition.',
           donor: donor.id, amount, disabled: amount === 0 },
-        { id: 'decline', name: 'Leave it to the shire', icon: 'minus', text: '−3 legitimacy · Local trade continues' },
+        delegate,
       ],
     };
   }
   return {
-    title: `The tolls of ${name}`, subject: 'Trade dispute', icon: 'scale',
+    hearing, title: `The tolls of ${name}`, subject: 'Trade dispute', icon: 'scale',
     options: [
       { id: 'arbitrate', name: 'Send a royal arbiter', icon: 'scale', text: `Remove the toll · Up to +${SAFE_PASSAGE_CAPACITY} grain per road for ${SAFE_PASSAGE_SEASONS} seasons · −6 friction and +3 legitimacy`, cost: 16 },
       { id: 'uphold', name: 'Uphold the local toll', icon: 'landmark', text: `+12 silver now and +${FRANCHISE_REVENUE} each season · −${FRANCHISE_TOLL} grain capacity per road for ${TOLL_SEASONS} seasons · −4 contentment` },
-      { id: 'decline', name: 'Leave it to the shire', icon: 'minus', text: '−3 legitimacy · Local trade continues' },
+      delegate,
     ],
   };
 }
@@ -427,7 +444,7 @@ export function rule(previous, petitionId, optionId) {
       shire.contentment = clamp(shire.contentment - 4, 0, 100);
       break;
     case 'decline':
-      state.legitimacy -= 3;
+      state.legitimacy -= DELEGATION_COST;
       break;
   }
 

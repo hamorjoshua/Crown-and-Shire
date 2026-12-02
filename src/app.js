@@ -248,7 +248,7 @@ function petitionPanel(full = false, forecast) {
         <div><div class="petition-subject">${shireInfo(petition.shire).name} <span>·</span> ${detail.subject}</div>
         <h3>${detail.title}</h3></div>
       </div>
-      <div class="petition-cause"><span>What happened</span><p>${strip(petition.cause)}</p></div>
+      <div class="petition-cause"><span>What happened</span><p>${strip(petition.cause)}</p><p>${detail.hearing}</p></div>
       <div class="directives">
         <h4>Issue a ruling</h4>
         ${detail.options.map((option, index) => {

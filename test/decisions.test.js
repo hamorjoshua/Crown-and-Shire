@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { advanceSeason, commission, newRealm, rule, setPolicy, shireEffects, shireRoutes } from '../src/realm.js';
+import { advanceSeason, commission, newRealm, petitionDetails, rule, setPolicy, shireEffects, shireRoutes } from '../src/realm.js';
 
 function seasons(state, count) {
   for (let index = 0; index < count; index++) state = advanceSeason(state);
@@ -81,4 +81,28 @@ test('existing saves can advance and use the new rulings without migration', () 
   assert.deepEqual(legacy, initial);
   assert.equal(road(requisition, 'reedmere', 'barleywick').embargo, 3);
   assert.ok(advanceSeason(legacy).summary.events.length);
+});
+
+test('an unanswered hearing closes in its third live season according to the local issue', () => {
+  const initial = newRealm(0);
+  const autumn = seasons(initial, 2);
+  assert.deepEqual(autumn.petitions, initial.petitions);
+  assert.match(petitionDetails(autumn, autumn.petitions[0]).hearing, /1 season\./);
+
+  const winter = advanceSeason(autumn);
+  const withoutHearings = advanceSeason({ ...autumn, petitions: [] });
+  assert.equal(winter.petitions.length, 0);
+  assert.equal(winter.legitimacy, withoutHearings.legitimacy - 4 - 1);
+  const notices = winter.summary.events.filter(({ type }) => type === 'petition');
+  assert.ok(notices.some(({ shire, detail }) => shire === 'reedmere' && detail.includes('4 legitimacy')));
+  assert.ok(notices.some(({ shire, detail }) => shire === 'greenholt' && detail.includes('1 legitimacy')));
+  assert.equal(rule(winter, initial.petitions[0].id, 'relief'), winter);
+});
+
+test('delegating a persistent grievance before the hearing closes costs one legitimacy', () => {
+  const autumn = seasons(newRealm(0), 2);
+  const petition = autumn.petitions.find(({ shire }) => shire === 'reedmere');
+  const delegated = rule(autumn, petition.id, 'decline');
+  assert.equal(delegated.legitimacy, autumn.legitimacy - 1);
+  assert.equal(advanceSeason(delegated).legitimacy, advanceSeason(autumn).legitimacy + 3);
 });
