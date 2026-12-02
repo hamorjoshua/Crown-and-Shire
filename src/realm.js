@@ -59,7 +59,7 @@ const AWAY_SILVER_PER_BLOCK = 3;
 const AWAY_SILVER_PER_SEASON = 36;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const needs = (shire) => Math.ceil(shire.homes * 0.46);
-const grainCapacity = (shire) => shire.built.includes('granary') ? 205 : 125;
+const grainCapacity = (shire) => inService(shire, 'granary') ? 205 : 125;
 const getShire = (state, id) => state.shires.find((shire) => shire.id === id);
 const inForce = (until, turn) => (until ?? -1) >= turn;
 export const shireInfo = (id) => SHIRES.find((shire) => shire.id === id);
@@ -67,6 +67,121 @@ export const dateLabel = (turn) => `${SEASONS[turn % 4]}, ${1284 + Math.floor(tu
 export const weatherName = (weather) => WEATHER[weather].name;
 export const number = (value) => value.toLocaleString('en-US');
 export const nextSeasonWeather = (state) => [...WEATHER_BY_SEASON[(state.turn + 1) % 4]];
+
+export const LOW_AUTHORITY = 40;
+export const HIGH_AUTHORITY = 80;
+export const REPAIR_AGE = 24;
+export const WORN_AGE = 32;
+
+export function householdCapacity(shire) {
+  return shireInfo(shire.id).capacity + (shire.extraPlots ?? 0);
+}
+
+export function workAge(shire, kind, turn) {
+  const service = shire.serviced?.[kind] ?? shire.record?.findLast(e => e.kind === 'completed' && e.work === kind)?.turn;
+  return service == null ? 0 : Math.max(0, turn - service);
+}
+
+function inService(shire, kind) {
+  return shire.built.includes(kind) && !shire.worn?.includes(kind);
+}
+
+function ageWorks(state, shire) {
+  for (const kind of shire.built) {
+    shire.serviced ??= {};
+    shire.serviced[kind] ??= state.turn - workAge(shire, kind, state.turn);
+    const age = workAge(shire, kind, state.turn);
+    if (age === REPAIR_AGE) addEntry(state, 'works', `${WORKS[kind].name} upkeep in ${shireInfo(shire.id).name}`,
+      `In service since ${dateLabel(shire.serviced[kind])}. Repairs now cost ${repairCost(kind)} silver. Benefits stop after ${WORN_AGE} seasons without repairs.`, shire.id);
+    if (age >= WORN_AGE && !shire.worn?.includes(kind)) {
+      (shire.worn ??= []).push(kind);
+      remember(state, shire, 'failure', WORKS[kind].name + ' fell out of service.', { work: kind });
+      addEntry(state, 'works', `${shireInfo(shire.id).name}’s ${WORKS[kind].name.toLowerCase()} needs repair`,
+        `The work last entered service in ${dateLabel(shire.serviced[kind])}. After ${age} live seasons its benefits have stopped until repaired.`, shire.id);
+    }
+  }
+}
+
+export function repairCost(kind) {
+  return Math.ceil(WORKS[kind].cost / 2);
+}
+
+export function repair(previous, id, kind) {
+  const shire = getShire(previous, id);
+  if (!shire?.built.includes(kind) || shire.project || workAge(shire, kind, previous.turn) < REPAIR_AGE ||
+      previous.silver < repairCost(kind)) return previous;
+  const state = structuredClone(previous);
+  state.silver -= repairCost(kind);
+  getShire(state, id).project = { kind, repair: true, completes: state.turn + 2 };
+  addEntry(state, 'works', `${shireInfo(id).name} repairs its ${WORKS[kind].name.toLowerCase()}`, 'The works slot is committed for two seasons.', id);
+  return state;
+}
+
+function landClaimChange(shire) {
+  const last = shire.lastLandClaim;
+  if (!last) return '';
+  const capacity = householdCapacity(shire);
+  if (shire.report.shortage >= last.shortage + 3) return ` The grain shortfall rose from ${last.shortage} to ${shire.report.shortage}.`;
+  if (shire.homes >= last.homes + Math.ceil(capacity / 10)) return ` Households have risen from ${last.homes} to ${shire.homes} since the last claim.`;
+  if (capacity > last.capacity && shire.homes === capacity && shire.grain >= needs(shire)) return ` Every new plot is occupied and the stores hold ${shire.grain} grain.`;
+  if (shire.report.settled && shire.grain >= last.grain + needs(shire) / 2) return ` New households settled as stores rose from ${last.grain} to ${shire.grain} grain.`;
+  return null;
+}
+
+function pressForLand(state) {
+  for (const s of state.shires) {
+    s.landPressure = s.homes >= householdCapacity(s) * 0.9 ? (s.landPressure ?? 0) + 1 : 0;
+  }
+  if (state.petitions.some(p => p.kind === 'land')) return;
+  const shire = state.shires.filter(s => s.landPressure >= 8 && remainingCommons(s) > 0)
+    .sort((a, b) => b.landPressure - a.landPressure).find(s => landClaimChange(s) !== null);
+  if (!shire) return;
+  const capacity = householdCapacity(shire);
+  const prior = shire.record?.findLast(e => e.kind === 'land');
+  const history = prior ? ` The previous land claim in ${dateLabel(prior.turn)} ended with ${prior.result}.` : '';
+  const detail = `${reeveTitle(shire.id)} counts ${shire.homes} households on land for ${capacity}. Occupancy has stayed above nine tenths for ${shire.landPressure} seasons.${history}${landClaimChange(shire)}`;
+  const plots = Math.min(remainingCommons(shire), Math.ceil(shire.homes / 12));
+  shire.lastLandClaim = { capacity, homes: shire.homes, shortage: shire.report.shortage, grain: shire.grain };
+  if (state.legitimacy < LOW_AUTHORITY) {
+    const localPlots = shire.grain >= needs(shire) ? Math.ceil(plots / 2) : 0;
+    shire.extraPlots = (shire.extraPlots ?? 0) + localPlots;
+    shire.localDuesUntil = state.turn + 6;
+    shire.landPressure = 0;
+    const decision = localPlots ? `opens ${localPlots} plots locally` : 'protects the existing commons because stores are below a season’s demand';
+    const cause = `${detail} With legitimacy at ${state.legitimacy}, the reeve ${decision} and retains up to 2 silver in dues for six seasons.`;
+    remember(state, shire, 'land', cause, { result: 'a local settlement' });
+    addEntry(state, 'ruling', 'The shire settles its own land claim', cause, shire.id);
+    return;
+  }
+  state.petitions.push({ id: `land-${shire.id}-${state.turn}`, kind: 'land', opened: state.turn,
+    shire: shire.id, plots, cause: detail, charter: state.legitimacy >= HIGH_AUTHORITY && !shire.charteredPlots });
+  addEntry(state, 'petition', `${shireInfo(shire.id).name} asks for common land`, detail, shire.id);
+}
+
+function dampStores(state) {
+  const crowded = state.shires.filter(s => s.homes >= householdCapacity(s) * 0.9).length;
+  const stocked = state.shires.filter(s => s.grain >= Math.ceil(needs(s) / 2)).length;
+  if (crowded < 3 || stocked < 2 || !['rain', 'flood'].includes(state.weather)) return;
+  state.dampHarvests = (state.dampHarvests ?? 0) + 1;
+  if (state.dampHarvests < 3) return;
+  state.dampHarvests = 0;
+  const accounts = [];
+  for (const s of state.shires) {
+    const opening = s.grain;
+    const protectedStores = inService(s, 'granary');
+    const answer = s.record?.findLast(e => ['judgment', 'response'].includes(e.kind));
+    const helped = answer && (['won', 'settle'].includes(answer.outcome) || ['granted', 'answered with relief'].includes(answer.answer));
+    const loss = Math.floor(opening / ((protectedStores ? 10 : 4) + (helped ? 4 : 0)));
+    s.grain -= loss;
+    s.report.loss += loss;
+    s.report.rot = loss;
+    s.report.closing = s.grain;
+    accounts.push(`${shireInfo(s.id).name} lost ${loss} of ${opening} grain (${protectedStores ? 'sound granary' : 'ordinary storage'}${helped ? `, reeve helped after the hearing of ${dateLabel(answer.turn)}` : ''}).`);
+  }
+  const detail = `On three wet harvests at least three shires were near capacity and at least two held half a season’s grain. ${accounts.join(' ')}`;
+  state.lastRot = { turn: state.turn, detail };
+  addEntry(state, 'weather', 'Grain rot spreads through the realm’s stores', detail);
+}
 
 function routeKey(first, second) {
   return [first, second].sort().join('-');
@@ -86,13 +201,14 @@ export function shireRoutes(state, id) {
 
 function routeCapacity(state, buyer, seller, key, turn, winterPenalty = 0, exemptShire) {
   if (inForce(state.embargoes?.[key], turn)) return 0;
-  const markets = [buyer, seller].filter((shire) => shire.built.includes('market')).length;
+  const markets = [buyer, seller].filter((shire) => inService(shire, 'market')).length;
   const trust = state.routes?.[key] ?? 0;
   const safePassage = inForce(buyer.safePassageUntil, turn) || inForce(seller.safePassageUntil, turn) ? SAFE_PASSAGE_CAPACITY : 0;
   const effectiveToll = (shire, neighbor) => shire.id === exemptShire ? 0 : roadToll(shire, turn) -
     (inForce(shire.tollFranchiseUntil, turn) ? shire.roadAllowances?.[neighbor.id] ?? 0 : 0);
   const toll = Math.max(effectiveToll(buyer, seller), effectiveToll(seller, buyer));
   return Math.max(0, 8 + trust + markets * 4 + safePassage + (state.policy === 'roads' ? 5 : 0)
+    - (inForce(state.lastRoadFailure?.until, turn) ? Math.max(buyer.roadLoss ?? 0, seller.roadLoss ?? 0) : 0)
     - toll - winterPenalty - Math.floor(Math.max(buyer.friction, seller.friction) / 3));
 }
 
@@ -113,9 +229,9 @@ export function shireEffects(state, id) {
   return effects;
 }
 
-export function newRealm(now = Date.now()) {
+export function newRealm(now = Date.now(), seed = 614831) {
   return {
-    version: 1, savedAt: now, turn: 0, seed: 614831, silver: 124, legitimacy: 72,
+    version: 1, savedAt: now, turn: 0, seed, silver: 124, legitimacy: 72,
     weather: 'rain', routes: {}, embargoes: {}, policy: 'customary', nextPolicy: 'customary', speed: 1, elapsed: 0,
     awayEnabled: true, awayElapsed: 0,
     shires: SHIRES.map(({ id }, index) => {
@@ -301,9 +417,39 @@ function draw(state) {
   return state.seed / 4294967296;
 }
 
+function workedFarmland(shire, plots) {
+  // Existing households can start farming new land before new homes are occupied.
+  return Math.min(plots, Math.max(0, shire.homes - Math.floor(shireInfo(shire.id).capacity * 0.8)));
+}
+
+export function remainingCommons(shire) {
+  return Math.max(0, Math.floor(shireInfo(shire.id).capacity * 0.4) - (shire.extraPlots ?? 0));
+}
+
+function fertilePlots(shire) {
+  return shire.fertilePlots ?? Math.floor(shireInfo(shire.id).capacity / 10);
+}
+
+export function goodCommons(shire) {
+  return Math.max(0, fertilePlots(shire) - (shire.extraPlots ?? 0));
+}
+const winterFodder = plots => Math.ceil(plots / 6);
+
+function fieldCrop(shire, plots, season, weather) {
+  const soil = shireInfo(shire.id);
+  const worked = workedFarmland(shire, plots);
+  const fertile = Math.min(worked, fertilePlots(shire));
+  const marginal = worked - fertile;
+  const wet = weather === 'rain' || weather === 'flood';
+  const marginalYield = wet && !inService(shire, 'drainage') ? 0.28 : 0.62;
+  const care = shire.contentment >= 75 ? 1.08 : shire.contentment < 35 ? 0.88 : 1;
+  return Math.round((fertile + marginal * marginalYield) * 2.05 * soil.yield / soil.capacity *
+    HARVEST[season] * care * WEATHER[weather].factor);
+}
+
 function describeHarvest(state, shire) {
   const info = shireInfo(shire.id);
-  const drainage = shire.built.includes('drainage');
+  const drainage = inService(shire, 'drainage');
   let losses = 0;
   if (state.weather === 'flood' && shire.id === 'reedmere') losses = drainage ? 10 : 20;
   if (state.weather === 'frost' && shire.id === 'highfell') losses = 6;
@@ -313,9 +459,15 @@ function describeHarvest(state, shire) {
   const care = shire.contentment >= 75 ? 1.08 : shire.contentment < 35 ? 0.88 : 1;
   const yieldBeforeWeather = info.yield * HARVEST[state.turn % 4] * labor * care;
   const seedReserve = inForce(shire.seedReserveUntil, state.turn) ? SEED_RESERVE_GRAIN : 0;
-  const harvest = Math.max(0, Math.round(yieldBeforeWeather * WEATHER[state.weather].factor) + (drainage ? 5 : 0) - losses) + seedReserve;
-  const weatherLoss = Math.max(0, Math.round(yieldBeforeWeather) + (drainage ? 5 : 0) + seedReserve - harvest);
-  return { harvest, weatherLoss, seedReserve };
+  const plots = shire.extraPlots ?? 0;
+  const workedPlots = workedFarmland(shire, plots);
+  const season = state.turn % 4;
+  const fieldHarvest = fieldCrop(shire, plots, season, state.weather);
+  // Converted common pasture no longer supplies winter fodder. Grain replaces it.
+  const fodder = season === 3 ? winterFodder(plots) : 0;
+  const harvest = Math.max(0, Math.round(yieldBeforeWeather * WEATHER[state.weather].factor) + (drainage ? 5 : 0) - losses - fodder) + seedReserve + fieldHarvest;
+  const weatherLoss = Math.max(0, Math.round(yieldBeforeWeather) + (drainage ? 5 : 0) + seedReserve + fieldCrop(shire, plots, season, 'mild') - fodder - harvest);
+  return { harvest, fieldHarvest, fodder, workedPlots, weatherLoss, seedReserve };
 }
 
 function settleTrade(state) {
@@ -399,7 +551,7 @@ function finishSeason(state, shire) {
     remember(state, shire, 'boarding', detail, { from: arrival.from, amount, shortage: arrival.shortage });
   }
   shire.grain -= shire.report.eaten;
-  const granary = shire.built.includes('granary');
+  const granary = inService(shire, 'granary');
   const capacity = grainCapacity(shire);
   shire.report.loss = Math.max(0, shire.grain - capacity) + Math.floor(Math.min(shire.grain, capacity) * (granary ? 0.015 : 0.065));
   const inquiry = shire.record?.findLast(e => e.kind === 'initiative' && e.action === 'inquiry' && e.turn === state.turn - 1);
@@ -421,22 +573,32 @@ function finishSeason(state, shire) {
   shire.friction = clamp(shire.friction + (shortage > 3 ? 2 : -1) + Number(hasToll), 0, 12);
   shire.toll = Math.max(0, shire.toll - 1);
 
-  let tax = info.income + (shire.built.includes('market') ? 3 : 0);
+  let tax = info.income + (inService(shire, 'market') ? 3 : 0);
   tax += state.policy === 'light' ? -2 : state.policy === 'levy' ? 3 : state.policy === 'roads' ? -1 : 0;
   if (shortage || shire.contentment < 35) tax = Math.floor(tax / 2);
   if (state.legitimacy < 40 && shire.contentment < 65) tax = Math.floor(tax / 2);
+  if (inForce(shire.localDuesUntil, state.turn)) tax -= 2;
+  if (shire.charteredPlots) tax -= 1;
   const charterPayment = inForce(shire.tollFranchiseUntil, state.turn) ? FRANCHISE_REVENUE : 0;
   shire.report.silver = Math.max(0, tax) + charterPayment;
   state.silver += shire.report.silver;
 
   const homesBefore = shire.homes;
-  if (!shortage && shire.contentment > 62 && shire.homes < info.capacity) {
-    shire.homes = Math.min(info.capacity, shire.homes + (shire.grain >= demand ? 2 : 1));
+  if (!shortage && shire.contentment > 62 && shire.homes < householdCapacity(shire)) {
+    shire.homes = Math.min(householdCapacity(shire), shire.homes + (shire.grain >= demand ? 2 : 1));
   }
   shire.report.settled = shire.homes - homesBefore;
 
   if (shire.project && shire.project.completes <= state.turn) {
     const work = WORKS[shire.project.kind];
+    (shire.serviced ??= {})[shire.project.kind] = state.turn;
+    if (shire.project.repair) {
+      shire.worn = (shire.worn ?? []).filter(k => k !== shire.project.kind);
+      remember(state, shire, 'repaired', `${work.name} restored to service.`, { work: shire.project.kind });
+      addEntry(state, 'works', `${info.name} completes repairs`, work.name + ' returns to full service.', shire.id);
+      shire.project = null;
+      return;
+    }
     shire.built.push(shire.project.kind);
     remember(state, shire, 'completed', `${work.name} completed.`, { work: shire.project.kind });
     shire.project = null;
@@ -449,7 +611,7 @@ function migrate(state) {
     const severe = origin.report.shortage >= Math.max(4, Math.ceil(origin.report.demand / 10));
     if (origin.homes <= 20 || (!severe && origin.contentment >= 48) || origin.report.shortage < 3) continue;
     const neighbors = shireInfo(origin.id).neighbors.map(id => getShire(state, id))
-      .filter(s => s.homes < shireInfo(s.id).capacity)
+      .filter(s => s.homes < householdCapacity(s))
       .sort((a, b) => b.contentment - a.contentment);
     const destination = neighbors.find(s => s.contentment > origin.contentment + 18 && s.grain >= needs(s) * 0.55)
       ?? (severe && neighbors.find(s => !s.report.shortage && s.grain >= 2));
@@ -463,7 +625,9 @@ function migrate(state) {
       }
       continue;
     }
-    const moving = Math.min(origin.homes - 20, shireInfo(destination.id).capacity - destination.homes, Math.ceil(origin.report.shortage / 5), 4);
+    const crowded = origin.homes >= householdCapacity(origin) * 0.9;
+    const moving = Math.min(origin.homes - 20, householdCapacity(destination) - destination.homes,
+      Math.ceil(origin.report.shortage / (crowded ? 3 : 5)), crowded ? Math.ceil(origin.homes / 12) : 4);
     origin.homes -= moving;
     destination.homes += moving;
     const move = `${moving} ${moving === 1 ? 'household moved' : 'households moved'} from ${shireInfo(origin.id).name} to ${shireInfo(destination.id).name}.`;
@@ -561,7 +725,10 @@ function openDispute(state, previous) {
       if (prior.grain < 3 || drop < 3 || now > prior.grain / 2 || recentlyJudged(buyer, seller.id) ||
           inForce(state.embargoes?.[routeKey(buyer.id, seller.id)], state.turn)) continue;
       const cause = `${reeveTitle(buyer.id)} received ${prior.grain} grain from ${shireInfo(seller.id).name} in ${dateLabel(previous.turn)}, but only ${now} in ${dateLabel(state.turn)}. Its households went ${buyer.report.shortage} grain short. ${reeveTitle(seller.id)} cites a harvest of ${seller.report.harvest} and household demand of ${seller.report.demand}, and asks to keep control of the next shipment.`;
-      file('shipment', buyer, seller, cause, { amount: Math.min(drop, buyer.report.shortage) });
+      const reserve = buyer.homes >= householdCapacity(buyer) * 0.9 && state.legitimacy >= HIGH_AUTHORITY ?
+        Math.ceil(buyer.homes / 12) : 0;
+      const demand = reserve ? ` With ${buyer.homes} households, the reeve also asks for up to ${reserve} grain for the next lean season.` : '';
+      file('shipment', buyer, seller, cause + demand, { amount: Math.min(drop, buyer.report.shortage + reserve), reserve });
       return;
     }
   }
@@ -626,7 +793,7 @@ function disputeDetails(state, p) {
   ];
   const remaining = PETITION_SEASONS + p.opened - state.turn;
   return { title: p.title, subject: 'Dispute between shires', icon: 'scale', options,
-    hearing: `Hearing closes in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}. An unanswered dispute costs ${UNHEARD_COST} legitimacy. A judgment eases friction for the winner and raises it for the loser next season. Settlement eases friction for both.` };
+    hearing: `Hearing closes in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}. An unanswered dispute costs ${UNHEARD_COST} legitimacy. A judgment eases friction for the winner and raises it for the loser next season. Settlement eases friction for both.${state.legitimacy < LOW_AUTHORITY ? ' An aggrieved reeve may refuse to enforce the order.' : ''}` };
 }
 
 function judgeDispute(state, p, ruling) {
@@ -645,6 +812,51 @@ function judgeDispute(state, p, ruling) {
   const mediation = ruling === 'settle' ? disputeDetails(state, p).options.find(o => o.id === 'settle') : null;
   const detail = mediation ? `${p.cause} The Crown paid ${mediation.cost} silver. ${mediation.text}` : p.cause;
   addEntry(state, 'ruling', `${p.title} · ${decision}`, detail, p.shire);
+}
+
+function grievance(shire) {
+  return shire.record?.findLast(e => e.kind === 'failure' || e.kind === 'refused' || e.kind === 'requisition' ||
+    e.outcome === 'lost' || e.result === 'the commons intact' ||
+    ['delegated', 'unheard', 'refused in favor of a toll charter'].includes(e.answer));
+}
+
+function crownAuthority(state) {
+  const weak = state.legitimacy < LOW_AUTHORITY;
+  state.weakSeasons = weak ? (state.weakSeasons ?? 0) + 1 : 0;
+  for (const s of state.shires) {
+    const cause = grievance(s);
+    if (!s.claimant && state.weakSeasons >= 3 && cause && cause.turn > (s.reconciledAt ?? -1)) {
+      s.claimant = true;
+      const detail = `${reeveTitle(s.id)} backs a rival claimant after ${state.weakSeasons} seasons of weak authority, recalling ${dateLabel(cause.turn)}. ${cause.detail}`;
+      remember(state, s, 'allegiance', detail);
+      addEntry(state, 'people', 'A reeve backs the rival claimant', detail, s.id);
+    }
+    if (s.claimant && !weak && state.trustSeasons >= 3) {
+      s.claimant = false;
+      s.reconciledAt = state.turn;
+      const detail = `${reeveTitle(s.id)} withdraws support from the claimant after three seasons of helpful rulings and restored authority.`;
+      remember(state, s, 'allegiance', detail);
+      addEntry(state, 'people', 'The reeve returns to the Crown', detail, s.id);
+    }
+  }
+}
+
+function strainedRoads(state) {
+  const strained = state.shires.filter(s => s.homes >= householdCapacity(s) * 0.9 && s.grain < needs(s));
+  state.roadStrain = strained.length >= 3 ? (state.roadStrain ?? 0) + 1 : 0;
+  if (state.roadStrain < 4 || state.lastRoadFailure?.until >= state.turn) return;
+  state.roadStrain = 0;
+  const accounts = [];
+  for (const s of state.shires) {
+    const market = inService(s, 'market');
+    const stocked = s.grain >= needs(s);
+    const hostile = s.claimant || s.friction >= 6;
+    s.roadLoss = Math.max(0, 3 - (market ? 2 : 0) - (stocked ? 1 : 0) + (hostile ? 1 : 0));
+    accounts.push(`${shireInfo(s.id).name}: ${s.roadLoss} fewer loads (${market ? 'sound market' : 'no working market'}, ${stocked ? 'provisioned crews' : 'thin stores'}, ${hostile ? 'reluctant' : 'cooperating'} reeve).`);
+  }
+  const detail = `For four seasons at least three crowded shires had less than a season’s stores. Grain carts have cut ruts through the roads serving ${strained.map(s => shireInfo(s.id).name).join(', ')}. For the next two seasons each route carries the smaller load its endpoints allow. ${accounts.join(' ')}`;
+  state.lastRoadFailure = { turn: state.turn, until: state.turn + 2, detail };
+  addEntry(state, 'trade', 'Grain carts break the realm’s roads', detail);
 }
 
 function carryOutJudgments(state) {
@@ -676,6 +888,15 @@ function updatePetitions(state, previous) {
     }
     if (state.turn - petition.opened < PETITION_SEASONS) return true;
     const shire = getShire(state, petition.shire);
+    if (petition.kind === 'land') {
+      shire.landPressure = 0;
+      shire.friction = clamp(shire.friction + 3, 0, 12);
+      const cause = petition.cause + ' The hearing closed without new plots. Local friction rose by 3.';
+      remember(state, shire, 'land', cause, { result: 'no ruling' });
+      addEntry(state, 'petition', 'Households leave the land hearing unheard', cause, shire.id);
+      hearingCost += UNHEARD_COST;
+      return false;
+    }
     if (petition.other) {
       judgeDispute(state, petition, 'unheard');
       hearingCost += UNHEARD_COST;
@@ -725,6 +946,7 @@ function updatePetitions(state, previous) {
       addEntry(state, 'petition', kind === 'grain' ? `${name} asks for grain` : `${name} disputes its tolls`, cause, shire.id);
     }
   }
+  pressForLand(state);
   openDispute(state, previous);
   return hearingCost;
 }
@@ -735,6 +957,13 @@ export function advanceSeason(previous, { weather } = {}) {
   state.embargoes ??= {};
   state.turn++;
   state.policy = state.nextPolicy;
+  // Survey once per shire, independently of the weather draw sequence.
+  for (const [index, shire] of state.shires.entries()) {
+    if (shire.fertilePlots != null) continue;
+    const info = shireInfo(shire.id);
+    const survey = (Math.imul(state.seed ^ (index * 7919), 2654435761) >>> 0) / 4294967296;
+    shire.fertilePlots = Math.floor(info.yield * (0.25 + 0.65 * survey));
+  }
   const climates = WEATHER_BY_SEASON[state.turn % 4];
   const drawnWeather = climates[Math.floor(draw(state) * climates.length)];
   state.weather = climates.includes(weather) ? weather : drawnWeather;
@@ -750,13 +979,26 @@ export function advanceSeason(previous, { weather } = {}) {
       shire.friction = clamp(shire.friction + change, 0, 12);
     }
     if (shire.tollFranchiseUntil === state.turn) remember(state, shire, 'charter', 'The toll charter ran its course.');
+    ageWorks(state, shire);
     const crop = describeHarvest(state, shire);
     shire.report = { opening: shire.grain, ...crop, bought: 0, sent: 0, eaten: 0, loss: 0, shortage: 0, silver: 0, partners: [] };
     shire.grain += crop.harvest;
   }
+  if (state.legitimacy < LOW_AUTHORITY && state.pendingJudgments) {
+    state.pendingJudgments = state.pendingJudgments.filter(order => {
+      const reeve = getShire(state, order.from);
+      if (!reeve.claimant && !(reeve.friction >= 6 && grievance(reeve))) return true;
+      const detail = `${reeveTitle(reeve.id)} refuses the court’s ${order.kind} order for ${shireInfo(order.to).name} while legitimacy stands at ${state.legitimacy}.`;
+      remember(state, reeve, 'disobedience', detail);
+      addEntry(state, 'ruling', 'A reeve refuses the Crown’s order', detail, reeve.id);
+      return false;
+    });
+  }
   carryOutJudgments(state);
   settleTrade(state);
   for (const shire of state.shires) finishSeason(state, shire);
+  dampStores(state);
+  strainedRoads(state);
   migrate(state);
   const hearingCost = updatePetitions(state, previous);
   const shortages = state.shires.filter((shire) => shire.report.shortage > 0);
@@ -766,7 +1008,13 @@ export function advanceSeason(previous, { weather } = {}) {
   state.silver -= upkeep;
   const toll = shortages.length >= 3 ? -2 : shortages.length === 2 ? -1 : shortages.length ? 0 : 2;
   const legitimacyBefore = state.legitimacy;
-  state.legitimacy = clamp(state.legitimacy + toll - hearingCost, 0, 100);
+  const helpful = state.helpfulRuling === state.turn - 1 && !hearingCost;
+  const contested = state.shires.some(s => s.claimant);
+  if (!contested || hearingCost) state.trustSeasons = 0;
+  else if (helpful) state.trustSeasons = (state.trustSeasons ?? 0) + 1;
+  const seasonalGain = contested ? Math.min(toll, 0) + (helpful ? 3 : 0) : toll;
+  state.legitimacy = clamp(state.legitimacy + seasonalGain - hearingCost, 0, 100);
+  crownAuthority(state);
 
   for (const [route, until] of Object.entries(state.embargoes)) {
     if (until > state.turn) continue;
@@ -827,6 +1075,25 @@ export function petitionDetails(state, petition) {
   const name = shireInfo(shire.id).name;
   const remaining = Math.max(1, petition.opened + PETITION_SEASONS - state.turn);
   const hearing = `Hearing closes in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}. Without a ruling, lose ${UNHEARD_COST} legitimacy if the issue persists or ${DELEGATION_COST} if it settles locally.`;
+  if (petition.kind === 'land') {
+    const plots = Math.min(petition.plots, remainingCommons(shire));
+    const townPlots = Math.min(plots * 2, remainingCommons(shire));
+    const farmland = count => {
+      const existing = shire.extraPlots ?? 0;
+      const workable = workedFarmland(shire, existing + count) - workedFarmland(shire, existing);
+      const gain = weather => fieldCrop(shire, existing + count, 2, weather) - fieldCrop(shire, existing, 2, weather);
+      const fodder = winterFodder(existing + count) - winterFodder(existing);
+      const marginal = count - Math.min(count, Math.max(0, fertilePlots(shire) - existing));
+      return `Open ${count} of ${remainingCommons(shire)} remaining plots (${goodCommons(shire)} good plots left). Realm stores hold ${state.shires.reduce((sum, s) => sum + s.grain, 0)} grain against ${state.shires.reduce((sum, s) => sum + needs(s), 0)} needed per season. ${marginal} have marginal soil. Today’s workforce can tend ${workable} more for +${gain('mild')} grain in a mild autumn, +${gain('flood')} in a flooded one. Drainage protects marginal fields in wet seasons. Winter fodder takes ${fodder} additional grain. At full settlement, new households need about ${needs({ homes: count })} grain each season.`;
+    };
+    return { title: `Common land for ${name}`, subject: 'Crowded shire', icon: 'users-round',
+      hearing: `Hearing closes in ${remaining} seasons. Leaving it unheard costs ${UNHEARD_COST} legitimacy and raises local friction by 3.`,
+      options: [
+        { id: 'allot', name: 'Survey new plots', plots, disabled: !plots, cost: plots * 3, icon: 'coins', text: farmland(plots) },
+        ...(petition.charter ? [{ id: 'town', name: 'Grant a town charter', plots: townPlots, disabled: !townPlots, cost: townPlots, icon: 'scroll-text', text: farmland(townPlots) + ' The town retains 1 silver of seasonal dues permanently.' }] : []),
+        { id: 'decline', name: 'Keep the commons intact', icon: 'minus', text: 'Preserve the tax base and existing capacity. Lose 1 legitimacy.' },
+      ] };
+  }
   if (petition.kind === 'appeal') {
     const term = shire.tollFranchiseUntil - state.turn;
     return {
@@ -887,7 +1154,7 @@ export function petitionDetails(state, petition) {
     return {
       hearing, title: `Grain for ${name}`, subject: 'Food relief', icon: 'wheat',
       options: [
-        { id: 'relief', name: 'Buy relief grain', icon: 'coins', text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and +4 legitimacy`, cost: 24 },
+        { id: 'relief', name: 'Buy relief grain', icon: 'coins', text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and ${state.shires.some(s => s.claimant) ? 'a season toward restoring trust' : '+4 legitimacy'}`, cost: 24 },
         { id: 'requisition', name: 'Requisition from a neighbor', icon: 'arrow-right-left',
           text: objects ? `Reeve ${shireInfo(donor.id).reeve} objects. The compensation claim of ${dateLabel(pastClaim.turn)} was ${pastClaim.answer}.` : amount ? `Move ${amount} grain from ${donorName} · Their road closes for ${EMBARGO_SEASONS} seasons · −7 contentment there.${caution}` : 'Neighbors have no surplus to requisition.',
           donor: donor.id, amount, disabled: amount === 0 || Boolean(objects) },
@@ -898,7 +1165,7 @@ export function petitionDetails(state, petition) {
   return {
     hearing, title: `The tolls of ${name}`, subject: 'Trade dispute', icon: 'scale',
     options: [
-      { id: 'arbitrate', name: 'Send a royal arbiter', icon: 'scale', text: `Remove the toll · Up to +${SAFE_PASSAGE_CAPACITY} grain per road for ${SAFE_PASSAGE_SEASONS} seasons · −6 friction and +3 legitimacy`, cost: 16 },
+      { id: 'arbitrate', name: 'Send a royal arbiter', icon: 'scale', text: `Remove the toll · Up to +${SAFE_PASSAGE_CAPACITY} grain per road for ${SAFE_PASSAGE_SEASONS} seasons · −6 friction and ${state.shires.some(s => s.claimant) ? 'a season toward restoring trust' : '+3 legitimacy'}`, cost: 16 },
       tollCharterOption,
       delegate,
     ],
@@ -914,6 +1181,7 @@ export function rule(previous, petitionId, optionId) {
   const build = petition.kind === 'granary' && optionId === 'grant';
   const state = build ? commission(previous, petition.shire, 'granary') : structuredClone(previous);
   const shire = getShire(state, petition.shire);
+  if (['settle', 'grant', 'relief', 'arbitrate', 'buyout', 'allot', 'town'].includes(optionId)) state.helpfulRuling = state.turn;
   if (!build) state.silver -= option.cost ?? 0;
 
   if (petition.other) {
@@ -922,13 +1190,25 @@ export function rule(previous, petitionId, optionId) {
     state.petitions = state.petitions.filter(p => p.id !== petition.id);
     return state;
   }
+  if (petition.kind === 'land') {
+    const plots = option.plots ?? 0;
+    shire.extraPlots = (shire.extraPlots ?? 0) + plots;
+    if (optionId === 'town') shire.charteredPlots = (shire.charteredPlots ?? 0) + plots;
+    if (!plots) state.legitimacy = Math.max(0, state.legitimacy - DELEGATION_COST);
+    shire.landPressure = 0;
+    state.petitions = state.petitions.filter(p => p.id !== petitionId);
+    const detail = `${petition.cause} ${option.name}. ${plots} farming plots added.`;
+    remember(state, shire, 'land', detail, { result: plots ? plots + ' new plots' : 'the commons intact' });
+    addEntry(state, 'ruling', details.title, detail, shire.id);
+    return state;
+  }
   switch (optionId) {
     case 'relief':
       remember(state, shire, 'relief', 'The Crown bought 22 grain and granted a seed reserve.', { amount: 22 });
       shire.grain += 22;
       shire.contentment = clamp(shire.contentment + 8, 0, 100);
       shire.seedReserveUntil = state.turn + SEED_RESERVE_SEASONS;
-      state.legitimacy += 4;
+      if (!state.shires.some(s => s.claimant)) state.legitimacy += 4;
       break;
     case 'requisition': {
       const donor = getShire(state, option.donor);
@@ -948,7 +1228,7 @@ export function rule(previous, petitionId, optionId) {
       shire.tollFranchiseUntil = 0;
       shire.safePassageUntil = state.turn + SAFE_PASSAGE_SEASONS;
       shire.friction = Math.max(0, shire.friction - 6);
-      state.legitimacy += 3;
+      if (!state.shires.some(s => s.claimant)) state.legitimacy += 3;
       break;
     case 'uphold':
       delete shire.roadAllowances;
@@ -963,6 +1243,7 @@ export function rule(previous, petitionId, optionId) {
       delete shire.roadAllowances;
       break;
     case 'decline':
+      if (petition.source == null) remember(state, shire, 'refused', `The Crown left the ${petition.kind} request to the shire. ${petition.cause}`);
       state.legitimacy -= DELEGATION_COST;
       break;
   }
@@ -1025,7 +1306,7 @@ export function catchUp(previous, now) {
   state.silver += gains.silver;
   state.shires = state.shires.map((shire) => {
     const stored = storedGrain[shire.id] ?? 0;
-    const allowance = shire.built.includes('granary') ? 6 : 2;
+    const allowance = inService(shire, 'granary') ? 6 : 2;
     const added = Math.max(0, Math.min(gains.blocks, allowance - stored, grainCapacity(shire) - shire.grain));
     if (!added) return shire;
     storedGrain[shire.id] = stored + added;

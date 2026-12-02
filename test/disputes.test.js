@@ -113,7 +113,7 @@ test('a shortage after a shipment cut reaches both attentive and unattended cour
         assert.ok(before - after >= 3 && report.shortage >= 3);
         assert.ok(hearing.cause.includes(`received ${before} grain`));
         assert.ok(hearing.cause.includes(`only ${after}`));
-        assert.equal(hearing.amount, Math.min(before - after, report.shortage));
+        assert.equal(hearing.amount, Math.min(before - after, report.shortage + (hearing.reserve ?? 0)));
         const settlement = rule(state, hearing.id, 'settle');
         assert.equal(shire(state, seller).grain, shire(settlement, seller).grain);
         assert.equal(settlement.pendingJudgments[0].amount, Math.ceil(hearing.amount / 2));
