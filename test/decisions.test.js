@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { advanceSeason, commission, newRealm, petitionDetails, rule, setPolicy, shireEffects, shireRoutes } from '../src/realm.js';
+import { forecastCharterAppeal } from '../src/observatory.js';
 
 function seasons(state, count) {
   for (let index = 0; index < count; index++) state = advanceSeason(state);
@@ -123,6 +124,33 @@ test('an appeal requires both a royal charter at midterm and a local grain short
   assert.ok(appeal.cause.includes(`Kingsbridge finished ${shire(winter, 'kingsbridge').report.shortage} grain short`));
   assert.deepEqual(petitionDetails(winter, appeal).options.map(({ id }) => id), ['buyout', 'confirm']);
   assert.deepEqual(advanceSeason(winter).petitions.filter(({ kind }) => kind === 'appeal'), [appeal]);
+});
+
+test('charter forecasts distinguish lower, mixed and unchanged shortfalls without using the weather seed', () => {
+  const winter = charterWinter('uphold');
+  const appeal = winter.petitions.find(({ kind }) => kind === 'appeal');
+  const snapshot = structuredClone(winter);
+  const unchanged = forecastCharterAppeal(winter, appeal);
+  assert.equal(unchanged.same, 3);
+  assert.equal(unchanged.favorsBuyout, false);
+  assert.deepEqual(unchanged.confirm, unchanged.buyout);
+
+  const stores = (stock) => ({ ...winter, shires: winter.shires.map((item) => ({ ...item, grain: stock[item.id] ?? item.grain })) });
+  const favorableState = stores({ highfell: 28 });
+  const favorable = forecastCharterAppeal(favorableState, appeal);
+  assert.equal(favorable.lower, 2);
+  assert.equal(favorable.higher, 0);
+  assert.equal(favorable.favorsBuyout, true);
+  assert.deepEqual(favorable.lowerBy, { low: 1, high: 2 });
+  assert.deepEqual(favorable, forecastCharterAppeal({ ...favorableState, seed: favorableState.seed + 1 }, appeal));
+
+  const mixed = forecastCharterAppeal(stores({ highfell: 20, kingsbridge: 32 }), appeal);
+  assert.equal(mixed.lower, 1);
+  assert.equal(mixed.higher, 1);
+  assert.equal(mixed.same, 1);
+  assert.equal(mixed.favorsBuyout, false);
+  assert.equal(forecastCharterAppeal({ ...winter, silver: 11 }, appeal), null);
+  assert.deepEqual(winter, snapshot);
 });
 
 test('buyout removes the toll immediately while confirmation preserves the original end date and payments', () => {

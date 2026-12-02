@@ -47,6 +47,20 @@ Run `npm run balance:sweep` to replay four court policies across 16 deterministi
 
 Upholding a local toll grants a six-season charter. Halfway through, traders can petition if the charter holder or a neighboring shire finished the harvest short of grain. The petition names the shire and its measured shortfall. Buy out the charter for 12 silver to lift its road restrictions immediately, or confirm it to keep the toll and its remaining payments. Each charter gets one midterm review. Unanswered appeals close at the original expiry for one legitimacy.
 
-The last table in `npm run balance:sweep` covers 16 seeded 100-season reigns that uphold local tolls and delegate grain requests. Each time an appeal opens, both rulings are replayed from the same state through the original expiry, with identical weather and no further intervention during the comparison. The main timeline confirms the appeal and continues. The shorter `npm run balance` includes the same experiment for the opening seed.
+The charter tables in `npm run balance:sweep` cover 16 seeded 100-season reigns that uphold local tolls and delegate grain requests. Each time an appeal opens, both rulings are replayed from the same state through the original expiry, with identical weather and no further intervention during the comparison. The main timeline confirms the appeal and continues. The shorter `npm run balance` includes the same experiment for the opening seed.
 
 Of 597 charters whose entire term fit the sweep, 344 drew an appeal. Buying out the toll reduced cumulative realm-wide grain shortfalls in 96 hearings, increased them in 7 and left them equal in 241. Across those paired windows, buyouts avoided a net 368 grain of shortfall and left the treasury with a net 6,185 less silver. Grain can still be limited by available stock, other tolls or closed roads. Compare the petition’s forecast with the compensation and remaining revenue before ruling.
+
+## Reading the next harvest
+
+An affordable appeal now shows next season’s grain shortfall across all six shires under each ruling. The forecast pairs the rulings under each distinct plausible weather condition and reports how much the buyout changes the shortfall. The counts describe weather scenarios, and the ranges give the smallest and largest total. Two equal ranges can still contain different outcomes under the same weather.
+
+The final sweep table tests a conservative rule. Buy out only if the forecast reduces next season’s shortfall in at least one scenario and raises it in none. The measures below sum the 344 paired hearing windows from the same 16 seeds. All later hearings still come from the confirmation timeline. Each window measures actual grain and silver through the charter’s original expiry.
+
+| Decision at each hearing | Buyouts | Less shortfall | More shortfall | Equal shortfall | Net grain shortfall avoided | Net silver forgone |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Confirm every term | 0 | 0 | 0 | 344 | 0 | 0 |
+| Buy out when affordable | 344 | 96 | 7 | 241 | 368 | 6,185 |
+| Buy out on a favorable forecast | 83 | 50 | 2 | 292 | 209 | 1,483 |
+
+**Decision.** Keep the one-season forecast alongside the player’s choice. The conservative rule achieved 57% of the blanket buyout’s net shortage reduction at 24% of its silver cost. It passed up 46 buyouts that would have helped by expiry, and two it chose made cumulative shortfall worse. The next playtest should check whether players can read an unchanged or mixed forecast and explain the trade-off before they rule.
