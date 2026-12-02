@@ -65,7 +65,7 @@ test('relief and arbitration produce later hearings and cooperation changes the 
       const shire = state.shires.find(s => s.id === hearing.shire);
       const event = shire.record[hearing.source];
       if (event.kind === 'relief') {
-        assert.ok(state.turn - event.turn >= 4);
+        assert.ok(state.turn - event.turn >= 2);
         assert.ok(hearing.cause.includes(event.detail));
         reliefHearing = true;
       }
