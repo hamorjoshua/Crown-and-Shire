@@ -4,7 +4,7 @@ import './style.css';
 import { icon } from './icons.js';
 import {
   SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
-  newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
+  reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
 
@@ -27,6 +27,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   if (saved?.version === fallback.version && saved.shires?.length === SHIRES.length && Number.isFinite(saved.savedAt)) {
     state = { routes: {}, ...saved };
+    for (const shire of state.shires) shire.record ??= [];
     if (!document.hidden) applyAway(Date.now());
   }
 } catch {
@@ -236,6 +237,8 @@ function petitionPanel(full = false, forecast) {
   const petitions = state.petitions;
   const petition = petitions.find(({ id }) => id === selectedPetition) ?? petitions[0];
   const detail = petition && petitionDetails(state, petition);
+  const speaker = petition && state.shires.find(shire => shire.id === petition.shire);
+  const memory = speaker && reeveMemory(state, speaker);
   const outlook = petition ? choiceOutlook(state, petition, forecast) : {};
   return `<section class="panel petition-panel${full ? ' full-petition' : ''}" aria-labelledby="petition-title">
     <div class="panel-header">
@@ -245,10 +248,10 @@ function petitionPanel(full = false, forecast) {
     ${petition ? `<div class="petition-paper">
       <div class="petition-intro">
         <div class="seal">${icon(detail.icon)}</div>
-        <div><div class="petition-subject">${shireInfo(petition.shire).name} <span>·</span> ${detail.subject}</div>
+        <div><div class="petition-subject">${shireInfo(petition.shire).name} <span>·</span> ${detail.subject}${petition.source == null ? ` · Reeve ${shireInfo(speaker.id).reeve}` : ''}</div>
         <h3>${detail.title}</h3></div>
       </div>
-      <div class="petition-cause"><span>What happened</span><p>${strip(petition.cause)}</p><p>${detail.hearing}</p></div>
+      <div class="petition-cause"><span>What happened</span><p>${strip(petition.cause)}</p>${memory ? `<p>${strip(memory)}</p>` : ''}<p>${detail.hearing}</p></div>
       <div class="directives">
         <h4>Issue a ruling</h4>
         ${detail.options.map((option, index) => {
@@ -345,6 +348,10 @@ function selectedShirePanel(forecast) {
       </div>
       <div class="local-stats"><div><span>Grain on hand</span><strong>${shire.grain}</strong></div><div><span>Households</span><strong>${shire.homes}</strong></div><div><span>Contentment</span><strong>${shire.contentment}<small>/100</small></strong></div><div><span>Trade friction</span><strong>${shire.friction}<small>/12</small></strong></div></div>
       ${forecastPanel(forecast, shire.id)}
+      <details data-reeve="${shire.id}"><summary>Reeve ${info.reeve}’s record (${shire.record.length})</summary>
+        ${shire.record.length ? `<ul class="shire-effects">${shire.record.slice().reverse().map(event =>
+          `<li><strong>${dateLabel(event.turn)}</strong><p>${strip(event.detail)}</p></li>`).join('')}</ul>` : '<p class="muted">No events recorded yet.</p>'}
+      </details>
       <h3>Grain ledger</h3>
       ${report ? `<div class="grain-ledger">${quantities.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
         <p class="muted">${report.shortage ? `${report.shortage} grain short this season.` : 'Local households had enough grain this season.'} ${report.partners.map((partner) => `${strip(partner.name)} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}
@@ -408,6 +415,7 @@ function awaySettings() {
 function render() {
   const focused = document.activeElement?.closest('button[data-action]');
   const focusKey = focused && [focused.dataset.action, focused.dataset.value, focused.dataset.petition].join('|');
+  const openRecord = app.querySelector('details[data-reeve][open]')?.dataset.reeve;
   const oldEnvironment = app.querySelector('.map-environment');
   const headers = {
     realm: ['Your Realm', 'Watch six shires trade, grow, and bring their hardest disputes to the Crown.'],
@@ -426,6 +434,8 @@ function render() {
       ${gameViews()}
     </main>
     <footer class="site-footer"><span>${icon('crown')} Crown &amp; Shire</span><span>${state.speed ? 'Seasons advance while the game is visible.' : 'The seasonal clock is paused.'}</span></footer>`;
+  const record = app.querySelector('details[data-reeve]');
+  if (record && record.dataset.reeve === openRecord) record.open = true;
   const newEnvironment = app.querySelector('.map-environment');
   if (oldEnvironment && newEnvironment && oldEnvironment.dataset.turn === newEnvironment.dataset.turn
     && oldEnvironment.dataset.weather === newEnvironment.dataset.weather) newEnvironment.replaceWith(oldEnvironment);
