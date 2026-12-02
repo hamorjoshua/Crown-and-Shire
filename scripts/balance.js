@@ -1,4 +1,5 @@
 import { advanceSeason, gameStats, newRealm, petitionDetails, rule } from '../src/realm.js';
+import { forecastCharterAppeal } from '../src/observatory.js';
 
 function simulate(strategy, seed) {
   let state = newRealm(0);
@@ -53,23 +54,33 @@ function compareCharters(seed) {
   let state = newRealm(0);
   if (seed !== undefined) state.seed = seed;
   const row = { charters: 0, fullTerms: 0, appeals: 0, affordable: 0, lessHunger: 0, moreHunger: 0, grainShortfallAvoided: 0, netSilverForgone: 0 };
+  const forecast = { buyouts: 0, lessHunger: 0, moreHunger: 0, grainShortfallAvoided: 0, netSilverForgone: 0 };
   while (state.turn < 100) {
     // Compare only appeals whose charter can run to its natural end by season 100.
     for (const petition of state.petitions) {
       if (petition.kind === 'appeal') {
+        if (!state.petitions.some(({ id }) => id === petition.id)) continue;
         const holder = state.shires.find(({ id }) => id === petition.shire);
         if (holder.tollFranchiseUntil <= 100) {
           row.appeals++;
-          const buyout = petitionDetails(state, petition).options.find(({ id }) => id === 'buyout');
-          if (state.silver >= buyout.cost) {
+          const outlook = forecastCharterAppeal(state, petition);
+          if (outlook) {
             row.affordable++;
             const buy = finishCharter(state, petition, 'buyout');
             const keep = finishCharter(state, petition, 'confirm');
             const grain = keep.shortage - buy.shortage;
+            const silver = keep.silver - buy.silver;
             row.lessHunger += Number(grain > 0);
             row.moreHunger += Number(grain < 0);
             row.grainShortfallAvoided += grain;
-            row.netSilverForgone += keep.silver - buy.silver;
+            row.netSilverForgone += silver;
+            if (outlook.favorsBuyout) {
+              forecast.buyouts++;
+              forecast.lessHunger += Number(grain > 0);
+              forecast.moreHunger += Number(grain < 0);
+              forecast.grainShortfallAvoided += grain;
+              forecast.netSilverForgone += silver;
+            }
           }
         }
         state = rule(state, petition.id, 'confirm');
@@ -83,7 +94,27 @@ function compareCharters(seed) {
     }
     state = advanceSeason(state);
   }
-  return row;
+  return { ...row, forecast };
+}
+
+function printCharters(comparisons) {
+  const baseline = comparisons.map(({ forecast, ...row }) => row);
+  const sum = (rows, property) => rows.reduce((total, row) => total + row[property], 0);
+  const hearings = sum(baseline, 'appeals');
+  function summarize(strategy, rows, buyoutKey = 'buyouts') {
+    const lessHunger = sum(rows, 'lessHunger');
+    const moreHunger = sum(rows, 'moreHunger');
+    return {
+      strategy, buyouts: sum(rows, buyoutKey), lessHunger, moreHunger, sameHunger: hearings - lessHunger - moreHunger,
+      grainShortfallAvoided: sum(rows, 'grainShortfallAvoided'), netSilverForgone: sum(rows, 'netSilverForgone'),
+    };
+  }
+  console.table(baseline);
+  console.table([
+    summarize('Confirm every term', []),
+    summarize('Buy out when affordable', baseline, 'affordable'),
+    summarize('Buy out on a favorable forecast', comparisons.map(({ forecast }) => forecast)),
+  ]);
 }
 
 const strategies = ['Ignore', 'Decline', 'Relief and arbitration'];
@@ -102,8 +133,8 @@ if (process.argv.includes('--sweep')) {
     }
   }
   console.table(rows);
-  console.table(charters);
+  printCharters(charters);
 } else {
   console.table(strategies.flatMap((strategy) => simulate(strategy)));
-  console.table([compareCharters()]);
+  printCharters([compareCharters()]);
 }

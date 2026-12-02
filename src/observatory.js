@@ -8,8 +8,10 @@ function labelRange({ low, high }) {
   return low === high ? String(low) : `${low}–${high}`;
 }
 
+const plausibleWeather = (state) => [...new Set(nextSeasonWeather(state))];
+
 export function forecastSeason(state) {
-  const outcomes = [...new Set(nextSeasonWeather(state))].map((weather) => advanceSeason(state, { weather }));
+  const outcomes = plausibleWeather(state).map((weather) => advanceSeason(state, { weather }));
 
   const shires = Object.fromEntries(state.shires.map((shire, index) => {
     const reports = outcomes.map((outcome) => outcome.shires[index].report);
@@ -38,6 +40,32 @@ export function forecastSeason(state) {
   return { turn: state.turn + 1, shires };
 }
 
+export function forecastCharterAppeal(state, petition) {
+  if (petition.kind !== 'appeal') return null;
+  const buyout = rule(state, petition.id, 'buyout');
+  if (buyout === state) return null;
+  const confirm = rule(state, petition.id, 'confirm');
+  const shortfall = (realm, weather) => advanceSeason(realm, { weather }).shires
+    .reduce((total, shire) => total + shire.report.shortage, 0);
+  const scenarios = plausibleWeather(state).map((weather) => ({
+    confirm: shortfall(confirm, weather), buyout: shortfall(buyout, weather),
+  }));
+  const avoided = scenarios.map(({ confirm, buyout }) => confirm - buyout);
+  const reductions = avoided.filter((amount) => amount > 0);
+  const increases = avoided.filter((amount) => amount < 0).map(Math.abs);
+  const lower = reductions.length;
+  const higher = increases.length;
+  return {
+    turn: state.turn + 1,
+    confirm: spread(scenarios.map((scenario) => scenario.confirm)),
+    buyout: spread(scenarios.map((scenario) => scenario.buyout)),
+    lowerBy: lower ? spread(reductions) : null,
+    higherBy: higher ? spread(increases) : null,
+    lower, higher, same: scenarios.length - lower - higher,
+    favorsBuyout: lower > 0 && higher === 0,
+  };
+}
+
 function changedRange(before, after) {
   return before.low !== after.low || before.high !== after.high;
 }
@@ -45,7 +73,7 @@ function changedRange(before, after) {
 function winterShortfall(state, shireId, seasons) {
   let scenarios = [state];
   for (let season = 0; season < seasons; season++) {
-    scenarios = scenarios.flatMap((realm) => [...new Set(nextSeasonWeather(realm))]
+    scenarios = scenarios.flatMap((realm) => plausibleWeather(realm)
       .map((weather) => advanceSeason(realm, { weather })));
   }
   return spread(scenarios.map((realm) => realm.shires.find(({ id }) => id === shireId).report.shortage));

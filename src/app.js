@@ -6,7 +6,7 @@ import {
   SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
   newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
-import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
+import { choiceOutlook, forecastCharterAppeal, forecastSeason, summarizeAbsence } from './observatory.js';
 
 const STORAGE_KEY = 'crown-and-shire-v1';
 const LIVE_SPEEDS = [1, 4, 10];
@@ -138,12 +138,15 @@ function forecastPaths(forecast) {
   }).join('');
 }
 
+function displayRange({ low, high }) {
+  return low === high ? number(low) : `${number(low)}–${number(high)}`;
+}
+
 function forecastPanel(forecast, id = selectedShire) {
   const shire = forecast.shires[id];
-  const range = ({ low, high }) => low === high ? number(low) : `${number(low)}–${number(high)}`;
   const amounts = [
-    ['Already stored', number(shire.opening)], ['Harvest', range(shire.harvest)],
-    ['Trade in', range(shire.imports)], ['Needed', number(shire.need)],
+    ['Already stored', number(shire.opening)], ['Harvest', displayRange(shire.harvest)],
+    ['Trade in', displayRange(shire.imports)], ['Needed', number(shire.need)],
   ];
   const suppliers = shire.partners.map(({ name }) => name);
   return `<section class="forecast-strip" aria-label="${shireInfo(id).name} grain forecast">
@@ -151,7 +154,7 @@ function forecastPanel(forecast, id = selectedShire) {
       <span class="forecast-risk ${shire.risk}">${FORECAST_LABELS[shire.risk]}</span>
     </div>
     <dl class="forecast-numbers">${amounts.map(([label, amount]) => `<div><dt>${label}</dt><dd>${amount}</dd></div>`).join('')}</dl>
-    ${shire.shortage.high ? `<p class="forecast-consequence">Projected shortage of ${range(shire.shortage)} grain.</p>` : ''}
+    ${shire.shortage.high ? `<p class="forecast-consequence">Projected shortage of ${displayRange(shire.shortage)} grain.</p>` : ''}
     ${suppliers.length ? `<p class="forecast-sources">Potential imports from ${strip(suppliers.join(', '))}</p>` : ''}
   </section>`;
 }
@@ -232,11 +235,30 @@ function shireBar() {
   </div>`;
 }
 
+function charterForecastPanel(forecast) {
+  const { turn, confirm, buyout, lower, higher, same, lowerBy, higherBy } = forecast;
+  const total = lower + higher + same;
+  const scenarios = (count) => `${count} of ${total} weather scenarios`;
+  let comparison = `Both rulings show the same shortage across all ${total} weather scenarios.`;
+  if (lower && higher) comparison = `Buying out cuts the shortage by ${displayRange(lowerBy)} grain in ${scenarios(lower)} and raises it by ${displayRange(higherBy)} in ${higher}.`;
+  else if (lower) comparison = `Buying out cuts the shortage by ${displayRange(lowerBy)} grain in ${scenarios(lower)}${same ? ' and leaves the rest unchanged' : ''}.`;
+  else if (higher) comparison = `Buying out raises the shortage by ${displayRange(higherBy)} grain in ${scenarios(higher)}${same ? ' and leaves the rest unchanged' : ''}.`;
+
+  return `<section class="forecast-strip appeal-forecast" aria-label="Charter appeal forecast">
+    <div class="forecast-top"><h4>Next season’s grain shortfall</h4><span>${dateLabel(turn)}</span></div>
+    <dl class="forecast-numbers"><div><dt>Buy out the charter</dt><dd>${displayRange(buyout)} grain</dd></div>
+      <div><dt>Confirm the term</dt><dd>${displayRange(confirm)} grain</dd></div></dl>
+    <p class="forecast-sources">${comparison} Totals cover all six shires.</p>
+  </section>`;
+}
+
 function petitionPanel(full = false, forecast) {
   const petitions = state.petitions;
   const petition = petitions.find(({ id }) => id === selectedPetition) ?? petitions[0];
   const detail = petition && petitionDetails(state, petition);
-  const outlook = petition ? choiceOutlook(state, petition, forecast) : {};
+  const appeal = petition?.kind === 'appeal';
+  const charterForecast = appeal ? forecastCharterAppeal(state, petition) : null;
+  const outlook = petition && !appeal ? choiceOutlook(state, petition, forecast) : {};
   return `<section class="panel petition-panel${full ? ' full-petition' : ''}" aria-labelledby="petition-title">
     <div class="panel-header">
       <div class="panel-heading"><span class="heading-icon">${icon('scroll-text')}</span><h2 id="petition-title">Royal Petitions</h2></div>
@@ -249,6 +271,7 @@ function petitionPanel(full = false, forecast) {
         <h3>${detail.title}</h3></div>
       </div>
       <div class="petition-cause"><span>What happened</span><p>${strip(petition.cause)}</p><p>${detail.hearing}</p></div>
+      ${charterForecast ? charterForecastPanel(charterForecast) : ''}
       <div class="directives">
         <h4>Issue a ruling</h4>
         ${detail.options.map((option, index) => {
