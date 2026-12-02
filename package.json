@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "balance": "node scripts/balance.js",
+    "balance:sweep": "node scripts/balance.js --sweep",
     "test": "node --test"
   },
   "dependencies": {

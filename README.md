@@ -28,7 +28,7 @@ At 1×, a season passes every 24 seconds while the game is visible. Choose 1×, 
 
 Run `npm test` for simulation checks. Run `npm run balance` to compare 100 live seasons of ignoring petitions, delegating each one, or buying relief and arbitration when affordable. Each strategy starts from the same opening and weather seed. The report samples legitimacy, silver, households and the variety of petitions every 20 seasons.
 
-## Hearing playtest and handoff
+## Hearing checks and handoff
 
 Start a fresh game, pause live seasons and select Reedmere in Petitions. The opening card gives the three-season deadline and the four-point cost of leaving a persistent shortage unheard. The local ruling shows its one-point cost.
 
@@ -37,4 +37,8 @@ Start a fresh game, pause live seasons and select Reedmere in Petitions. The ope
 | Leave Reedmere waiting | 71 legitimacy | Reedmere leaves court unheard, costing 4 legitimacy |
 | Choose “Leave it to the shire” | 74 legitimacy | The grain ruling records the local decision and its 1 legitimacy cost |
 
-Both routes passed in Chromium at 390px and 1280px from separate fresh saves. This checks that a player can find the forecast and trace the result. A first-time player can test comprehension by predicting the difference before advancing. Run `npm test` and `npm run balance` to repeat the simulation checks.
+The two browser paths passed at 390px and 1280px. The card showed the cost before the ruling, and the chronicle recorded it afterward.
+
+Run `npm run balance:sweep` to replay four court policies across 16 deterministic weather seeds. The sweep starts from the normal opening realm. At season 60, delegating every petition matched or beat silence on all 16 seeds. At season 100 it still matched or beat silence on all 16. On three seeds, paying for every intervention and then waiting when funds ran out ended at 0–5 legitimacy. Switching to requisition or toll revenue when necessary, then delegating if neither was available, ended those same runs at 75–86. The adaptive strategy finished above both blanket delegation and silence on all 16 seeds.
+
+**Decision.** Keep the three-season deadline and the existing alternatives. The next court experiment should add a petition caused by an earlier ruling, then measure its frequency and consequences with the same weather seeds.
