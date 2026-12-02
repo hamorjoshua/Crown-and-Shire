@@ -3,7 +3,7 @@ import '@fontsource-variable/fraunces';
 import './style.css';
 import { icon } from './icons.js';
 import {
-  SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
+  ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
   crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
@@ -211,6 +211,7 @@ function realmMap(forecast, movements) {
     </div>` : ''}
     ${watching && latest ? `<div class="map-event">${icon(CHRONICLE_ICONS[latest.type] ?? 'book-open')} <strong>${strip(latest.title)}</strong></div>` : ''}
     ${shireBar()}
+    ${watching ? '' : initiativePanel()}
     ${forecastPanel(forecast)}
   </section>`;
 }
@@ -334,6 +335,16 @@ function council() {
   </section>`;
 }
 
+function initiativePanel() {
+  const remaining = Math.max(0, (state.nextRoyalAction ?? 0) - state.turn);
+  return `<details class="royal-actions" data-actions="${selectedShire}"><summary>Royal actions · ${shireInfo(selectedShire).name}</summary>
+    <p class="muted">The Crown can issue one order every three seasons.${remaining ? ` Next order in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}.` : ''}</p>
+    ${Object.entries(ROYAL_ACTIONS).map(([key, action]) => button('royal-action', '',
+      `<span class="heading-icon">${icon(action.icon)}</span><span><strong>${action.name}</strong><small>${action.text}</small></span><span class="directive-cost">${action.cost} silver</span>`,
+      'directive', `data-value="${key}" data-shire="${selectedShire}" ${remaining || action.cost > state.silver ? 'disabled' : ''}`)).join('')}
+  </details>`;
+}
+
 function selectedShirePanel(forecast) {
   const shire = state.shires.find(({ id }) => id === selectedShire);
   const info = shireInfo(selectedShire);
@@ -349,6 +360,7 @@ function selectedShirePanel(forecast) {
         ${SHIRES.map((candidate) => button('select-shire', '', candidate.name, candidate.id === selectedShire ? 'chosen' : '', `data-value="${candidate.id}" aria-pressed="${candidate.id === selectedShire}"`)).join('')}
       </div>
       <div class="local-stats"><div><span>Grain on hand</span><strong>${shire.grain}</strong></div><div><span>Households</span><strong>${shire.homes}</strong></div><div><span>Contentment</span><strong>${shire.contentment}<small>/100</small></strong></div><div><span>Trade friction</span><strong>${shire.friction}<small>/12</small></strong></div></div>
+      ${initiativePanel()}
       ${forecastPanel(forecast, shire.id)}
       <details data-reeve="${shire.id}"><summary>Reeve ${info.reeve}’s record (${shire.record.length})</summary>
         <p>${strip(crownHistory(state, shire))}</p>
@@ -424,6 +436,7 @@ function awaySettings() {
 function render() {
   const focused = document.activeElement?.closest('button[data-action]');
   const focusKey = focused && [focused.dataset.action, focused.dataset.value, focused.dataset.petition].join('|');
+  const openActions = app.querySelector('details[data-actions][open]')?.dataset.actions;
   const openRecord = app.querySelector('details[data-reeve][open]')?.dataset.reeve;
   const oldEnvironment = app.querySelector('.map-environment');
   const headers = {
@@ -443,6 +456,8 @@ function render() {
       ${gameViews()}
     </main>
     <footer class="site-footer"><span>${icon('crown')} Crown &amp; Shire</span><span>${state.speed ? 'Seasons advance while the game is visible.' : 'The seasonal clock is paused.'}</span></footer>`;
+  const actions = app.querySelector('details[data-actions]');
+  if (actions && actions.dataset.actions === openActions) actions.open = true;
   const record = app.querySelector('details[data-reeve]');
   if (record && record.dataset.reeve === openRecord) record.open = true;
   const newEnvironment = app.querySelector('.map-environment');
@@ -564,6 +579,12 @@ app.addEventListener('click', (event) => {
     case 'rule': {
       const next = rule(state, petition, value);
       if (next !== state) message = 'Ruling recorded in the Chronicle.';
+      state = next;
+      break;
+    }
+    case 'royal-action': {
+      const next = takeRoyalAction(state, target.dataset.shire, value);
+      if (next !== state) message = `${ROYAL_ACTIONS[value].name} ordered for ${shireInfo(target.dataset.shire).name}.`;
       state = next;
       break;
     }
