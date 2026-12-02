@@ -75,3 +75,23 @@ test('relief and arbitration produce shipment and migration hearings grounded in
     assert.ok(seen.has('migration') && seen.has('shipment'), String(seed));
   }
 });
+
+test('the cost of passing over neighbors applies once even when no dispute is mediated', () => {
+  const opening = newRealm(0);
+  const ordinary = advanceSeason(opening);
+  for (const [host, neighbors] of [
+    ['reedmere', ['barleywick', 'kingsbridge', 'thornabbey']],
+    ['kingsbridge', ['highfell', 'greenholt', 'barleywick', 'reedmere', 'thornabbey']],
+  ]) {
+    const ordered = takeRoyalAction(opening, host, 'visit');
+    for (const s of ordered.shires) assert.equal(s.contentment, shire(opening, s.id).contentment);
+    const visited = advanceSeason(reload(ordered));
+    const later = advanceSeason(reload(visited));
+    for (const s of visited.shires) {
+      const expected = s.id === host ? 6 : neighbors.includes(s.id) ? -2 : 0;
+      assert.equal(s.contentment - shire(ordinary, s.id).contentment, expected);
+      const slights = shire(later, s.id).record.filter(e => e.kind === 'royalResponse' && e.detail.includes('passed us by'));
+      assert.equal(slights.length, Number(neighbors.includes(s.id)));
+    }
+  }
+});

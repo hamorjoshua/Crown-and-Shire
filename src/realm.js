@@ -146,7 +146,7 @@ function remember(state, shire, kind, detail, facts = {}) {
 
 export const ROYAL_ACTIONS = {
   visit: { name: 'Visit the shire', cost: 14, icon: 'crown',
-    text: 'Next season gain 6 contentment here. For four seasons the host contributes 3 silver to mediation. Neighboring reeves ask 2 extra.' },
+    text: 'Next season this shire gains 6 contentment and each neighboring shire loses 2. For four seasons the host contributes 3 silver to mediation. Neighboring reeves ask 2 extra.' },
   keeper: { name: 'Appoint a grain keeper', cost: 18, icon: 'wheat',
     text: 'For the next four seasons the shire holds another 8 grain back from ordinary exports. The reeve resents the appointment and asks 3 extra silver for mediation.' },
   inquiry: { name: 'Inquire into storage losses', cost: 9, icon: 'scroll-text',
@@ -180,7 +180,10 @@ function receiveInitiative(state, shire) {
     shire.contentment = clamp(shire.contentment + 6, 0, 100);
     respond(shire, 'The royal visit won us a hearing. We will help pay for mediation.', -3);
     for (const neighbor of shireInfo(shire.id).neighbors) {
-      respond(getShire(state, neighbor), 'The royal party passed us by. The Crown must bear more of our mediation costs.', 2);
+      const passedOver = getShire(state, neighbor);
+      const loss = Math.min(2, passedOver.contentment);
+      passedOver.contentment -= loss;
+      respond(passedOver, `The royal party passed us by. Local contentment fell by ${loss}. The Crown must bear more of our mediation costs.`, 2);
     }
   } else if (order.action === 'keeper') {
     shire.keeperUntil = state.turn + 3;
@@ -735,6 +738,7 @@ export function advanceSeason(previous, { weather } = {}) {
   const climates = WEATHER_BY_SEASON[state.turn % 4];
   const drawnWeather = climates[Math.floor(draw(state) * climates.length)];
   state.weather = climates.includes(weather) ? weather : drawnWeather;
+  for (const shire of state.shires) receiveInitiative(state, shire);
   for (const shire of state.shires) {
     for (const response of (shire.record ?? []).filter(e => e.kind === 'response' && e.turn === state.turn - 1)) {
       const change = ['granted', 'answered with relief'].includes(response.answer) ? -2 : response.answer === 'settled locally' ? 0 : 2;
@@ -746,7 +750,6 @@ export function advanceSeason(previous, { weather } = {}) {
       shire.friction = clamp(shire.friction + change, 0, 12);
     }
     if (shire.tollFranchiseUntil === state.turn) remember(state, shire, 'charter', 'The toll charter ran its course.');
-    receiveInitiative(state, shire);
     const crop = describeHarvest(state, shire);
     shire.report = { opening: shire.grain, ...crop, bought: 0, sent: 0, eaten: 0, loss: 0, shortage: 0, silver: 0, partners: [] };
     shire.grain += crop.harvest;
