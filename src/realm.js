@@ -54,6 +54,7 @@ const SAFE_PASSAGE_CAPACITY = 4;
 const TOLL_SEASONS = 6;
 const FRANCHISE_TOLL = 5;
 const FRANCHISE_REVENUE = 2;
+const CHARTER_BUYOUT = 12;
 const AWAY_SILVER_PER_BLOCK = 3;
 const AWAY_SILVER_PER_SEASON = 36;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -250,7 +251,20 @@ function migrate(state) {
 
 function activeIssue(state, shire, kind) {
   if (kind === 'grain') return shire.report.shortage >= 4 && shire.grain < needs(shire) / 2;
+  if (shire.tollFranchiseUntil > state.turn) return false;
   return shire.friction >= 7 && (shire.report.bought > 0 || roadToll(shire, state.turn) > 0 || shire.report.shortage === 0);
+}
+
+function reviewCharter(state, shire) {
+  // The six-season charter has one midterm hearing, on its third harvest.
+  if (shire.tollFranchiseUntil !== state.turn + TOLL_SEASONS / 2) return;
+  const nearby = [shire, ...shireInfo(shire.id).neighbors.map((id) => getShire(state, id))];
+  const claimant = nearby.sort((a, b) => b.report.shortage - a.report.shortage)[0];
+  if (!claimant.report.shortage) return;
+  const holder = shireInfo(shire.id).name;
+  const cause = `At the midpoint of the Crown’s toll charter in ${holder}, ${shireInfo(claimant.id).name} finished ${claimant.report.shortage} grain short. Traders ask the Crown to lift the toll before the next harvest.`;
+  state.petitions.push({ id: `${shire.id}-appeal-${state.turn}`, shire: shire.id, kind: 'appeal', opened: state.turn, cause });
+  addEntry(state, 'petition', `Traders appeal the ${holder} charter`, cause, shire.id);
 }
 
 function updatePetitions(state) {
@@ -258,6 +272,12 @@ function updatePetitions(state) {
   state.petitions = state.petitions.filter((petition) => {
     if (state.turn - petition.opened < PETITION_SEASONS) return true;
     const shire = getShire(state, petition.shire);
+    if (petition.kind === 'appeal') {
+      hearingCost += DELEGATION_COST;
+      addEntry(state, 'petition', `The ${shireInfo(shire.id).name} charter expires`,
+        `The traders waited out the toll. Their unanswered appeal costs ${DELEGATION_COST} legitimacy.`, shire.id);
+      return false;
+    }
     if (activeIssue(state, shire, petition.kind)) {
       hearingCost += UNHEARD_COST;
       shire.cooldowns[petition.kind] = state.turn + 3;
@@ -274,6 +294,7 @@ function updatePetitions(state) {
     return false;
   });
   for (const shire of state.shires) {
+    reviewCharter(state, shire);
     for (const kind of ['grain', 'toll']) {
       if (!activeIssue(state, shire, kind) || state.turn < (shire.cooldowns[kind] ?? 0)
         || state.petitions.some((petition) => petition.shire === shire.id && petition.kind === kind)) continue;
@@ -372,6 +393,19 @@ export function petitionDetails(state, petition) {
   const name = shireInfo(shire.id).name;
   const remaining = Math.max(1, petition.opened + PETITION_SEASONS - state.turn);
   const hearing = `Hearing closes in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}. Without a ruling, lose ${UNHEARD_COST} legitimacy if the issue persists or ${DELEGATION_COST} if it settles locally.`;
+  if (petition.kind === 'appeal') {
+    const term = shire.tollFranchiseUntil - state.turn;
+    return {
+      title: `Appeal of the ${name} charter`, subject: 'Toll charter appeal', icon: 'scroll-text',
+      hearing: `The charter ends in ${term} ${term === 1 ? 'season' : 'seasons'}. An unanswered appeal costs ${DELEGATION_COST} legitimacy when the toll expires.`,
+      options: [
+        { id: 'buyout', name: 'Buy out the charter', icon: 'coins', cost: CHARTER_BUYOUT,
+          text: `Lift the toll now · Restore up to ${FRANCHISE_TOLL} grain capacity per road · Forgo ${term * FRANCHISE_REVENUE} silver in remaining payments` },
+        { id: 'confirm', name: 'Confirm the remaining term', icon: 'landmark',
+          text: `Keep the toll through ${dateLabel(shire.tollFranchiseUntil)} · Collect the remaining ${term * FRANCHISE_REVENUE} silver` },
+      ],
+    };
+  }
   const delegate = { id: 'decline', name: 'Leave it to the shire', icon: 'minus', text: `−${DELEGATION_COST} legitimacy · Local trade continues` };
   if (petition.kind === 'grain') {
     const donor = shireInfo(shire.id).neighbors.map((id) => getShire(state, id))
@@ -394,7 +428,7 @@ export function petitionDetails(state, petition) {
     hearing, title: `The tolls of ${name}`, subject: 'Trade dispute', icon: 'scale',
     options: [
       { id: 'arbitrate', name: 'Send a royal arbiter', icon: 'scale', text: `Remove the toll · Up to +${SAFE_PASSAGE_CAPACITY} grain per road for ${SAFE_PASSAGE_SEASONS} seasons · −6 friction and +3 legitimacy`, cost: 16 },
-      { id: 'uphold', name: 'Uphold the local toll', icon: 'landmark', text: `+12 silver now and +${FRANCHISE_REVENUE} each season · −${FRANCHISE_TOLL} grain capacity per road for ${TOLL_SEASONS} seasons · −4 contentment` },
+      { id: 'uphold', name: 'Uphold the local toll', icon: 'landmark', text: `+12 silver now and +${FRANCHISE_REVENUE} each season · −${FRANCHISE_TOLL} grain capacity per road for ${TOLL_SEASONS} seasons · −4 contentment · A midterm grain shortage can bring a charter appeal` },
       delegate,
     ],
   };
@@ -443,6 +477,9 @@ export function rule(previous, petitionId, optionId) {
       shire.tollFranchiseUntil = state.turn + TOLL_SEASONS;
       shire.contentment = clamp(shire.contentment - 4, 0, 100);
       break;
+    case 'buyout':
+      delete shire.tollFranchiseUntil;
+      break;
     case 'decline':
       state.legitimacy -= DELEGATION_COST;
       break;
@@ -451,6 +488,9 @@ export function rule(previous, petitionId, optionId) {
   state.legitimacy = clamp(state.legitimacy, 0, 100);
   shire.cooldowns[petition.kind] = state.turn + 3;
   state.petitions = state.petitions.filter((item) => item.id !== petitionId);
+  if (optionId === 'arbitrate' || optionId === 'uphold') {
+    state.petitions = state.petitions.filter((item) => item.kind !== 'appeal' || item.shire !== shire.id);
+  }
   addEntry(state, 'ruling', details.title, `${option.name}. ${option.text}.`, shire.id);
   return state;
 }

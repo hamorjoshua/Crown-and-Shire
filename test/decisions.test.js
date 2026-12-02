@@ -106,3 +106,41 @@ test('delegating a persistent grievance before the hearing closes costs one legi
   assert.equal(delegated.legitimacy, autumn.legitimacy - 1);
   assert.equal(advanceSeason(delegated).legitimacy, advanceSeason(autumn).legitimacy + 3);
 });
+
+function charterWinter(ruling) {
+  const autumn = seasons(rule(newRealm(0), 'greenholt-toll-0', ruling), 2);
+  for (const shire of autumn.shires) shire.grain = 0;
+  return advanceSeason(autumn, { weather: 'frost' });
+}
+
+test('an appeal requires both a royal charter at midterm and a local grain shortage', () => {
+  const wellFed = seasons(rule(newRealm(0), 'greenholt-toll-0', 'uphold'), 3);
+  assert.ok(!wellFed.petitions.some(({ kind }) => kind === 'appeal'));
+  assert.ok(!charterWinter('arbitrate').petitions.some(({ kind }) => kind === 'appeal'));
+  const winter = charterWinter('uphold');
+  const appeal = winter.petitions.find(({ kind }) => kind === 'appeal');
+  assert.equal(appeal.shire, 'greenholt');
+  assert.ok(appeal.cause.includes(`Kingsbridge finished ${shire(winter, 'kingsbridge').report.shortage} grain short`));
+  assert.deepEqual(petitionDetails(winter, appeal).options.map(({ id }) => id), ['buyout', 'confirm']);
+  assert.deepEqual(advanceSeason(winter).petitions.filter(({ kind }) => kind === 'appeal'), [appeal]);
+});
+
+test('buyout removes the toll immediately while confirmation preserves the original end date and payments', () => {
+  const winter = charterWinter('uphold');
+  const appeal = winter.petitions.find(({ kind }) => kind === 'appeal');
+  const empty = { ...winter, silver: 11 };
+  assert.equal(rule(empty, appeal.id, 'buyout'), empty);
+  const buy = rule(winter, appeal.id, 'buyout');
+  const keep = rule(winter, appeal.id, 'confirm');
+  assert.equal(buy.silver, winter.silver - 12);
+  assert.equal(keep.silver, winter.silver);
+  assert.equal(shire(keep, 'greenholt').tollFranchiseUntil, 6);
+  assert.equal(shireEffects(buy, 'greenholt').some(({ label }) => label === 'Toll charter'), false);
+  assert.equal(road(buy, 'greenholt', 'highfell').capacity - road(keep, 'greenholt', 'highfell').capacity, 5);
+  assert.equal(rule(buy, appeal.id, 'buyout'), buy);
+  assert.equal(rule(keep, appeal.id, 'uphold'), keep);
+  const expiry = seasons(winter, 3);
+  assert.equal(expiry.legitimacy, seasons(keep, 3).legitimacy - 1);
+  assert.ok(!expiry.petitions.some(({ id }) => id === appeal.id));
+  assert.ok(expiry.summary.events.some(({ detail }) => detail.includes('unanswered appeal costs 1')));
+});
