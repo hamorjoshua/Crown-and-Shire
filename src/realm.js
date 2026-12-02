@@ -145,7 +145,7 @@ function granaryProvided(shire) {
   return shire.built.includes('granary') || shire.project?.kind === 'granary';
 }
 
-const requestNames = { granary: 'Granary grant', compensation: 'Grain compensation', toll: 'Passage renewal' };
+const requestNames = { granary: 'Granary grant', compensation: 'Grain compensation', toll: 'Safe passage' };
 
 function openReeveHearing(state, shire) {
   if (state.petitions.some(p => p.shire === shire.id && p.source != null)) return;
@@ -159,30 +159,55 @@ function openReeveHearing(state, shire) {
     charter: `Our charter has ended. We moved ${trade} grain this season. Give us safe passage on these roads.`,
     arbitrate: `Our agreement has ended. We moved ${trade} grain this season. Renew safe passage.`,
   };
-  const lastGranary = shire.record?.findLast(e => e.kind === 'response' &&
+  const answers = shire.record?.filter(e => e.kind === 'response') ?? [];
+  const lossHearings = answers.filter(e => shire.record[e.source]?.kind === 'lost');
+  const lostGranary = lossHearings.findLast(e => (e.request ?? 'granary') === 'granary');
+  const seekRoad = lostGranary && lostGranary.answer !== 'granted';
+  const roadAvailable = !inForce(shire.safePassageUntil, state.turn) && !inForce(shire.tollFranchiseUntil, state.turn)
+    && !state.petitions.some(p => p.shire === shire.id && p.kind === 'toll');
+  const granaryHarvest = shire.record?.findLast(e => e.kind === 'completed' && e.work === 'granary');
+  const reliefRoad = granaryHarvest && !answers.some(e => e.request === 'toll' && shire.record[e.source]?.kind === 'relief');
+  const lastGranary = answers.findLast(e => (e.request == null || e.request === 'granary') &&
     ['received', 'lost', 'relief', 'completed'].includes(shire.record[e.source]?.kind));
-  const source = shire.record?.findIndex(event => {
+  const source = shire.record?.findLastIndex(event => {
     const age = state.turn - event.turn;
-    if (event.heard || age < 1) return false;
+    const roadRuling = event.kind === 'arbitrate' || event.kind === 'charter';
+    if (event.heard || age < 1 || age > (roadRuling ? 12 : 8)) return false;
     if (event.kind === 'requisition') return true;
-    if (event.kind === 'arbitrate' || event.kind === 'charter') {
+    if (roadRuling) {
       const expired = event.kind === 'arbitrate'
         ? event.turn + SAFE_PASSAGE_SEASONS === shire.safePassageUntil && age > SAFE_PASSAGE_SEASONS
-        : event.turn === shire.tollFranchiseUntil && age >= 4 && !inForce(shire.safePassageUntil, state.turn);
-      return expired && trade > 0
-        && !inForce(shire.tollFranchiseUntil, state.turn) && !state.petitions.some(p => p.shire === shire.id && p.kind === 'toll');
+        : event.turn === shire.tollFranchiseUntil && age >= 4;
+      // A renewal settles this agreement. A fresh toll dispute can create another.
+      const renewal = answers.some(e => e.turn === event.turn && e.answer === 'granted' &&
+        (e.request === 'toll' || ['arbitrate', 'charter'].includes(shire.record[e.source]?.kind)));
+      return expired && roadAvailable && trade > 0 && !renewal;
+    }
+    if (event.kind === 'relief' && reliefRoad && event.turn >= granaryHarvest.turn) {
+      return roadAvailable && shire.report.bought > 0;
+    }
+    if (event.kind === 'lost' && seekRoad) {
+      return roadAvailable && event.turn > lostGranary.turn && shire.report.bought > 0 &&
+        !lossHearings.some(e => e.request === 'toll');
     }
     if (shire.project || granaryProvided(shire)) return false;
     if (lastGranary && (event.turn <= lastGranary.turn || state.turn - lastGranary.turn < 8)) return false;
-    if (event.kind === 'received') return true;
+    if (event.kind === 'received') return age <= 4;
     return age >= 4 && (event.kind === 'lost' || event.kind === 'relief' ||
       (event.kind === 'completed' && shire.report.loss > 0));
   });
   if (source == null || source < 0) return;
   const event = shire.record[source];
   event.heard = true;
-  const kind = event.kind === 'requisition' ? 'compensation' : ['arbitrate', 'charter'].includes(event.kind) ? 'toll' : 'granary';
-  const plea = pleas[event.kind];
+  const lossRoad = event.kind === 'lost' && seekRoad;
+  const afterGranary = event.kind === 'relief' && reliefRoad && event.turn >= granaryHarvest.turn;
+  let kind = 'granary';
+  if (event.kind === 'requisition') kind = 'compensation';
+  if (lossRoad || afterGranary || ['arbitrate', 'charter'].includes(event.kind)) kind = 'toll';
+  let plea = pleas[event.kind];
+  if (afterGranary) plea = `Our granary was finished in ${dateLabel(granaryHarvest.turn)}, yet we needed relief again. We brought in ${shire.report.bought} grain this season. Help our carriers reach us.`;
+  if (lossRoad) plea =
+    `Our granary plea went ${lostGranary.answer} in ${dateLabel(lostGranary.turn)}. We bought ${shire.report.bought} grain this season. Give our grain carriers safe passage.`;
   const cause = `${dateLabel(event.turn)}. ${event.detail} “${plea}”`;
   const reeve = shireInfo(shire.id).reeve;
   state.petitions.push({ id: `${shire.id}-${kind}-${state.turn}`, shire: shire.id, opened: state.turn, kind, source, cause });
@@ -193,7 +218,7 @@ function answerReeve(state, shire, petition, answer, cost = 0) {
   const objection = petition.kind === 'compensation' && ['delegated', 'unheard'].includes(answer)
     ? ' The reeve will oppose another requisition for three years.' : '';
   const detail = `${requestNames[petition.kind]} ${answer}. ${petition.cause}${objection}`;
-  remember(state, shire, 'response', detail, { answer, source: petition.source });
+  remember(state, shire, 'response', detail, { answer, source: petition.source, request: petition.kind });
   const consequence = cost ? ` The Crown lost ${cost} legitimacy.` : '';
   addEntry(state, 'ruling', `Reeve ${shireInfo(shire.id).reeve} returns from court`, detail + consequence, shire.id);
 }
@@ -474,6 +499,8 @@ export function shireStatus(shire) {
   return 'Steady';
 }
 
+const tollCharterOption = { id: 'uphold', name: 'Uphold the local toll', icon: 'landmark', text: `+12 silver now and +${FRANCHISE_REVENUE} each season · −${FRANCHISE_TOLL} grain capacity per road for ${TOLL_SEASONS} seasons · −4 contentment · A midterm grain shortage can bring a charter appeal` };
+
 export function petitionDetails(state, petition) {
   const shire = getShire(state, petition.shire);
   const name = shireInfo(shire.id).name;
@@ -499,9 +526,9 @@ export function petitionDetails(state, petition) {
       ?? priorAnswers.at(-1);
     const cooperative = last?.answer === 'granted';
     const terms = cooperative ? `After the grant of ${dateLabel(last.turn)}, the reeve offers half the arbiter’s fee.` : 'The Crown pays the arbiter’s fee.';
-    return { title: `Renew safe passage in ${name}`, subject: `Reeve ${shireInfo(shire.id).reeve}`, icon: 'route', hearing,
-      options: [{ id: 'arbitrate', name: 'Renew the agreement', icon: 'route', cost: cooperative ? 8 : 16,
-        text: `${terms} Safe passage for ${SAFE_PASSAGE_SEASONS} seasons.` }, delegate] };
+    return { title: `Safe passage in ${name}`, subject: `Reeve ${shireInfo(shire.id).reeve}`, icon: 'route', hearing,
+      options: [{ id: 'arbitrate', name: 'Secure safe passage', icon: 'route', cost: cooperative ? 8 : 16,
+        text: `${terms} Safe passage for ${SAFE_PASSAGE_SEASONS} seasons.` }, { ...tollCharterOption, name: 'Issue a toll charter instead' }, delegate] };
   }
   if (petition.source != null) {
     const granary = petition.kind === 'granary';
@@ -544,7 +571,7 @@ export function petitionDetails(state, petition) {
     hearing, title: `The tolls of ${name}`, subject: 'Trade dispute', icon: 'scale',
     options: [
       { id: 'arbitrate', name: 'Send a royal arbiter', icon: 'scale', text: `Remove the toll · Up to +${SAFE_PASSAGE_CAPACITY} grain per road for ${SAFE_PASSAGE_SEASONS} seasons · −6 friction and +3 legitimacy`, cost: 16 },
-      { id: 'uphold', name: 'Uphold the local toll', icon: 'landmark', text: `+12 silver now and +${FRANCHISE_REVENUE} each season · −${FRANCHISE_TOLL} grain capacity per road for ${TOLL_SEASONS} seasons · −4 contentment · A midterm grain shortage can bring a charter appeal` },
+      tollCharterOption,
       delegate,
     ],
   };
@@ -611,7 +638,7 @@ export function rule(previous, petitionId, optionId) {
     state.petitions = state.petitions.filter((item) => item.kind !== 'appeal' || item.shire !== shire.id);
   }
   if (['arbitrate', 'uphold', 'buyout', 'confirm'].includes(optionId)) remember(state, shire, optionId, optionId === 'arbitrate' ? 'The Crown secured safe passage on the local roads.' : option.name + '.');
-  if (petition.source != null) answerReeve(state, shire, petition, ['grant', 'arbitrate'].includes(optionId) ? 'granted' : 'delegated', optionId === 'decline' ? DELEGATION_COST : 0);
+  if (petition.source != null) answerReeve(state, shire, petition, ['grant', 'arbitrate'].includes(optionId) ? 'granted' : optionId === 'uphold' ? 'refused in favor of a toll charter' : 'delegated', optionId === 'decline' ? DELEGATION_COST : 0);
   else addEntry(state, 'ruling', details.title, `${option.name}. ${option.text}.`, shire.id);
   return state;
 }

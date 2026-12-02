@@ -70,7 +70,7 @@ test('relief and arbitration produce later hearings and cooperation changes the 
         reliefHearing = true;
       }
       if (hearing.kind === 'toll' && hearing.shire === 'greenholt') {
-        assert.ok(state.turn - event.turn > 4);
+        if (event.kind === 'arbitrate') assert.ok(state.turn - event.turn > 4);
         const option = petitionDetails(state, hearing).options[0];
         fees.push(option.cost);
         const renewed = rule(state, hearing.id, option.id);
@@ -99,5 +99,36 @@ test('a delegated compensation claim blocks the same donor at a later grain hear
       assert.match(offer.text, /Martin objects.*delegated/);
       assert.equal(rule(later, grain.id, 'requisition'), later);
     }
+  }
+});
+
+test('neglected shires change their plea when later losses make grain roads matter', () => {
+  for (const seed of [614831, 42, 2026]) {
+    let state = newRealm();
+    state.seed = seed;
+    const pleas = new Set();
+    let changedPlea = false;
+    for (let turn = 1; turn <= 100; turn++) {
+      state = advanceSeason(state);
+      for (const hearing of state.petitions.filter(p => p.source != null && p.opened === turn)) {
+        const shire = state.shires.find(s => s.id === hearing.shire);
+        const source = shire.record[hearing.source];
+        assert.ok(turn - source.turn <= 8);
+        if (source.kind !== 'lost') continue;
+        const key = shire.id + hearing.kind;
+        assert.ok(!pleas.has(key), key);
+        if (hearing.kind === 'toll') {
+          assert.ok(pleas.has(shire.id + 'granary'));
+          assert.ok(shire.report.bought > 0);
+          assert.match(hearing.cause, /granary plea went unheard/);
+          const charter = rule(state, hearing.id, 'uphold');
+          assert.ok(charter.silver > state.silver);
+          assert.ok(charter.shires.find(s => s.id === hearing.shire).tollFranchiseUntil > turn);
+          changedPlea = true;
+        }
+        pleas.add(key);
+      }
+    }
+    assert.ok(changedPlea);
   }
 });
