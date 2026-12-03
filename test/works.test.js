@@ -272,7 +272,7 @@ test('seasonal authority reflects an outstanding joint dispute and identifies it
   const settled = advanceSeason(rule(opening, hearing.id, 'settle'), { weather: 'mild' });
   assert.equal(settled.legitimacy, 91);
   assert.equal(waiting.legitimacy, 90);
-  assert.ok(waiting.summary.events.some(e => e.detail.includes('waiting dispute between shires')));
+  assert.ok(waiting.summary.events.some(e => e.detail.includes('Greenholt and Highfell are still waiting to be heard over the missing grain')));
 });
 
 test('the circuit follows a returning party through distinct mediations at a working courthouse', () => {

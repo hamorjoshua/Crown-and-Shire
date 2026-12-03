@@ -45,7 +45,8 @@ test('the Crown’s first remedy changes who returns first and an overlooked ope
     let replay = structuredClone(s);
     replay.petitions = [first, second].map(id => ({ ...grain(id), id, opened: s.turn, cause: 'Our stores are thin.' }));
     replay = rule(replay, first, 'relief');
-    assert.match(claimantRequest(replay, local(replay, second)), /heard .* before us/);
+    assert.ok(claimantRequest(replay, local(replay, second)).toLowerCase().includes(first));
+    assert.equal(local(replay, second).record.findLast(e => e.kind === 'passedOver').beneficiary, first);
     replay = season(rule(replay, second, 'relief'));
     const firstReturn = back(local(replay, first));
     assert.match(firstReturn.detail, /grain hearing went unheard.*bought 22 grain/);
@@ -165,7 +166,8 @@ test('relief offered for an outstanding justice grievance is refused once, witho
   assert.equal(local(refused, 'greenholt').grain, local(s, 'greenholt').grain);
   assert.ok(refused.petitions.some(x => x.id === p.id));
   assert.equal(rule(refused, p.id, offer.id), refused);
-  assert.match(refused.chronicle[0].detail, /refused .*Buy relief grain/);
+  assert.match(refused.chronicle[0].detail, /turned down a delivery of relief grain.*hearing of the case with Highfell/);
+  assert.doesNotMatch(refused.chronicle[0].detail, /Buy relief grain|while their grievance stood/);
 });
 
 test('a compromise can still delay the paying reeve when the grain actually leaves their shire', () => {
@@ -247,7 +249,7 @@ test('severe hunger and expired ordinary grain hearings leave evidence for the r
   s.petitions = [{ ...grain(reed.id), opened: s.turn - 2, id: 'hungry', cause: 'Our stores are empty.' }];
   const harvest = season(s);
   const record = local(harvest, reed.id).record;
-  assert.ok(record.some(e => e.kind === 'famine' && /went \d+ short/.test(e.detail)));
+  assert.ok(record.some(e => e.kind === 'famine' && e.detail.includes(String(local(harvest, reed.id).report.shortage))));
   assert.ok(record.some(e => e.kind === 'refused' && e.request === 'grain' && /unheard/.test(e.detail)));
 });
 

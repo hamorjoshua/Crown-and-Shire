@@ -184,9 +184,13 @@ export function waitingWords(shire, history, willing, works) {
     `Keep the peace beyond ${home} so I can stand with you again.`;
   const { kind } = history;
   if (kind === 'hunger' && (cause.kind === 'famine' || repeatedGrievance(shire, history))) {
-    const shortage = shire.report?.shortage;
-    return shortage ? `With ${home} still ${shortage} grain short, ${petition('grain')} and help us keep the next harvest.`
-      : `${upper(petition('grain'))} and help us keep the next harvest as well.`;
+    const relief = shire.record.slice(history.start + 1).findLast(immediateFood);
+    if (relief && shire.report?.shortage) {
+      const plea = voice(shire, 'grain', relief.turn, cause.turn);
+      return shire.report.bought ? `Our neighbors sent grain but we still went short, so ${plea}.`
+        : `We have eaten the relief you sent in ${when(relief.turn)} and must ask you to ${plea} again.`;
+    }
+    return `${upper(petition('grain'))} and help us keep the next harvest as well.`;
   }
   if (kind === 'debt') {
     const amount = outstandingGrain(shire.record, debtSource(shire.record, cause));

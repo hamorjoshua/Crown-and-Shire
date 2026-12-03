@@ -95,9 +95,9 @@ export function grainPlea(state, shire, prior, crowded) {
   const home = voices[shire.id].home;
   const request = voice(shire, 'grain', state.turn);
   return choose(state.turn + shortage, [
-    `${trouble} this ${seasonOf(state.turn)}, leaving ${home} short of ${shortage} grain, so ${request}.`,
+    `${trouble} this ${seasonOf(state.turn)}, leaving us ${shortage} grain short, so ${request}.`,
     `To feed ${home} we still need ${shortage} grain this ${seasonOf(state.turn)}. ${trouble}, so ${request}.`,
-    `${trouble} and we still lack ${shortage} grain. For the sake of ${home}, ${request} this ${seasonOf(state.turn)}.`,
+    `${trouble} and we still lack ${shortage} grain. To feed ${home}, ${request} this ${seasonOf(state.turn)}.`,
   ]);
 }
 
@@ -125,4 +125,86 @@ export function judgment(p, ruling, first, other, bench) {
   if (ruling === 'withdrawn') return `The charter expired before the Crown could hear ${first}’s case against ${other}.`;
   return ruling === 'decline' ? `The Crown left ${first} and ${other} to settle ${subject} themselves.`
     : `${first} and ${other} left court without a judgment on ${subject}.`;
+}
+
+// Draw on the recorded harvest and the grain that actually reached the shire.
+function cropTrouble(state, report) {
+  if (!report.weatherLoss) return '';
+  return { flood: 'floodwater covered the fields', frost: 'frost cut the crop', dry: 'the fields dried out' }[state.weather] ?? '';
+}
+
+export function movingAccount(state, origin, from, to, moving) {
+  const { bought, shortage } = origin.report;
+  const group = households(moving);
+  const district = { highfell: 'the uplands', greenholt: 'the forest', barleywick: 'the open fields',
+    reedmere: 'the marsh', kingsbridge: 'the town by the bridge', thornabbey: 'the abbey market' }[origin.id];
+  const weather = cropTrouble(state, origin.report);
+  const last = origin.record?.findLast(e => e.kind === 'lost');
+  const evidence = [to ? `From ${district} at ${from}, ${group} went to join the households of ${to} after a shortage of ${shortage} grain.`
+    : `With bread scarce in ${district} at ${from}, ${group} went beyond the border to find it.`];
+  if (weather) evidence.push(to
+    ? `After ${weather} at ${from}, ${to} made room for ${group}. The crop at home fell ${shortage} grain short of feeding everyone.`
+    : `At ${from}, ${weather}. With ${shortage} grain missing from the harvest and stores, ${group} sought food beyond the border.`);
+  if (bought) evidence.push(to
+    ? `Even the ${bought} grain brought into ${from} did not stretch to every table. Across in ${to}, ${group} found food and a place to live.`
+    : `Grain reached ${from}, but the shire was still ${shortage} short. For ${group} the search for food led out of the realm.`);
+  if (last && state.turn - last.turn <= 3) evidence.push(to
+    ? `Families had already been leaving ${from}. Now ${to} has taken in ${group} after another shortfall, this time of ${shortage} grain.`
+    : `Hunger has emptied more homes in ${from}. This time ${group} crossed the border, with the shire still ${shortage} grain short.`);
+  evidence.push(...(to ? [
+    `${from} could not feed ${group} on what was left of its grain. There was room for them in ${to}.`,
+    `${to} opened its stores to ${group} from ${from} after the grain there ran short.`,
+    `When the grain ran out in ${from}, ${group} made a new home in ${to}.`,
+    `There was still food in ${to} when the stores in ${from} gave out, and ${group} moved there.`,
+    `The shortage of ${shortage} grain in ${from} brought ${group} to ${to} in search of a living.`,
+  ] : [
+    `${from} had too little grain for ${group}, who sought a home beyond the realm when none of the neighboring shires could receive them.`,
+    `The border road carried ${group} away from ${from} after a shortfall of ${shortage} grain.`,
+    `By ${when(state.turn)}, the shortage at ${from} had cost the realm ${group}.`,
+    `${upper(group)} left ${from} to look outside the realm for food.`,
+  ]));
+  return choose(state.turn + (origin.record?.length ?? 0) + shortage, evidence);
+}
+
+export function shortageAccount(state, shire, name, previous) {
+  const { shortage, bought, fairDue } = shire.report;
+  const trouble = cropTrouble(state, shire.report);
+  if (fairDue) return `The abbey kept ${fairDue} grain from a shipment for ${name}. The shire ended ${shortage} short.`;
+  if (previous?.shortage && previous.shortage !== shortage) return shortage > previous.shortage
+    ? `Hunger deepened in ${name}. Its households now need ${shortage} more grain.`
+    : `The shortage eased in ${name}, though the shire still wanted ${shortage} grain.`;
+  const accounts = [
+    `${name} came to the end of its stores with ${shortage} grain still needed at table.`,
+    `The reeve counted the grain left for ${homeOf(shire).replace(/^our /, 'the ')}. Another ${shortage} grain would have fed them all.`,
+  ];
+  if (bought) accounts.push(`Neighbors sent ${bought} grain to ${name}. Another ${shortage} would have fed the whole shire.`);
+  if (trouble) accounts.push(`In ${name}, ${trouble} and the shire came up ${shortage} grain short.`);
+  return choose(state.turn + shortage, accounts);
+}
+
+export function growthAccount(state, settled, total) {
+  const largest = settled.reduce((a, b) => a.count >= b.count ? a : b);
+  const places = settled.length === 6 ? 'all six shires' : new Intl.ListFormat('en').format(settled.map(s => s.name));
+  return choose(state.turn + largest.count + settled.length, [
+    `The harvest fed new households as well as old ones in ${places}.`,
+    `In ${places}, ${households(total)} found room on land already open for settlement.`,
+    `The reeve at ${largest.name} counted ${households(largest.count)} newly settled there, part of the ${households(total)} who found land across the realm.`,
+    `Families put down roots in ${places} while there was grain to spare.`,
+    `${upper(households(total))} found room on the land in ${places}.`,
+  ]);
+}
+
+export function delegatedGrain(state, shire, name) {
+  const home = homeOf(shire);
+  const lost = shire.record?.findLast(e => e.kind === 'lost');
+  const accounts = [
+    [`The Crown sent the reeve of ${name} home empty-handed.`, `I went home to ${home} without the grain I had asked for.`],
+    [`Feeding ${name} fell to its own households when the court declined to send grain.`, `We must find the bread for ${home} ourselves.`],
+    [`No royal grain was set aside for ${name} at the ${seasonOf(state.turn)} hearing.`, `When I asked for grain for ${home}, the court told me to look for it here.`],
+  ];
+  if (state.weather === 'frost' && shire.report?.weatherLoss) accounts.push([`Frost had cut the crop at ${name}, but the court sent no grain to replace it.`, `We came for grain after the frost and had to go back without it.`]);
+  if (shire.report?.bought) accounts.push([`${name} had drawn grain from the neighboring shires. The Crown declined to make up the rest.`, `You left us to seek more grain along the roads into ${name}.`]);
+  if (shire.report?.shortage) accounts.push([`The reeve asked for ${shire.report.shortage} grain to feed ${name} and came away without an order for relief.`, `We were short of ${shire.report.shortage} grain when you left us to feed ${home}.`]);
+  if (lost?.turn === state.turn) accounts.push([`${name} had already lost ${households(lost.households)} to hunger when the Crown declined its plea for grain.`, `Even after hunger drove ${households(lost.households)} away, my plea for relief went unanswered.`]);
+  return choose(state.turn + (shire.record?.length ?? 0), accounts);
 }

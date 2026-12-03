@@ -30,3 +30,7 @@ Set a recollection in “the winter of 1287.” Reserve compact dates for headin
 Follow one incident through each document. Agnes counts the missing sacks. Martin remembers which shire received the grain taken from his fields. The clerk names the judgment. When it falls due, check what the carts actually delivered. Give the recipient and the payer distinct accounts of a settlement.
 
 Read eighty seasons aloud and count complete sentences per game. Aim for three appearances or fewer for newly composed sentences. Count a dated account carried into another view as a copy, and also inspect how often the player sees it. A run of sentences with different dates or quantities can still sound alike. Read the assembled paragraph as well as the repetition table.
+
+Keep the petition in the applicant’s voice through the last sentence. “We fed the newcomers from Kingsbridge. Order their home shire to share the cost.” Give Kingsbridge’s answer its own attribution at the hearing. When a reeve comes home aggrieved, name what the court decided and who still carries the cost.
+
+Run `node scripts/prose-review.js` to read the most frequent sentence frames in each reign. It substitutes names, amounts and dates before counting. Use `--titles` to include headlines, `--copies` to include repeated displays, and `--exact` to inspect verbatim sentences. If a shortfall sent families away, one entry can tell both parts of the story.

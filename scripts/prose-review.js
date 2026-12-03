@@ -21,7 +21,7 @@ export function playGames() {
       // Include record indices and numerical cause references used by allegiance.
       // Only the written account, headings and lists of chronicle entries differ.
       mechanics.update(JSON.stringify(state, (key, value) => {
-        if (['chronicle', 'events', 'title', 'detail'].includes(key)) return undefined;
+        if (['chronicle', 'events', 'title', 'detail', 'reply'].includes(key)) return undefined;
         if (key === 'cause' && typeof value === 'string') return undefined;
         return value;
       }));
@@ -76,12 +76,32 @@ export function playGames() {
   return { rows, games };
 }
 
+const shireNames = new RegExp('\\b(?:' + realm.SHIRES.map(s => s.name).join('|') + ')\\b', 'gi');
+const reeves = new RegExp('\\b(?:' + realm.SHIRES.map(s => s.reeve).join('|') + ')\\b', 'gi');
+const small = 'zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen';
+const tens = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
+const scale = new RegExp(`\\b(hundred|thousand) and (?=${small}|${tens})`, 'g');
+const writtenNumber = new RegExp(`\\b(?:(?:${tens})(?:[- ](?:${small}))?|${small}|hundred|thousand)\\b`, 'gi');
+
+// Collapse a list before counting so longer rolls of shires do not look like fresh prose.
+export function sentenceFrame(sentence) {
+  return sentence.toLowerCase()
+    .replace(shireNames, '[shire]').replace(reeves, '[reeve]')
+    .replace(/\[shire\](?:(?:,? and |, )\[shire\])+/g, '[list]')
+    .replace(/\b(spring|summer|autumn|winter)\b/g, '[season]')
+    .replace(/(?<=\[season\](?: of|,) |\bin |\bsince |\byear )\d{4}\b/g, '[year]')
+    .replace(/\b\d+(?:,\d{3})*\b/g, '[n]').replace(scale, '$1 ').replace(writtenNumber, '[n]')
+    .replace(/\[n\](?:[- ]\[n\])+/g, '[n]')
+    .replace(/\[n\] households?\b/g, '[n] households');
+}
+
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const { rows, games } = playGames();
   if (process.argv.includes('--json')) {
     console.log(JSON.stringify({ rows, games }));
   } else {
     const copies = process.argv.includes('--copies');
+    const frames = !process.argv.includes('--exact');
     const documents = new Set();
     const counts = new Map();
     const sourceText = new Set(rows.filter(r => ['chronicle', 'reeve', 'petition'].includes(r.surface))
@@ -96,7 +116,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
       if (!copies && documents.has(identity)) continue;
       documents.add(identity);
       for (const sentence of words.match(/[^.!?]+[.!?]*[”"]?/gu) ?? []) {
-        const key = sentence.trim().replace(/^[“”]|[“”]$/gu, '');
+        const text = sentence.trim().replace(/^[“”]|[“”]$/gu, '');
+        const key = frames ? sentenceFrame(text) : text;
         if (!key) continue;
         const byGame = counts.get(key) ?? {};
         byGame[seed] = (byGame[seed] ?? 0) + 1;
@@ -105,9 +126,15 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     }
     const sorted = [...counts].map(([sentence, byGame]) => {
       const occurrences = Object.values(byGame);
-      return { sentence, peak: Math.max(...occurrences), total: occurrences.reduce((a, b) => a + b, 0) };
+      return { sentence, ...(frames && { byGame }), peak: Math.max(...occurrences), total: occurrences.reduce((a, b) => a + b, 0) };
     }).sort((a, b) => b.peak - a.peak || b.total - a.total);
     if (process.argv.includes('--counts-json')) console.log(JSON.stringify(sorted));
-    else console.table(sorted.slice(0, 20));
+    else if (frames) {
+      for (const { seed } of games) {
+        console.log(`Weather seed ${seed}`);
+        console.table(sorted.filter(row => row.byGame[seed]).sort((a, b) => b.byGame[seed] - a.byGame[seed])
+          .slice(0, 10).map(row => ({ frame: row.sentence, count: row.byGame[seed] })));
+      }
+    } else console.table(sorted.slice(0, 20));
   }
 }

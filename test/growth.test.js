@@ -207,7 +207,7 @@ test('a grievance recruits a claimant who refuses orders and waits for local rel
   assert.ok(!shire(state, 'reedmere').claimant);
   state = advanceSeason(state);
   assert.ok(shire(state, 'reedmere').claimant);
-  assert.match(shire(state, 'reedmere').record.at(-1).detail, /grain request/);
+  assert.match(shire(state, 'reedmere').record.at(-1).detail, /without the grain I had asked for/);
   assert.ok(!shire(state, 'highfell').claimant);
   const returned = catchUp(state, OFFLINE_LIMIT).state;
   assert.equal(returned.weakSeasons, 3);

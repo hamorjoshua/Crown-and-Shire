@@ -249,7 +249,7 @@ function petitionPanel(full = false, forecast) {
   const detail = petition && petitionDetails(state, petition);
   const speaker = petition && state.shires.find(shire => shire.id === petition.shire);
   const parties = petition?.other ? [speaker, state.shires.find(s => s.id === petition.other)] : [speaker];
-  const histories = petition ? parties.map(s => petitionMemory(petition, s)).filter(Boolean) : [];
+  const histories = petition ? parties.map(s => ({ speaker: shireInfo(s.id), words: petitionMemory(petition, s) })).filter(account => account.words) : [];
   const outlook = petition ? choiceOutlook(state, petition, forecast) : {};
   return `<section class="panel petition-panel${full ? ' full-petition' : ''}" aria-labelledby="petition-title">
     <div class="panel-header">
@@ -262,7 +262,7 @@ function petitionPanel(full = false, forecast) {
         <div><div class="petition-subject">${shireInfo(petition.shire).name} <span>·</span> ${detail.subject}${petition.source == null && !petition.other ? ` · Reeve ${shireInfo(speaker.id).reeve}` : ''}</div>
         <h3>${detail.title}</h3></div>
       </div>
-      <div class="petition-cause"><span>What happened</span><p>${strip(petition.cause)}</p>${histories.map(history => `<p>${strip(history)}</p>`).join('')}<p>${detail.hearing}</p></div>
+      <div class="petition-cause"><span>The petition</span><p>${strip(petition.cause)}</p>${histories.map(history => `<p><strong>At the hearing, ${strip(history.speaker.reeve)} of ${strip(history.speaker.name)}</strong> “${strip(history.words)}”</p>`).join('')}<p>${detail.hearing}</p></div>
       <div class="directives">
         <h4>Issue a ruling</h4>
         ${detail.options.map((option, index) => {
