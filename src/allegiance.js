@@ -108,6 +108,24 @@ export function repeatedGrievance(shire, { cause, start, kind }) {
   return shire.record.slice(lastReturn + 1).filter(e => e.turn >= cause.turn - 12 && grievanceKind(e) === kind).length > 1;
 }
 
+export function reconciliationDelay(shire, { cause, start, kind }) {
+  const record = shire.record;
+  const earlier = record.slice(0, start);
+  const fresh = record.slice(start + 1);
+  const priorReturn = earlier.findLastIndex(e => e.kind === 'allegiance');
+  const pattern = earlier.slice(priorReturn + 1).filter(e => e.turn >= cause.turn - 12 && grievanceKind(e) === kind).length;
+  const injuries = fresh.filter(grievanceKind);
+  const rivalry = fresh.filter(e => e.kind === 'rivalRemedy');
+  const priorityDebt = fresh
+    .reduce((total, e) => total + (e.kind === 'passedOver' ? (e.hearingWaiting ? 3 : 1) : 0), 0);
+  return {
+    latestWrong: Math.max(injuries.at(-1)?.turn ?? -1, rivalry.at(-1)?.turn ?? -1),
+    ordinary: Math.min(3, Number(cause.kind === 'famine') + Number(pattern > 1) + injuries.length),
+    priorities: Math.min(9, priorityDebt),
+    rivalry: Math.min(6, 3 * rivalry.length),
+  };
+}
+
 // A new taking or a second failed work has its own receipt. A fresh refusal
 // or adverse judgment reopens that grievance even if an earlier one was answered.
 export function reconciliation(shire, history) {

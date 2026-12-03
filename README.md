@@ -64,38 +64,74 @@ Open **Council**, choose a shire, and expand its reeve’s record. A reeve who b
 | A denied land hearing | Survey plots, grant a town charter with retained dues when available, or visit to recognize plots the reeve actually opened under local terms. |
 | A toll grievance or an objection to supplying road crews | Arbitrate safe passage, buy out the charter or visit the aggrieved shire. |
 
-After repeated injuries, the reeve also wants an independent hearing or another kind of redress. A second visit alone cannot settle repeated road refusals. Further wrongs while a reeve is considering a return delay it, and fresh takings and broken works need their own remedies. An order to repay one shire draws grain from the other and can leave the losing reeve with another adverse judgment. A reconciled reeve who suffers the same kind of wrong can back the claimant again in the first season of weak authority.
+After repeated injuries, the reeve also wants an independent hearing or another kind of redress. A second visit alone cannot settle repeated road refusals. A reconciled reeve who suffers the same kind of wrong can back the claimant again in the first season of weak authority.
+
+Reeves notice the order of Crown remedies. One left waiting asks for more time after their own grievance is answered. Overlooking an affordable hearing makes the wait longer and the first such slight can cost legitimacy. A judgment or repayment made at another claimant supporter’s expense adds its own delay. Their record names the favored shire. A reeve with a justice grievance can refuse an offer of relief. A refused offer costs one legitimacy and up to two silver in preparation, and the hearing stays open. Each returning reeve restores up to five legitimacy.
 
 ### Matched crisis comparison
 
-Run `npm run balance -- --reeves`. Five opening policies vary the grain and toll rulings, the first work commissioned, and the treatment of later hearings. Across 25 deterministic weather seeds, play starts in the ordinary realm and runs until at least two reeves defect. Each comparison ruler inherits that exact save and plays another 40 seasons. All use the same levy rule when the treasury runs low.
+Run `npm run balance -- --reeves`. Five opening policies vary the grain and toll rulings, the first work commissioned and the treatment of later hearings. Each comparison ruler inherits the same save on each seed and plays another 40 seasons. All use the same levy rule when the treasury runs low.
 
-The attentive ruler weighs relief against the donor’s reserves, the works queue, the cost of mediation, the losing reeve’s history and the deadlines before the next harvest. **Cheap order** keeps the attentive preference for each hearing but moves cheap remedies to the front. **Cheap first** also chooses the least expensive remedy available. Each policy must pay its costs and live with the resulting docket.
+The attentive ruler orders remedies around expiring hearings, low authority and the time each reeve has waited. **Cheap order** keeps the same preferences within each hearing and sorts the available remedies by cost. **Cheap first** also picks the cheapest option within a hearing, even when the reeve will refuse it.
 
-| Ruler | First returns / 148 | Mean seasons to return | Loyal at finish | Re-defections | Realms ending at 40+ / 25 | Mean final legitimacy |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Attentive | 92 | 13.2 | 92 | 0 | 18 | 50.3 |
-| Cheap order | 91 | 14.1 | 86 | 5 | 17 | 48.0 |
-| Cheap first | 87 | 14.1 | 81 | 6 | 16 | 45.4 |
-| Authority only | 0 | — | 0 | 0 | 7 | 21.4 |
-| Ignore defectors | 0 | — | 0 | 0 | 0 | 0.0 |
+| Ruler | First returns in the first 20 realms (119 defectors) | Mean final legitimacy |
+| --- | ---: | ---: |
+| Attentive | 59 | 56.5 |
+| Cheap order | 46 | 46.0 |
+| Cheap first | 35 | 33.9 |
+| Authority only | 0 | 13.9 |
+| Ignore defectors | 0 | 0.0 |
 
-| Recorded grievance | Original defectors | Attentive returns | Cheap order returns | Cheap first returns |
-| --- | ---: | ---: | ---: | ---: |
-| Hunger | 73 | 45 | 44 | 39 |
-| Justice | 31 | 24 | 24 | 23 |
-| Land | 30 | 15 | 15 | 17 |
-| Road | 10 | 6 | 7 | 7 |
-| Failed work | 2 | 1 | 1 | 1 |
-| Grain debt | 2 | 1 | 0 | 0 |
-| Of the above, famine | 31 | 24 | 22 | 19 |
-| Of the above, repeated injuries | 78 | 49 | 48 | 43 |
+| Ruler across all 25 realms | First returns / 148 | Mean seasons to return | Loyal at finish | Realms ending at 40+ / 25 | Mean final legitimacy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Attentive | 69 | 15.9 | 69 | 19 | 56.9 |
+| Cheap order | 61 | 16.5 | 61 | 16 | 49.0 |
+| Cheap first | 43 | 13.3 | 40 | 12 | 34.6 |
+| Authority only | 0 | — | 0 | 2 | 12.2 |
+| Ignore defectors | 0 | — | 0 | 0 | 0.0 |
 
-Time runs from the individual defection to its first return. The last two rows overlap the six causes. Debt and failed works each occurred only twice, so their counts give little evidence about typical recovery times. The console also reports return times and final loyalty by kind for every ruler.
+| Ruler across all 25 realms | Competing remedies recorded | Reeve-seasons delayed by competing remedies | Refused offers |
+| --- | ---: | ---: | ---: |
+| Attentive | 23 | 24 | 0 |
+| Cheap order | 20 | 20 | 0 |
+| Cheap first | 57 | 18 | 156 |
 
-The attentive ruler made 33 judgments that answered one defector’s grievance and entered an adverse judgment in another’s record. On seed index 1 in season 51, Kingsbridge won its road case while Barleywick took another loss. Across seasons following the first original return in each realm, short harvests cost the attentive ruler 417 legitimacy in total, rulings cost a net 89, and high-standing setbacks cost 34. Helpful rulings earned 966 and harvests earned another 45. These are pooled points over the post-return windows. Seven realms still finished below 40.
+A rivalry delay counts only seasons when the reeve had a fitting answer, authority was sufficient, and the wait would otherwise have elapsed. In seed 1, Kingsbridge’s road judgment added a wait for Highfell. Cheap first created more rivalries, while many of its reeves never reached the point where a rivalry was the only remaining delay. Its shorter mean return time covers the 43 who returned. After the first original return in each attentive realm, further returns restored 250 legitimacy in total, while short harvests cost 360 and direct rulings cost a net 204. The script prints the full end-of-run breakdown, returns by grievance and individual remaining blockers.
 
-Every re-defection is printed with its seed index, season, shire and quoted cause. Both cheap policies lost five reeves on seed index 7. Highfell had asked for safe passage and received another toll charter. Greenholt and Thorn Abbey had grain pleas refused, Reedmere suffered famine, and Barleywick’s granary request was delegated. Cheap first also lost Highfell to famine on seed index 19. The attentive ruler held every reeve it won back, while 56 of the original defectors never returned.
+### The 56 unreconciled reeves in the preceding run
+
+The prior PR revision (`0a1a880`) returned 92 out of 148. This is the diagnosis for the 56 from that run. Authority takes precedence in the table. For the remaining cases, the diagnosis uses the final grievance and the affordable options the ruler actually saw during play.
+
+| Grievance | Authority never recovered | No affordable remedy surfaced | Wait or return queue unfinished | Attempted remedy fell short | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hunger | 25 | 1 | 1 | 1 | 28 |
+| Justice | 7 | 0 | 0 | 0 | 7 |
+| Land | 5 | 10 | 0 | 0 | 15 |
+| Road | 3 | 0 | 1 | 0 | 4 |
+| Failed work | 1 | 0 | 0 | 0 | 1 |
+| Grain debt | 1 | 0 | 0 | 0 | 1 |
+| **Total** | **42** | **11** | **2** | **1** | **56** |
+
+<details>
+<summary>Shires and reasons from the preceding run</summary>
+
+Each number is a seed index in the 25-realm run.
+
+| Grievance | Reason | Seed and shire |
+| --- | --- | --- |
+| Hunger | Authority never recovered | 3 Greenholt and Reedmere. 4 Highfell, Greenholt, Kingsbridge, Barleywick and Reedmere. 8 Reedmere. 15 Greenholt, Kingsbridge and Reedmere. 18 Highfell, Greenholt, Kingsbridge, Reedmere and Thorn Abbey. 19 Greenholt, Kingsbridge, Reedmere and Thorn Abbey. 24 Highfell, Greenholt, Kingsbridge, Reedmere and Thorn Abbey. |
+| Hunger | No affordable remedy surfaced | 10 Barleywick. |
+| Hunger | Wait or return queue unfinished | 16 Kingsbridge. |
+| Hunger | Attempted remedy fell short | 23 Kingsbridge still needed an answer to its original famine. |
+| Justice | Authority never recovered | 3 Kingsbridge and Thorn Abbey. 4 Thorn Abbey. 8 Kingsbridge. 15, 18 and 24 Barleywick. |
+| Land | Authority never recovered | 3 Barleywick. 8 Greenholt and Thorn Abbey. 15 Highfell and Thorn Abbey. |
+| Land | No affordable remedy surfaced | 1 Barleywick and Thorn Abbey. 5 Highfell and Thorn Abbey. 9 and 12 Thorn Abbey. 13 Kingsbridge. 17 Barleywick. 20 and 25 Thorn Abbey. |
+| Road | Authority never recovered | 3, 8 and 19 Highfell. |
+| Road | Wait or return queue unfinished | 7 Kingsbridge. |
+| Failed work | Authority never recovered | 8 Barleywick. |
+| Grain debt | Authority never recovered | 19 Barleywick. |
+
+</details>
 
 ### Why the original attentive ruler finished at 58.1
 

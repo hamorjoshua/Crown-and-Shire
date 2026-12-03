@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { advanceSeason, claimantRequest, commission, newRealm, repair, rule, takeRoyalAction } from '../src/realm.js';
+import { advanceSeason, claimantRequest, commission, newRealm, petitionDetails, repair, rule, takeRoyalAction } from '../src/realm.js';
 
 const local = (s, id) => s.shires.find(x => x.id === id);
 const season = s => advanceSeason(s, { weather: 'mild' });
@@ -36,21 +36,24 @@ const judgment = { kind: 'judgment', outcome: 'lost', neighbor: 'highfell', hear
 const grain = id => ({ shire: id, kind: 'grain' });
 const shipment = (shire, other) => ({ kind: 'shipment', shire, other, title: 'Short shipment', amount: 4 });
 
-test('each reeve answers for their own shire, with one dated return per season even when both are ready', () => {
+test('the Crown’s first remedy changes who returns first and an overlooked open hearing delays the other', () => {
   let s = opening();
   for (const id of ['highfell', 'reedmere']) defect(s, id, hunger);
   s = season(hear(s, grain('thornabbey'), 'relief'));
   assert.ok(local(s, 'highfell').claimant && local(s, 'reedmere').claimant);
-  s = hear(hear(s, grain('reedmere'), 'relief'), grain('highfell'), 'relief');
-  s = season(s);
-  assert.equal(s.shires.filter(x => x.claimant).length, 1);
-  s = season(JSON.parse(JSON.stringify(s)));
-  for (const id of ['highfell', 'reedmere']) {
-    const shire = local(s, id);
-    assert.equal(shire.claimant, false);
-    assert.match(back(shire).detail, /grain hearing went unheard.*bought 22 grain/);
+  for (const [first, second] of [['reedmere', 'highfell'], ['highfell', 'reedmere']]) {
+    let replay = structuredClone(s);
+    replay.petitions = [first, second].map(id => ({ ...grain(id), id, opened: s.turn, cause: 'Our stores are thin.' }));
+    replay = rule(replay, first, 'relief');
+    assert.match(claimantRequest(replay, local(replay, second)), /heard .* before us/);
+    replay = season(rule(replay, second, 'relief'));
+    const firstReturn = back(local(replay, first));
+    assert.match(firstReturn.detail, /grain hearing went unheard.*bought 22 grain/);
+    replay = season(season(JSON.parse(JSON.stringify(replay))));
+    assert.ok(local(replay, second).claimant);
+    replay = season(replay);
+    assert.equal(back(local(replay, second)).turn - firstReturn.turn, 3);
   }
-  assert.notEqual(back(local(s, 'highfell')).turn, back(local(s, 'reedmere')).turn);
 });
 
 test('repairing a different worn work leaves the original grievance open', () => {
@@ -136,12 +139,46 @@ test('a repayment ordered for one defector deepens the other’s grievance, and 
   s = season(ordered);
   assert.match(back(local(s, 'barleywick')).detail, /returned 8 grain/);
   assert.ok(local(s, 'reedmere').claimant);
+  assert.match(claimantRequest(s, local(s, 'reedmere')), /answered Barleywick at our expense/);
+  assert.equal(local(s, 'reedmere').record.filter(e => e.kind === 'rivalRemedy').length, 1);
   s = season(hear(s, shipment('reedmere', 'highfell'), 'claimant'));
   assert.ok(local(s, 'reedmere').claimant, 'the additional adverse judgment lengthens reconciliation');
   assert.match(claimantRequest(s, local(s, 'reedmere')), /hear us/);
   s = season(takeRoyalAction(s, 'reedmere', 'visit'));
   s = season(s);
+  assert.ok(local(s, 'reedmere').claimant, 'the transfer delays a reeve who has since received justice');
+  for (let i = 0; i < 3; i++) s = season(s);
   assert.ok(back(local(s, 'reedmere')));
+});
+
+test('relief offered for an outstanding justice grievance is refused once, without spending the full relief cost', () => {
+  let s = opening();
+  defect(s, 'greenholt', judgment);
+  const p = { ...grain('greenholt'), id: 'wrong-offer', opened: s.turn, cause: 'The grain hearing remains open.' };
+  s.petitions.push(p);
+  const offer = petitionDetails(s, p).options.find(o => o.id === 'relief');
+  assert.equal(offer.refusal, true);
+  const refused = rule(s, p.id, offer.id);
+  assert.equal(refused.silver, s.silver - 2);
+  assert.equal(refused.legitimacy, s.legitimacy - 1);
+  assert.equal(refused.helpfulRuling, s.helpfulRuling);
+  assert.equal(local(refused, 'greenholt').grain, local(s, 'greenholt').grain);
+  assert.ok(refused.petitions.some(x => x.id === p.id));
+  assert.equal(rule(refused, p.id, offer.id), refused);
+  assert.match(refused.chronicle[0].detail, /refused .*Buy relief grain/);
+});
+
+test('a compromise can still delay the paying reeve when the grain actually leaves their shire', () => {
+  let s = opening();
+  defect(s, 'barleywick', { kind: 'requisition', amount: 8, to: 'reedmere', detail: 'Eight grain were taken for Reedmere.' });
+  defect(s, 'reedmere', { kind: 'refused', request: 'toll', detail: 'No safe passage.' });
+  const p = { kind: 'repayment', shire: 'barleywick', other: 'reedmere', title: 'Repay our grain', amount: 8, debt: 0 };
+  s = hear(s, p, 'settle');
+  assert.equal(local(s, 'reedmere').record.some(e => e.kind === 'rivalRemedy'), false);
+  s = season(s);
+  assert.ok(local(s, 'barleywick').record.some(e => e.kind === 'repayment' && e.amount === 4));
+  assert.equal(s.summary.authority.repaymentCost, 1);
+  assert.match(claimantRequest(s, local(s, 'reedmere')), /answered Barleywick at our expense/);
 });
 
 test('a fresh refusal of the same kind can trigger re-defection in the first weak season', () => {

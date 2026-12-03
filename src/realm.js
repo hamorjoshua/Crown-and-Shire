@@ -1,4 +1,4 @@
-import { claimantHistory, debtSource, grievanceKind, matchingAnswer, outstandingGrain, pledgeCause, reconciliation, waitingWords } from './allegiance.js';
+import { claimantHistory, debtSource, grievanceKind, matchingAnswer, outstandingGrain, pledgeCause, reconciliation, reconciliationDelay, waitingWords } from './allegiance.js';
 
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 export const SEASON_MS = 24_000;
@@ -127,6 +127,10 @@ export function repair(previous, id, kind) {
   const price = repairCost(kind, previous, id);
   state.silver -= price;
   getShire(state, id).project = { kind, repair: true, completes: state.turn + 2 };
+  const claim = activeClaim(shire);
+  if (claim?.waiting && ((claim.kind === 'work' && claim.waiting.work === kind) || (claim.kind === 'hunger' && kind === 'granary'))) {
+    recordRemedy(state, [id], { before: previous });
+  }
   addEntry(state, 'works', `${shireInfo(id).name} repairs its ${WORKS[kind].name.toLowerCase()}`, `The works slot is committed for two seasons at ${price} silver.${price < repairCost(kind) ? ' Greenholt supplied the repair timber.' : ''}`, id);
   return state;
 }
@@ -284,6 +288,47 @@ function remember(state, shire, kind, detail, facts = {}) {
   (shire.record ??= []).push({ turn: state.turn, kind, detail, ...facts });
 }
 
+function activeClaim(shire) {
+  const history = shire.claimant && claimantHistory(shire);
+  return history ? { ...history, ...reconciliation(shire, history) } : null;
+}
+
+function recordRivalRemedy(state, shire, beneficiary, hearing, current) {
+  if (hearing && current.some(e => e.kind === 'rivalRemedy' && e.hearing === hearing)) return;
+  const detail = `The Crown answered ${shireInfo(beneficiary).name} at our expense. Give us time to see whether we can trust its terms.`;
+  state.legitimacy = Math.max(0, state.legitimacy - 1);
+  remember(state, shire, 'rivalRemedy', detail, { beneficiary, hearing });
+  addEntry(state, 'people', `${shireInfo(shire.id).name} holds back from the Crown`, `${detail} The Crown loses 1 legitimacy.`, shire.id);
+}
+
+function recordRemedy(state, beneficiaries, { adverse = [], hearing, before = state } = {}) {
+  if (!beneficiaries.length) return;
+  const first = shireInfo(beneficiaries[0]).name;
+  for (const shire of state.shires) {
+    const history = shire.claimant && claimantHistory(shire);
+    if (!history) continue;
+    const current = shire.record.slice(history.start + 1);
+    if (beneficiaries.includes(shire.id)) {
+      shire.remedyOfferedAt = state.turn;
+    } else if (adverse.includes(shire.id)) {
+      recordRivalRemedy(state, shire, beneficiaries[0], hearing, current);
+    } else if (state.turn - (shire.remedyOfferedAt ?? -Infinity) > 2 && !reconciliation(shire, history).answer) {
+      const prior = current.findLast(e => e.kind === 'passedOver');
+      if (prior?.turn === state.turn) continue;
+      const due = before.petitions.some(p => (p.shire === shire.id || p.other === shire.id) &&
+        petitionDetails(before, p).options.some(o => o.redress?.includes(shire.id) && !o.disabled && (o.cost ?? 0) <= before.silver));
+      if (due || !prior || state.turn - prior.turn >= 4) {
+        const detail = `The Crown heard ${first} before us while our own grievance stood.`;
+        if (due && !prior) {
+          state.legitimacy = Math.max(0, state.legitimacy - 1);
+          addEntry(state, 'people', `${shireInfo(shire.id).name} objects to being passed over`, `${detail} The Crown loses 1 legitimacy.`, shire.id);
+        }
+        remember(state, shire, 'passedOver', detail, { beneficiary: beneficiaries[0], hearingWaiting: due });
+      }
+    }
+  }
+}
+
 export const ROYAL_ACTIONS = {
   visit: { name: 'Visit the shire', cost: 14, icon: 'crown',
     text: 'Next season this shire gains 6 contentment and each neighboring shire loses 2. For four seasons the host contributes 3 silver to mediation. Neighboring reeves ask 2 extra.' },
@@ -303,6 +348,10 @@ export function takeRoyalAction(previous, id, kind) {
   state.nextRoyalAction = state.turn + 3;
   const detail = `${action.name} in ${shireInfo(id).name}. The Crown spent ${action.cost} silver.`;
   remember(state, shire, 'initiative', detail, { action: kind });
+  const claim = activeClaim(shire);
+  if (claim?.waiting && ((kind === 'inquiry' && claim.kind === 'hunger' && claim.need !== 'food' && shire.report?.loss > 0) ||
+      (kind === 'visit' && (claim.need === 'hearing' || ['work', 'land', 'debt'].includes(claim.kind) ||
+        (claim.kind === 'road' && claim.need !== 'passage'))))) recordRemedy(state, [id], { before: previous });
   addEntry(state, 'ruling', action.name, detail, id);
   return state;
 }
@@ -976,7 +1025,11 @@ function authoritySetbacks(state, shortages) {
 }
 
 export function claimantRequest(state, shire) {
-  return shire.claimant ? waitingWords(shire, claimantHistory(shire), state.legitimacy >= LOW_AUTHORITY, WORKS) : '';
+  if (!shire.claimant) return '';
+  const history = claimantHistory(shire);
+  const words = waitingWords(shire, history, state.legitimacy >= LOW_AUTHORITY, WORKS);
+  const priority = history && shire.record.slice(history.start + 1).findLast(e => ['passedOver', 'rivalRemedy'].includes(e.kind));
+  return priority ? `${words} ${priority.detail}` : words;
 }
 
 function crownAuthority(state) {
@@ -1008,21 +1061,16 @@ function crownAuthority(state) {
     }
     const history = claimantHistory(shire);
     if (!history) continue;
-    const { cause, start, kind } = history;
+    const { cause, kind } = history;
     const { answer, first } = reconciliation(shire, history);
     if (weak || !answer) {
       delete shire.answerSince;
       continue;
     }
-    const fresh = record.slice(start + 1).filter(e => grievanceKind(e));
-    const latestWrong = fresh.at(-1);
-    const priorReturn = record.slice(0, start).findLastIndex(e => e.kind === 'allegiance');
-    const pattern = record.slice(priorReturn + 1, start).filter(e =>
-      e.turn >= cause.turn - 12 && grievanceKind(e) === kind).length;
+    const delay = reconciliationDelay(shire, history);
     // Count quiet, authoritative harvests after an answer. A fresh injury restarts the wait.
-    shire.answerSince = Math.max(shire.answerSince ?? state.turn, (latestWrong?.turn ?? -1) + 1);
-    const wait = Math.min(3, Number(cause.kind === 'famine') + Number(pattern > 1) + fresh.length);
-    if (state.turn - shire.answerSince >= wait) ready.push({ shire, cause, answer, first, kind });
+    shire.answerSince = Math.max(shire.answerSince ?? state.turn, delay.latestWrong + 1);
+    if (state.turn - shire.answerSince >= delay.ordinary + delay.priorities + delay.rivalry) ready.push({ shire, cause, answer, first, kind });
   }
   // The reeve whose remedy has held longest gets the next public hearing.
   ready.sort((a, b) => a.shire.answerSince - b.shire.answerSince || a.answer.turn - b.answer.turn);
@@ -1031,9 +1079,12 @@ function crownAuthority(state) {
   shire.claimant = false;
   shire.reconciledAt = state.turn;
   delete shire.answerSince;
+  delete shire.remedyOfferedAt;
+  const gained = Math.min(5, 100 - state.legitimacy);
+  state.legitimacy += gained;
   const detail = `${reeveTitle(shire.id)} withdraws support from the claimant. ${cause.detail} (${dateLabel(cause.turn)}). ${first !== answer ? first.detail + ' ' : ''}${answer.detail} (${dateLabel(answer.turn)}).${kind === 'hunger' ? ' Our households have enough grain again.' : ''}`;
   remember(state, shire, 'allegiance', detail, { side: 'crown', grievance: kind, cause: shire.record.indexOf(cause), answer: shire.record.indexOf(answer) });
-  addEntry(state, 'people', 'The reeve returns to the Crown', detail, shire.id);
+  addEntry(state, 'people', 'The reeve returns to the Crown', `${detail}${gained ? ` The Crown gains ${gained} legitimacy.` : ''}`, shire.id);
 }
 
 function strainedRoads(state) {
@@ -1082,6 +1133,10 @@ function carryOutJudgments(state) {
       to.report.recovered = (to.report.recovered ?? 0) + amount;
       if (order.kind === 'repayment' && amount && debt != null) {
         remember(state, to, 'repayment', `${reeveTitle(from.id)} returned ${amount} grain under the Crown’s repayment order.`, { source: debt, amount, hearing: order.hearing });
+        const payer = from.claimant && claimantHistory(from);
+        if (payer && activeClaim(to)?.kind === 'debt') {
+          recordRivalRemedy(state, from, to.id, order.hearing, from.record.slice(payer.start + 1));
+        }
       }
       const title = order.kind === 'migration' ? 'The shires share the cost of provisions' : 'Grain repayment falls due';
       addEntry(state, 'ruling', title, `${reeveTitle(from.id)} delivers ${amount} grain to ${reeveTitle(to.id)} under the court’s order.`, to.id);
@@ -1168,6 +1223,7 @@ function updatePetitions(state, previous) {
 
 export function advanceSeason(previous, { weather } = {}) {
   const state = structuredClone(previous);
+  const legitimacyBefore = state.legitimacy;
   state.routes ??= {};
   state.embargoes ??= {};
   state.turn++;
@@ -1209,7 +1265,9 @@ export function advanceSeason(previous, { weather } = {}) {
       return false;
     });
   }
+  const beforeJudgments = state.legitimacy;
   carryOutJudgments(state);
+  const repaymentCost = beforeJudgments - state.legitimacy;
   settleTrade(state);
   for (const shire of state.shires) {
     finishSeason(state, shire);
@@ -1237,13 +1295,14 @@ export function advanceSeason(previous, { weather } = {}) {
   const setbacks = highAuthority ? authoritySetbacks(state, shortages) : [];
   if (setbacks.length) addEntry(state, 'people', 'Setbacks test the Crown’s authority',
     `The Crown loses ${setbacks.length} legitimacy over ${new Intl.ListFormat('en').format(setbacks)}.`);
-  const legitimacyBefore = state.legitimacy;
   const helpful = state.helpfulRuling === state.turn - 1 && !hearingCost;
   const contested = state.shires.some(s => s.claimant);
   const authority = { harvest: contested ? Math.min(harvestGain, 0) : harvestGain,
-    helpful: contested && helpful ? 3 : 0, hearingCost, setbacks };
+    helpful: contested && helpful ? 3 : 0, hearingCost, repaymentCost, setbacks };
   state.legitimacy = clamp(state.legitimacy + authority.harvest + authority.helpful - hearingCost - setbacks.length, 0, 100);
+  const beforeReturn = state.legitimacy;
   crownAuthority(state);
+  authority.returns = state.legitimacy - beforeReturn;
 
   for (const [route, until] of Object.entries(state.embargoes)) {
     if (until > state.turn) continue;
@@ -1298,7 +1357,7 @@ export function shireStatus(shire) {
 
 const tollCharterOption = { id: 'uphold', name: 'Uphold the local toll', icon: 'landmark', text: `+12 silver now and +${FRANCHISE_REVENUE} each season · −${FRANCHISE_TOLL} grain capacity per road for ${TOLL_SEASONS} seasons · −4 contentment · A midterm grain shortage can bring a charter appeal` };
 
-export function petitionDetails(state, petition) {
+function petitionTerms(state, petition) {
   if (petition.other) return disputeDetails(state, petition);
   const shire = getShire(state, petition.shire);
   const name = shireInfo(shire.id).name;
@@ -1401,15 +1460,80 @@ export function petitionDetails(state, petition) {
   };
 }
 
+const localConcessions = {
+  relief: ['hunger'], requisition: ['hunger'], grant: ['debt', 'hunger', 'work'],
+  allot: ['land', 'hunger'], town: ['land', 'hunger'], arbitrate: ['road'], buyout: ['road'],
+};
+
+export function petitionDetails(state, petition) {
+  const details = petitionTerms(state, petition);
+  const shire = getShire(state, petition.shire);
+  const ours = activeClaim(shire);
+  const other = petition.other && getShire(state, petition.other);
+  const theirs = other && activeClaim(other);
+  if (!ours && !theirs) return details;
+  return { ...details, options: details.options.map(option => {
+    if (option.disabled) return option;
+    const { id } = option;
+    let redress = [];
+    let adverse = [];
+    if (other) {
+      const debt = ours?.waiting && ours.kind === 'debt' && petition.kind === 'repayment' &&
+        petition.debt === debtSource(shire.record, ours.waiting);
+      const grain = ours?.waiting && ours.kind === 'hunger' && petition.kind === 'shipment';
+      const seeksHearing = claim => claim?.waiting && (claim.kind === 'justice' || claim.need === 'hearing');
+      if (id === 'settle') {
+        if (debt || grain || (option.bench && seeksHearing(ours))) redress.push(shire.id);
+        if (option.bench && seeksHearing(theirs)) redress.push(other.id);
+      } else if (id === 'claimant' || id === 'respondent') {
+        const wins = id === 'claimant' ? shire : other;
+        const loses = id === 'claimant' ? other : shire;
+        if (id === 'claimant' ? seeksHearing(ours) || debt || grain : seeksHearing(theirs)) {
+          redress = [wins.id];
+          if (loses.claimant) adverse = [loses.id];
+        }
+      }
+    } else if (ours?.waiting && localConcessions[id]) {
+      const compatible = id === 'grant' ? (petition.kind === 'compensation' ? ours.kind === 'debt' : ['work', 'hunger'].includes(ours.kind)) :
+        localConcessions[id].includes(ours.kind);
+      const requested = petition.source != null && ['grant', 'arbitrate'].includes(id);
+      if (!compatible && !requested && (ours.kind === 'justice' || state.legitimacy >= LOW_AUTHORITY)) {
+        const cost = Math.min(2, option.cost ?? 0);
+        const alreadyRefused = petition.refusedOffers?.includes(id) || shire.record.some(e => e.kind === 'offerRefused' && e.turn === state.turn);
+        return { ...option, cost, refusal: true, disabled: option.disabled || alreadyRefused,
+          text: alreadyRefused ? 'The reeve has already refused this offer.' :
+            `The reeve will refuse this offer while their grievance stands. Lose 1 legitimacy${cost ? ` and ${cost} silver` : ''}.` };
+      }
+      if (compatible && (petition.kind !== 'compensation' || petition.source === debtSource(shire.record, ours.waiting))) redress = [shire.id];
+      if (redress.length && id === 'requisition' && getShire(state, option.donor)?.claimant) adverse = [option.donor];
+    }
+    const warning = adverse.length ? ` ${shireInfo(adverse[0]).name}’s reeve will remember being made to yield while their own grievance stands.` : '';
+    return redress.length ? { ...option, redress, adverse, text: option.text + warning } : option;
+  }) };
+}
+
 export function rule(previous, petitionId, optionId) {
   const petition = previous.petitions.find((item) => item.id === petitionId);
   if (!petition) return previous;
   const details = petitionDetails(previous, petition);
   const option = details.options.find((item) => item.id === optionId);
   if (!option || option.disabled || (option.cost ?? 0) > previous.silver) return previous;
+  if (option.refusal) {
+    const state = structuredClone(previous);
+    const pending = state.petitions.find(p => p.id === petitionId);
+    (pending.refusedOffers ??= []).push(optionId);
+    state.silver -= option.cost;
+    state.legitimacy = Math.max(0, state.legitimacy - 1);
+    const shire = getShire(state, petition.shire);
+    const detail = `${reeveTitle(shire.id)} refused “${option.name}” while their grievance stood. The Crown spent ${option.cost} silver and lost 1 legitimacy.`;
+    remember(state, shire, 'offerRefused', detail, { offer: optionId });
+    addEntry(state, 'people', 'A reeve refuses the Crown’s offer', detail, shire.id);
+    return state;
+  }
   const build = petition.kind === 'granary' && optionId === 'grant';
   const state = build ? commission(previous, petition.shire, 'granary') : structuredClone(previous);
   const shire = getShire(state, petition.shire);
+  const recordOffer = () => recordRemedy(state, option.redress ?? [], { adverse: option.adverse, hearing: petition.id, before: previous });
   if (['settle', 'grant', 'relief', 'arbitrate', 'buyout', 'allot', 'town'].includes(optionId)) state.helpfulRuling = state.turn;
   if (!build) state.silver -= option.cost ?? 0;
 
@@ -1417,6 +1541,7 @@ export function rule(previous, petitionId, optionId) {
     judgeDispute(state, petition, optionId);
     if (optionId === 'decline') state.legitimacy = Math.max(0, state.legitimacy - DELEGATION_COST);
     state.petitions = state.petitions.filter(p => p.id !== petition.id);
+    recordOffer();
     return state;
   }
   if (petition.kind === 'land') {
@@ -1429,6 +1554,7 @@ export function rule(previous, petitionId, optionId) {
     const detail = `${petition.cause} ${option.name}. ${plots} farming plots added.`;
     remember(state, shire, 'land', detail, { result: plots ? plots + ' new plots' : 'the commons intact', ...(plots && { beforePlots: shire.extraPlots - plots }) });
     addEntry(state, 'ruling', details.title, detail, shire.id);
+    recordOffer();
     return state;
   }
   switch (optionId) {
@@ -1494,6 +1620,7 @@ export function rule(previous, petitionId, optionId) {
   if (['arbitrate', 'uphold', 'buyout', 'confirm'].includes(optionId)) remember(state, shire, optionId, optionId === 'arbitrate' ? 'The Crown secured safe passage on the local roads.' : option.name + '.');
   if (petition.source != null) answerReeve(state, shire, petition, optionId === 'relief' ? 'answered with relief' : ['grant', 'arbitrate'].includes(optionId) ? 'granted' : optionId === 'uphold' ? 'refused in favor of a toll charter' : 'delegated', optionId === 'decline' ? DELEGATION_COST : 0);
   else addEntry(state, 'ruling', details.title, `${option.name}. ${option.text}.`, shire.id);
+  if (!build) recordOffer();
   return state;
 }
 
@@ -1539,6 +1666,10 @@ export function commission(previous, shireId, kind, to) {
   const name = kind === 'road' ? `Royal road to ${shireInfo(to).name}` : work.name;
   remember(state, getShire(state, shireId), 'commission', `${name} granted for ${work.cost} silver.`, { work: kind });
   getShire(state, shireId).project = { kind, ...(kind === 'road' ? { to } : {}), completes: state.turn + work.duration };
+  const claim = activeClaim(shire);
+  if (claim?.waiting && (claim.kind === 'work' || (claim.kind === 'hunger' && kind === 'granary'))) {
+    recordRemedy(state, [shireId], { before: previous });
+  }
   addEntry(state, 'works', `${shireInfo(shireId).name} begins local works`, `${name} will be ready in ${work.duration} seasons.`, shireId);
   return state;
 }

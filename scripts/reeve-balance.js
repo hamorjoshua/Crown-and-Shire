@@ -1,5 +1,5 @@
 import { advanceSeason, commission, LOW_AUTHORITY, newRealm, petitionDetails, repair, repairCost, setPolicy, ROYAL_ACTIONS, rule, takeRoyalAction, WORKS } from '../src/realm.js';
-import { claimantHistory, debtSource, reconciliation, repeatedGrievance } from '../src/allegiance.js';
+import { claimantHistory, debtSource, reconciliation, reconciliationDelay, repeatedGrievance } from '../src/allegiance.js';
 
 const local = (state, id) => state.shires.find(s => s.id === id);
 const kinds = ['hunger', 'justice', 'land', 'road', 'work', 'debt'];
@@ -42,6 +42,7 @@ function crisis(i) {
 function claim(shire) {
   if (!shire?.claimant) return;
   const history = claimantHistory(shire);
+  if (!history) return;
   return { ...history, ...reconciliation(shire, history) };
 }
 
@@ -53,15 +54,14 @@ function courtOffers(state, p, policy) {
   if (policy === 'Ignore defectors' && (ours || theirs)) return [];
   return petitionDetails(state, p).options.filter(o => !o.disabled && (o.cost ?? 0) <= state.silver).map(o => {
     const cost = o.cost ?? 0;
+    if (o.refusal) return { refusal: true, cost, value: -20, act: () => rule(state, p.id, o.id) };
     const side = o.id === 'respondent' ? theirs : ours;
     const debtor = ours?.kind === 'debt' && p.kind === 'repayment' &&
       p.debt === debtSource(shire.record, ours.waiting ?? ours.cause);
-    let remedy = false;
     let value = 0;
     switch (o.id) {
       case 'relief':
       case 'requisition':
-        remedy = ours?.kind === 'hunger';
         value = 16 + Math.min(10, shire.report.shortage);
         if (o.donor) {
           const donor = local(state, o.donor);
@@ -70,32 +70,24 @@ function courtOffers(state, p, policy) {
         }
         break;
       case 'grant':
-        remedy = ours?.kind === (p.kind === 'compensation' ? 'debt' : 'hunger');
         value = 17;
         break;
       case 'allot':
       case 'town':
-        remedy = ['land', 'hunger'].includes(ours?.kind);
         value = (shire.report.shortage ? 16 : 9) + (o.id === 'town' ? 3 : 0);
         break;
       case 'arbitrate':
       case 'buyout':
-        remedy = ours?.kind === 'road';
         value = 16 + Math.min(5, shire.friction);
         break;
       case 'claimant':
       case 'respondent':
-        remedy = side?.kind === 'justice' || (o.id === 'claimant' &&
-          (debtor || (ours?.kind === 'hunger' && p.kind === 'shipment')));
         value = 7;
         if (side?.kind === 'justice' && side.waiting) value += 14;
         if (debtor && o.id === 'claimant') value += 10;
         if ((o.id === 'claimant' ? theirs : ours)?.kind === 'justice') value -= 17;
         break;
       case 'settle':
-        remedy = debtor ||
-          (p.kind === 'shipment' && ours?.kind === 'hunger') ||
-          (o.bench && [ours, theirs].some(c => c?.kind === 'justice' || c?.need === 'hearing'));
         value = 20;
         break;
       case 'uphold': value = state.silver < 45 ? 21 : 3; break;
@@ -108,9 +100,16 @@ function courtOffers(state, p, policy) {
     if (o.id === 'settle' && !o.bench &&
         [ours, theirs].some(c => c?.kind === 'justice')) value -= 18;
     if (o.id === 'uphold' && state.silver < 75 && state.helpfulRuling === state.turn) value += 16;
-    return { remedy, cost, value: value + (remedy ? 18 : 0) + 3 * (state.turn - p.opened),
-      act: () => rule(state, p.id, o.id), petition: p, choice: o.id };
-  }).filter(o => policy !== 'Authority only' || !o.remedy);
+    const recipients = o.redress ?? [];
+    const remedy = recipients.length > 0;
+    if (o.adverse?.length) {
+      const rival = claim(local(state, o.adverse[0]));
+      value -= rival?.answer ? 26 : 10;
+    }
+    return { remedy, recipients, helpful, deadline: p.kind !== 'appeal' && state.turn - p.opened >= 2, cost,
+      value: value + (remedy ? 18 : 0) + 3 * (state.turn - p.opened),
+      act: () => rule(state, p.id, o.id) };
+  }).filter(o => (!o.refusal || policy === 'Cheap first') && (policy !== 'Authority only' || !o.remedy));
 }
 
 function investments(state) {
@@ -119,7 +118,7 @@ function investments(state) {
     const c = claim(s);
     if (!c?.waiting) continue;
     function offer(cost, value, act) {
-      if (cost <= state.silver) offers.push({ cost, value, act, remedy: true });
+      if (cost <= state.silver) offers.push({ cost, value, act, remedy: true, recipients: [s.id] });
     }
     function build(site, kind, value) {
       if (!site.project && !site.built.includes(kind)) {
@@ -152,38 +151,53 @@ function investments(state) {
   return offers;
 }
 
-function govern(state, policy, conflicts) {
+function priority(state, id) {
+  const shire = local(state, id);
+  const c = claim(shire);
+  if (!c?.waiting) return 0;
+  const last = shire.remedyOfferedAt ?? shire.record[c.start].turn - 4;
+  const waiting = Math.min(10, state.turn - last);
+  const known = reconciliationDelay(shire, c);
+  const finish = c.need ? 10 : 0;
+  return (waiting > 3 ? 26 : -16) + 2 * waiting + 2 * known.priorities + finish;
+}
+
+function govern(state, policy, observe) {
   // All rulers use the same fiscal policy. A levy finances a thin treasury at a cost to contentment.
   state = setPolicy(state, state.silver < 140 ? 'levy' : 'customary');
   // Reprice the docket after every choice: rulings can cancel another hearing,
   // a works slot can fill and a neighbor can become a different grain donor.
   for (;;) {
     const score = o => o.value - o.cost / 8;
+    const attentiveScore = o => score(o) + Math.max(0, ...(o.recipients ?? []).map(id => priority(state, id))) +
+      (o.deadline ? 34 : 0) + (o.helpful && state.legitimacy < LOW_AUTHORITY && state.helpfulRuling !== state.turn ? 54 : 0);
+    const available = [];
     const offers = state.petitions.flatMap(p => {
+      const options = courtOffers(state, p, policy);
+      available.push(...options);
       if (state.helpfulRuling === state.turn && state.legitimacy < 50 && p.opened === state.turn &&
           state.petitions.length > 1) return [];
-      const options = courtOffers(state, p, policy);
-      return policy === 'Cheap order' ? options.sort((a, b) => score(b) - score(a)).slice(0, 1) : options;
+      return ['Attentive', 'Cheap order'].includes(policy) ? options.sort((a, b) => score(b) - score(a)).slice(0, 1) : options;
     });
-    if (['Attentive', 'Cheap first', 'Cheap order'].includes(policy)) offers.push(...investments(state));
+    if (['Attentive', 'Cheap first', 'Cheap order'].includes(policy)) {
+      const works = investments(state);
+      available.push(...works);
+      offers.push(...works);
+    }
+    observe(state, available);
     const cheap = policy.startsWith('Cheap');
     offers.sort((a, b) => {
-      if (cheap && a.remedy !== b.remedy) return Number(b.remedy) - Number(a.remedy);
-      if (cheap && a.remedy && a.cost !== b.cost) return a.cost - b.cost;
+      const remedyA = a.remedy || a.refusal;
+      const remedyB = b.remedy || b.refusal;
+      if (cheap && remedyA !== remedyB) return Number(!!remedyB) - Number(!!remedyA);
+      if (cheap && remedyA && a.cost !== b.cost) return a.cost - b.cost;
+      if (policy === 'Attentive') return attentiveScore(b) - attentiveScore(a);
       return score(b) - score(a);
     });
     let next;
     const chosen = offers.find(o => { next = o.act(); return next !== state; });
     if (!chosen) return state;
-    const p = chosen.petition;
-    if (p?.other && chosen.remedy && ['claimant', 'respondent'].includes(chosen.choice)) {
-      const loser = chosen.choice === 'claimant' ? p.other : p.shire;
-      const winner = loser === p.other ? p.shire : p.other;
-      const beneficiary = claim(local(state, winner));
-      if (beneficiary && local(state, loser).claimant) {
-        conflicts.push({ turn: state.turn, hearing: p.id, winner, loser, kind: beneficiary.kind });
-      }
-    }
+    observe(state, [], chosen);
     state = next;
   }
 }
@@ -199,21 +213,46 @@ function reign(opening, seedIndex, policy) {
     return { id: s.id, kind: history.kind, joined: s.record[history.start].turn,
       famine: history.cause.kind === 'famine', pattern: repeatedGrievance(s, history) };
   });
-  const conflicts = [], repeats = [], pressure = {};
+  const repeats = [], pressure = {};
+  const delays = { priorities: 0, rivalry: 0 };
+  let refusals = 0;
+  const diagnosis = new Map(party.map(p => [p.id, { offered: new Set(), tried: new Set(), authority: false }]));
+  const missing = c => c?.waiting && (c.need ?? (c.waiting === c.cause ? 'original remedy' : `${c.waiting.kind} #${c.waiting.turn}`));
+  function observe(state, offers = [], chosen) {
+    for (const [id, d] of diagnosis) {
+      const c = claim(local(state, id));
+      if (!c) continue;
+      d.authority ||= state.legitimacy >= LOW_AUTHORITY;
+      const need = missing(c);
+      if (!need) continue;
+      if (offers.some(o => o.recipients?.includes(id))) d.offered.add(need);
+      if (chosen?.recipients?.includes(id)) d.tried.add(need);
+    }
+  }
   let afterReturn = false;
   for (let t = 0; t < 40; t++) {
-    const governed = govern(state, policy, conflicts);
+    const governed = govern(state, policy, observe);
     const next = advanceSeason(governed);
+    observe(next);
     if (afterReturn) {
       const a = next.summary.authority;
       increment(pressure, 'rulings', governed.legitimacy - state.legitimacy);
       increment(pressure, 'helpful', a.helpful);
+      increment(pressure, 'reeves returning', a.returns);
+      increment(pressure, 'repayment objections', -a.repaymentCost);
       increment(pressure, a.harvest < 0 ? 'short harvests' : 'harvest gains', a.harvest);
       increment(pressure, 'hearing deadlines', -a.hearingCost);
       for (const cause of a.setbacks) increment(pressure, cause.replace(/ in (Highfell|Barleywick|Reedmere|Kingsbridge|Thorn Abbey|Greenholt)$/, ''), -1);
-      increment(pressure, 'cap or floor', next.summary.legitimacy - a.harvest - a.helpful + a.hearingCost + a.setbacks.length);
+      increment(pressure, 'cap or floor', next.summary.legitimacy - a.harvest - a.helpful - a.returns + a.hearingCost + a.repaymentCost + a.setbacks.length);
     }
     for (const s of next.shires) {
+      const current = claim(s);
+      if (current?.answer && s.answerSince != null && next.legitimacy >= LOW_AUTHORITY) {
+        const { ordinary, priorities, rivalry } = reconciliationDelay(s, current);
+        const waited = next.turn - s.answerSince;
+        if (waited >= ordinary + rivalry && waited < ordinary + rivalry + priorities) delays.priorities++;
+        if (waited >= ordinary + priorities && waited < ordinary + priorities + rivalry) delays.rivalry++;
+      }
       const oath = s.record.findLast(e => e.side);
       if (oath?.turn !== next.turn) continue;
       const original = party.find(p => p.id === s.id);
@@ -229,12 +268,25 @@ function reign(opening, seedIndex, policy) {
     }
     state = next;
   }
-  for (const p of party) p.loyal = !local(state, p.id).claimant;
-  // A favorable verdict answers justice immediately. For a material award,
-  // count the conflict only if a receipt proves that the grain actually moved.
-  const executed = conflicts.filter(c => local(state, c.winner).record.some(e => e.hearing === c.hearing &&
-    (c.kind === 'justice' ? e.outcome === 'won' : ['repayment', 'grainDelivery'].includes(e.kind) && e.amount > 0)));
-  return { seedIndex, policy, party, conflicts: executed, repeats, pressure, legitimacy: state.legitimacy };
+  for (const p of party) {
+    p.loyal = !local(state, p.id).claimant;
+    if (p.returned != null) continue;
+    const d = diagnosis.get(p.id);
+    const c = claim(local(state, p.id));
+    const need = missing(c);
+    const reason = !d.authority ? 'Authority never recovered' : c?.answer ?
+      (state.legitimacy < LOW_AUTHORITY ? 'Authority fell again' : 'Wait or return queue unfinished') :
+      !d.offered.has(need) ? 'No affordable remedy surfaced' :
+        !d.tried.has(need) ? 'Available remedy passed over' : 'Remedy attempted, grievance unresolved';
+    p.blocker = { reason, need, cause: (c?.waiting ?? c?.cause)?.detail };
+  }
+  const conflicts = [];
+  for (const s of state.shires) {
+    const events = s.record.slice(local(opening, s.id).record.length);
+    refusals += events.filter(e => e.kind === 'offerRefused').length;
+    conflicts.push(...events.filter(e => e.kind === 'rivalRemedy').map(e => ({ turn: e.turn, hearing: e.hearing, winner: e.beneficiary, loser: s.id })));
+  }
+  return { seedIndex, party, conflicts, repeats, pressure, delays, refusals, legitimacy: state.legitimacy };
 }
 
 function summary(runs) {
@@ -245,14 +297,19 @@ function summary(runs) {
     loyal: cohort.filter(p => p.loyal).length };
 }
 
+const meanLegitimacy = runs => runs.reduce((sum, r) => sum + r.legitimacy, 0) / runs.length;
+
 export function compareReeves() {
   const crises = Array.from({ length: 25 }, (_, i) => crisis(i + 1));
   const results = policies.map(policy => crises.map((state, i) => reign(state, i + 1, policy)));
   console.table(results.map((runs, i) => ({ ruler: policies[i], ...summary(runs),
     reDefections: runs.reduce((n, r) => n + r.repeats.length, 0),
     competingRulings: runs.reduce((n, r) => n + r.conflicts.length, 0),
+    priorityDelay: runs.reduce((n, r) => n + r.delays.priorities, 0),
+    rivalryDelay: runs.reduce((n, r) => n + r.delays.rivalry, 0),
+    refusedOffers: runs.reduce((n, r) => n + r.refusals, 0),
     endAt40: runs.filter(r => r.legitimacy >= LOW_AUTHORITY).length,
-    meanFinalLegitimacy: +(runs.reduce((n, r) => n + r.legitimacy, 0) / runs.length).toFixed(1) })));
+    meanFinalLegitimacy: +meanLegitimacy(runs).toFixed(1) })));
   const byKind = [];
   for (const [i, runs] of results.entries()) {
     for (const kind of [...kinds, 'famine', 'pattern']) {
@@ -270,17 +327,32 @@ export function compareReeves() {
   }
   console.table(byKind);
   const attentive = results[0];
+  const outstanding = attentive.flatMap(r => r.party.filter(p => p.blocker).map(p => ({ ...p.blocker, kind: p.kind, seed: r.seedIndex, shire: p.id })));
+  const blockers = [...new Set(outstanding.map(p => p.reason))];
+  console.table(kinds.map(kind => ({ kind, ...Object.fromEntries(blockers.map(reason => [reason, outstanding.filter(p => p.kind === kind && p.reason === reason).length])) })));
+  for (const p of outstanding) console.log(`  seed #${p.seed}, ${p.shire} (${p.kind}): ${p.reason}${p.need ? ` (${p.need})` : ''}. ${p.cause ?? ''}`);
+  console.log('First 20 matched realms');
+  console.table(results.map((runs, i) => ({ ruler: policies[i], ...summary(runs.slice(0, 20)),
+    meanFinalLegitimacy: +meanLegitimacy(runs.slice(0, 20)).toFixed(1) })));
   const example = attentive.find(r => r.conflicts.length);
-  if (example) console.log('An answered claim with an adverse judgment for another defector', {
+  if (example) console.log('A remedy that added a recorded wait for another defector', {
     seedIndex: example.seedIndex, ...example.conflicts[0] });
   const cohort = attentive.flatMap(r => r.party);
   if (!kinds.every(k => cohort.some(p => p.kind === k)) || !cohort.some(p => p.famine) || !cohort.some(p => p.pattern) ||
       !attentive.some(r => r.conflicts.length) || !results.some(runs => runs.some(r => r.repeats.length))) {
     throw new Error('The comparison missed a required grievance, conflict or re-defection.');
   }
-  if (summary(attentive).returned <= summary(results[3]).returned || !results[3].some(r => r.legitimacy >= LOW_AUTHORITY) ||
-      !attentive.some((r, i) => summary([r]).returned !== summary([results[1][i]]).returned) ||
-      !attentive.some((r, i) => summary([r]).returned !== summary([results[2][i]]).returned)) {
-    throw new Error('Remedy choice and docket order did not distinguish the matched rulers.');
+  if (summary(results[3]).returned || !results[3].some(r => r.legitimacy >= LOW_AUTHORITY) ||
+      !attentive.some(r => r.delays.priorities && r.delays.rivalry) || !results[1].some(r => r.refusals)) {
+    throw new Error('The control, political delays or refused-offer checks did not exercise the intended rules.');
+  }
+  for (const size of [20, crises.length]) {
+    const focused = attentive.slice(0, size);
+    for (const alternative of results.slice(1, 3)) {
+      const comparison = alternative.slice(0, size);
+      if (summary(focused).returned - summary(comparison).returned < 6 || meanLegitimacy(focused) - meanLegitimacy(comparison) < 5) {
+        throw new Error(`Attentive order did not beat both cheap policies by six returns and five legitimacy over ${size} realms.`);
+      }
+    }
   }
 }

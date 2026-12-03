@@ -269,7 +269,7 @@ function petitionPanel(full = false, forecast) {
         ${detail.options.map((option, index) => {
           const disabled = option.disabled || (option.cost ?? 0) > state.silver;
           return button('rule', '',
-            `<span class="directive-icon">${icon(option.icon)}</span><span class="directive-content"><strong>${option.name}</strong><small>${option.cost > state.silver ? 'The treasury is short of silver.' : strip(option.text)}</small>${!disabled && outlook[option.id] ? `<small class="directive-outlook">${strip(outlook[option.id])}</small>` : ''}</span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}</span>` : icon('chevron-right')}`,
+            `<span class="directive-icon">${icon(option.icon)}</span><span class="directive-content"><strong>${option.name}</strong><small>${option.cost > state.silver ? 'The treasury is short of silver.' : strip(option.text)}</small>${!disabled && !option.refusal && outlook[option.id] ? `<small class="directive-outlook">${strip(outlook[option.id])}</small>` : ''}</span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}</span>` : icon('chevron-right')}`,
             `directive${index === 0 ? ' primary' : ''}`, `data-value="${option.id}" data-petition="${petition.id}" ${disabled ? 'disabled' : ''}`);
         }).join('')}
       </div>
@@ -624,7 +624,8 @@ app.addEventListener('click', (event) => {
     }
     case 'rule': {
       const next = rule(state, petition, value);
-      if (next !== state) message = 'Ruling recorded in the Chronicle.';
+      if (next !== state) message = next.petitions.find(p => p.id === petition)?.refusedOffers?.includes(value) ?
+        'The reeve refused the offer.' : 'Ruling recorded in the Chronicle.';
       state = next;
       break;
     }
