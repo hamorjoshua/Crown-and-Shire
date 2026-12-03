@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advanceSeason, catchUp, commission, householdCapacity, newRealm, OFFLINE_LIMIT,
-  goodCommons, petitionDetails, repair, repairCost, rule, shireRoutes, workTerms, WORKS } from '../src/realm.js';
+  benchDocket, goodCommons, petitionDetails, repair, repairCost, rule, shireRoutes, workTerms, WORKS } from '../src/realm.js';
 
 const local = (state, id) => state.shires.find(s => s.id === id);
 function advance(state, count) {
@@ -124,8 +124,9 @@ test('the royal bench funds mediation only while sound and accepted by both reev
   assert.equal(fee(), 0);
   const settled = rule(state, hearing.id, 'settle');
   assert.equal(settled.silver, state.silver);
-  assert.equal(advanceSeason(settled).summary.circuitSaving, 12);
-  assert.equal(advanceSeason(advanceSeason(settled)).summary.circuitSaving, 0);
+  assert.equal(advanceSeason(settled).summary.circuitSaving, 18);
+  assert.equal(advance(settled, 4).summary.circuitSaving, 18);
+  assert.equal(advance(settled, 5).summary.circuitSaving, 0);
   local(state, 'highfell').claimant = true;
   assert.equal(advanceSeason(rule(state, hearing.id, 'settle')).summary.circuitSaving, 0);
   local(state, 'highfell').claimant = false;
@@ -216,6 +217,10 @@ test('granary receipts debit surplus grain only after feeding households and ret
     rich.opening + rich.harvest + rich.bought - rich.sent - rich.eaten - rich.loss - rich.grainDues,
     rich.closing,
   );
+  host.grain = 55;
+  const ordinary = local(advanceSeason(s), 'barleywick').report;
+  assert.ok(ordinary.closing > ordinary.demand);
+  assert.equal(ordinary.grainDues, 0);
   host.grain = 0;
   const lean = local(advanceSeason(s), 'barleywick').report;
   assert.equal(lean.grainDues, 0);
@@ -246,12 +251,46 @@ test('the fair takes neither grain nor rents without an ordinary abbey shipment'
   assert.ok(quiet.shires.every((s) => !s.report.fairDue));
 });
 
-test('a toll arbiter uses the royal bench only when the local reeve accepts it', () => {
+test('a local toll hearing still pays for its own arbiter when the courthouse is open', () => {
   const state = newRealm(0);
   const toll = state.petitions.find((p) => p.kind === 'toll');
   local(state, 'kingsbridge').built.push('court');
   const fee = () => petitionDetails(state, toll).options.find((o) => o.id === 'arbitrate').cost;
-  assert.equal(fee(), 0);
+  assert.equal(fee(), 16);
   local(state, toll.shire).claimant = true;
   assert.equal(fee(), 16);
+});
+
+test('seasonal authority reflects an outstanding joint dispute and identifies its cost', () => {
+  const opening = newRealm(0);
+  const hearing = { id: 'repayment-standing', shire: 'greenholt', other: 'highfell', kind: 'repayment',
+    title: 'Return grain', opened: 0, amount: 4, cause: 'A neighbor seeks repayment.' };
+  opening.legitimacy = 90;
+  opening.petitions = [hearing];
+  for (const shire of opening.shires) shire.grain = 100;
+  const waiting = advanceSeason(opening, { weather: 'mild' });
+  const settled = advanceSeason(rule(opening, hearing.id, 'settle'), { weather: 'mild' });
+  assert.equal(settled.legitimacy, 91);
+  assert.equal(waiting.legitimacy, 90);
+  assert.ok(waiting.summary.events.some(e => e.detail.includes('waiting dispute between shires')));
+});
+
+test('the circuit follows a returning party through distinct mediations at a working courthouse', () => {
+  let state = newRealm(0);
+  const seat = local(state, 'kingsbridge');
+  seat.built = ['court'];
+  const claim = { id: 'shipment-first', kind: 'shipment', shire: 'highfell', other: 'greenholt',
+    opened: 0, title: 'Short shipment', amount: 4, cause: 'The buyer fell short.' };
+  state.petitions = [claim];
+  const first = rule(state, claim.id, 'settle');
+  assert.equal(benchDocket(first), 1);
+  assert.equal(advanceSeason(first).summary.circuitSaving, 0);
+  state = advanceSeason(first);
+  const next = { ...claim, id: 'shipment-second', other: 'barleywick', opened: state.turn };
+  state.petitions = [next];
+  assert.equal(benchDocket(state), 2);
+  const seated = rule(state, next.id, 'settle');
+  assert.equal(advanceSeason(seated).summary.circuitSaving, 18);
+  local(seated, 'kingsbridge').worn = ['court'];
+  assert.equal(advanceSeason(seated).summary.circuitSaving, 0);
 });

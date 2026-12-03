@@ -428,7 +428,7 @@ function realmConditions() {
       ${works.length ? `<p>${works.join(' · ')}</p>` : ''}</li>`;
   });
   return `<section class="panel"><div class="shire-detail"><h2>Land and works</h2>
-    <p>Legitimacy ${state.legitimacy}/100. Below ${LOW_AUTHORITY}, crowded shires settle land claims locally and aggrieved reeves can refuse court orders. Three seasons of weak authority can draw them to a rival claimant. From ${HIGH_AUTHORITY}, they can petition for town charters.</p>
+    <p>Legitimacy ${state.legitimacy}/100. Below ${LOW_AUTHORITY}, crowded shires settle land claims locally and aggrieved reeves can refuse court orders. Three seasons of weak authority can draw them to a rival claimant. From ${HIGH_AUTHORITY}, they can petition for town charters. At that standing, feeding all six shires earns 1 legitimacy. Serious shortages, harvest damage where reserves run thin, waiting disputes, failed roads and newly worn works each put that standing at risk. At 90, three shires with less than half a season in reserve also cost a point. The Chronicle records these losses.</p>
     <ul class="shire-effects">${rows.join('')}</ul>
     ${state.shires.some(s => s.claimant) ? `<p>To recall the reeves, restore legitimacy to 40 and give helpful rulings in three separate seasons. Hear cases before they lapse. Seasons credited: ${Math.min(3, state.trustSeasons ?? 0)}/3.</p>` : ''}
     ${state.lastRoadFailure ? `<details><summary>Last road failure · ${dateLabel(state.lastRoadFailure.turn)}</summary><p>${strip(state.lastRoadFailure.detail)}</p></details>` : ''}

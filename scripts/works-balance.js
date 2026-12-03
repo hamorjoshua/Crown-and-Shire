@@ -1,6 +1,7 @@
 // Compare investments under the same court policy and budget over 80 live seasons.
 import {
   advanceSeason,
+  benchDocket,
   commission,
   goodCommons,
   newRealm,
@@ -15,6 +16,7 @@ import {
 } from '../src/realm.js';
 
 function preferencesFor(petition, policy) {
+  if (policy === 'careless' && petition.other) return [];
   if (policy === 'local' && (petition.other || petition.kind === 'toll')) return ['respondent', 'uphold'];
   if (policy === 'requisition' && petition.kind === 'grain') return ['requisition', 'relief', 'decline'];
   if (policy === 'requisition' && petition.kind === 'compensation') return ['decline'];
@@ -47,8 +49,7 @@ function investment(state, shire) {
   if (
     id === 'kingsbridge' &&
     !shire.built.includes('court') &&
-    (state.petitions.some((p) => p.other) ||
-      state.shires.some((s) => s.record.some((e) => e.kind === 'judgment' && state.turn - e.turn <= 12)))
+    benchDocket(state) >= 2
   )
     return ['court'];
   if (
@@ -183,7 +184,7 @@ for (const kind of Object.keys(cases).filter((k) => !process.argv[2] || process.
     }
     const build = average(builds),
       skip = average(skips);
-    if (fit !== dominates(build, skip)) misses.push(kind + (fit ? ' fit' : ' poor'));
+    if (!(fit ? dominates(build, skip) : dominates(skip, build))) misses.push(kind + (fit ? ' fit' : ' poor'));
     results.push({
       kind,
       scenario: fit ? 'fit' : 'poor',
@@ -221,9 +222,10 @@ function seasonEight() {
 // Same three commissions and sites, in all six orders, in ordinary new games.
 // Start at seasons 0, 8 and 16, waiting for funds or a free slot if necessary.
 const projects = { market: 'kingsbridge', drainage: 'reedmere', court: 'kingsbridge' };
-function portfolio(seed, order) {
+function portfolio(seed, order, policy) {
   let s = newRealm(0, seed),
-    started = 0;
+    started = 0,
+    seasonsAtCap = 0;
   while (s.turn < 80) {
     if (order) {
       const kind = order[started];
@@ -239,10 +241,13 @@ function portfolio(seed, order) {
         if (next && s.silver >= WORKS[next[0]].cost + 18) s = commission(s, shire.id, ...next);
       }
     }
-    s = advanceSeason(repairs(hearPetitions(s)));
+    const ruled = hearPetitions(s, policy);
+    s = advanceSeason(policy === 'careless' ? ruled : repairs(ruled));
+    if (s.legitimacy === 100) seasonsAtCap++;
   }
   return {
     values: metrics(s),
+    seasonsAtCap,
     started,
     court: local(s, 'kingsbridge').built.includes('court'),
     benchUsed: s.lastBenchSession != null,
@@ -263,9 +268,18 @@ if (!process.argv[2]) {
     finished: row.filter((r) => r.started === 3).length,
     frontier: row.filter((r, j) => !runs.some((other) => dominates(other[j].values, r.values))).length,
     mean: format(average(row.map((r) => r.values))),
+    atCap: row.filter(r => r.values[0] === 100).length,
+    capSeasons: (row.reduce((n, r) => n + r.seasonsAtCap, 0) / row.length).toFixed(1),
   }));
   console.table(rankings);
+  const spreads = seeds.map((_, i) => {
+    const outcomes = runs.map(row => row[i].values[0]);
+    return Math.max(...outcomes) - Math.min(...outcomes);
+  }).sort((a, b) => a - b);
+  console.log('Median same-seed legitimacy gap between orders:', (spreads[9] + spreads[10]) / 2);
   if (rankings.some((row) => row.frontier === seeds.length)) misses.push('one order on every seed frontier');
+  const careless = seeds.map((seed) => portfolio(seed, orders[0], 'careless'));
+  console.log('Same market → drainage → court, leave joint hearings unanswered and skip repairs:', format(average(careless.map(r => r.values))));
   const adaptive = seeds.map((seed) => portfolio(seed));
   const courts = adaptive.filter((r) => r.court).length;
   console.log(
