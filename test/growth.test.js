@@ -47,7 +47,7 @@ test('a dated work can be repaired before failure or restored afterwards in the 
   assert.equal(workAge(owner, 'market', state.turn), 24);
   state.silver = 100;
   const repairing = repair(state, owner.id, 'market');
-  assert.equal(repairing.silver, 76);
+  assert.equal(repairing.silver, 84);
   assert.equal(commission(repairing, owner.id, 'granary'), repairing);
   const restored = seasons(JSON.parse(JSON.stringify(repairing)), 2);
   assert.equal(workAge(shire(restored, owner.id), 'market', restored.turn), 0);

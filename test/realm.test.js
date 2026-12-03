@@ -15,8 +15,8 @@ test('a season is deterministic and balances local grain and realm trade', () =>
     let grainSent = 0;
 
     for (const shire of state.shires) {
-      const { opening, harvest, bought, sent, eaten, loss, closing } = shire.report;
-      assert.equal(opening + harvest + bought - sent - eaten - loss, closing);
+      const { opening, harvest, bought, sent, eaten, loss, grainDues, closing } = shire.report;
+      assert.equal(opening + harvest + bought - sent - eaten - loss - grainDues, closing);
       assert.equal(shire.grain, closing);
       assert.ok(closing >= 0);
       assert.ok(shire.homes >= 20 && shire.homes <= householdCapacity(shire));
@@ -56,7 +56,7 @@ test('rulings apply once and requisition moves real stock', () => {
 test('policy and construction apply on the advertised season', () => {
   const initial = newRealm(0);
   const commissioned = commission(initial, 'reedmere', 'drainage');
-  assert.equal(commissioned.silver, initial.silver - 38);
+  assert.equal(commissioned.silver, initial.silver - 30);
   assert.equal(commission(commissioned, 'reedmere', 'market'), commissioned);
   const queued = setPolicy(commissioned, 'roads');
   assert.equal(queued.policy, 'customary');

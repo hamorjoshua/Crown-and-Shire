@@ -122,7 +122,7 @@ test('a shortage after a shipment cut reaches both attentive and unattended cour
         assert.equal(next.pendingJudgments, undefined);
         for (const s of next.shires) {
           const r = s.report;
-          assert.equal(r.opening + r.harvest + r.bought - r.sent - r.eaten - r.loss, r.closing);
+          assert.equal(r.opening + r.harvest + r.bought - r.sent - r.eaten - r.loss - r.grainDues, r.closing);
         }
       }
       assert.ok(hearing, `seed ${seed}, attentive ${attentive}`);

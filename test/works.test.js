@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advanceSeason, catchUp, commission, householdCapacity, newRealm, OFFLINE_LIMIT,
-  goodCommons, petitionDetails, repair, repairCost, rule, shireRoutes, workTerms } from '../src/realm.js';
+  goodCommons, petitionDetails, repair, repairCost, rule, shireRoutes, workTerms, WORKS } from '../src/realm.js';
 
 const local = (state, id) => state.shires.find(s => s.id === id);
 function advance(state, count) {
@@ -14,10 +14,10 @@ test('a sponsored road uses one slot, opens once and changes just its route duri
   let state = newRealm(0);
   local(state, 'barleywick').built.push('market');
   const plan = workTerms(state, local(state, 'barleywick'), 'road', 'reedmere');
-  assert.match(plan.text, /\+5 loads/);
+  assert.match(plan.text, /\+8 loads/);
   assert.equal(commission(state, 'reedmere', 'road', 'highfell'), state);
   state = commission(state, 'barleywick', 'road', 'reedmere');
-  assert.equal(state.silver, 72);
+  assert.equal(state.silver, 124 - WORKS.road.cost);
   assert.equal(commission(state, 'reedmere', 'road', 'barleywick'), state);
   assert.equal(commission(state, 'barleywick', 'granary'), state);
   state = advance(state, 3);
@@ -78,11 +78,13 @@ test('upland terraces benefit worked marginal plots and the kiln depends on loca
   local(plainKiln, 'reedmere').built = ['granary'];
   const wet = realm => advanceSeason(realm, { weather: 'rain' });
   const crop = realm => local(wet(realm), 'reedmere').report;
-  assert.equal(crop(state).fieldHarvest - crop(plainKiln).fieldHarvest, 3);
+  assert.ok(crop(state).dried > 0);
+  assert.equal(crop(state).harvest - crop(plainKiln).harvest, crop(state).dried);
+  assert.equal(local(advanceSeason(state, {weather: 'mild'}), 'reedmere').report.dried, 0);
   assert.ok(crop(state).rot < crop(plainKiln).rot);
   assert.match(wet(state).lastRot.detail, /sound granary, drying kiln/);
   local(state, 'reedmere').worn = ['granary'];
-  assert.equal(crop(state).fieldHarvest, crop(plainKiln).fieldHarvest);
+  assert.equal(crop(state).dried, 0);
 });
 
 test('Greenholt trades fertile soil for cheaper repairs on roads that carry timber', () => {
@@ -91,21 +93,21 @@ test('Greenholt trades fertile soil for cheaper repairs on roads that carry timb
   state = advance(commission(state, 'greenholt', 'timber'), 3);
   const forest = local(state, 'greenholt');
   forest.fertilePlots = 12;
-  assert.equal(goodCommons(forest), 8);
+  assert.equal(goodCommons(forest), 10);
   const hill = local(state, 'highfell');
   hill.built = ['granary'];
   hill.serviced = { granary: 0 };
   state.turn = 25;
-  assert.equal(repairCost('granary', state, hill.id), 11);
-  assert.equal(repairCost('granary', state, 'reedmere'), 21);
+  assert.equal(repairCost('granary', state, hill.id), 2);
+  assert.equal(repairCost('granary', state, 'reedmere'), 15);
   const repaired = repair(state, hill.id, 'granary');
-  assert.equal(repaired.silver, state.silver - 11);
+  assert.equal(repaired.silver, state.silver - 2);
   assert.match(repaired.chronicle[0].detail, /Greenholt supplied/);
   state.embargoes['greenholt-highfell'] = state.turn + 2;
-  assert.equal(repairCost('granary', state, hill.id), 21);
+  assert.equal(repairCost('granary', state, hill.id), 15);
   forest.worn = ['timber'];
   assert.equal(goodCommons(forest), 12);
-  assert.equal(repairCost('market', state, 'greenholt'), 24);
+  assert.equal(repairCost('market', state, 'greenholt'), 16);
 });
 
 test('the royal bench funds mediation only while sound and accepted by both reeves', () => {
@@ -119,9 +121,14 @@ test('the royal bench funds mediation only while sound and accepted by both reev
   assert.equal(fee(), 6);
   local(state, 'highfell').claimant = false;
   local(state, 'highfell').record.push({ kind: 'judgment', turn: state.turn - 1, neighbor: 'greenholt', outcome: 'lost', hearing: 'repayment-old' });
-  assert.equal(fee(), 2);
+  assert.equal(fee(), 0);
   const settled = rule(state, hearing.id, 'settle');
-  assert.equal(settled.silver, state.silver - 2);
+  assert.equal(settled.silver, state.silver);
+  assert.equal(advanceSeason(settled).summary.circuitSaving, 12);
+  assert.equal(advanceSeason(advanceSeason(settled)).summary.circuitSaving, 0);
+  local(state, 'highfell').claimant = true;
+  assert.equal(advanceSeason(rule(state, hearing.id, 'settle')).summary.circuitSaving, 0);
+  local(state, 'highfell').claimant = false;
   assert.match(settled.chronicle[0].detail, /courthouse covers/);
   local(state, 'kingsbridge').worn = ['court'];
   assert.equal(fee(), 12);
@@ -162,4 +169,89 @@ test('fair dues from real shipments can lead to a compensation hearing and an en
   assert.match(dispute.cause, /compensation claim went delegated/);
   state = advanceSeason(rule(state, dispute.id, 'claimant'));
   assert.equal(local(state, dispute.shire).report.recovered, dispute.amount);
+});
+
+test('market receipts require traffic and extra handling capacity requires route trust', () => {
+  const s = newRealm(0);
+  local(s, 'barleywick').built.push('market');
+  const plain = structuredClone(s);
+  local(plain, 'barleywick').built = [];
+  assert.equal(loads(s), loads(plain));
+  s.routes['barleywick-reedmere'] = plain.routes['barleywick-reedmere'] = 3;
+  assert.equal(loads(s) - loads(plain), 4);
+  local(s, 'reedmere').homes = 78;
+  local(s, 'reedmere').grain = 0;
+  const busy = local(advanceSeason(s), 'barleywick').report;
+  assert.ok(busy.marketDues > 0);
+  for (const sh of s.shires) sh.grain = 100;
+  const quiet = local(advanceSeason(s), 'barleywick').report;
+  assert.equal(quiet.marketDues, 0);
+  local(s, 'barleywick').built = [];
+  assert.equal(quiet.silver, local(advanceSeason(s), 'barleywick').report.silver - 1);
+});
+
+test('ditches protect flooded marshes while ordinary dry fields gain no harvest', () => {
+  const s = newRealm(0);
+  s.turn = 1;
+  for (const sh of s.shires) sh.built.push('drainage');
+  const bare = structuredClone(s);
+  for (const sh of bare.shires) sh.built = [];
+  for (const weather of ['mild', 'flood']) {
+    const d = advanceSeason(s, { weather }),
+      b = advanceSeason(bare, { weather });
+    const gain = (id) => local(d, id).report.harvest - local(b, id).report.harvest;
+    assert.equal(gain('reedmere'), weather === 'flood' ? 34 : 0);
+    assert.equal(gain('greenholt'), 0);
+  }
+});
+
+test('granary receipts debit surplus grain only after feeding households and retaining a reserve', () => {
+  const s = newRealm(0);
+  const host = local(s, 'barleywick');
+  host.built.push('granary');
+  host.grain = 125;
+  const rich = local(advanceSeason(s), 'barleywick').report;
+  assert.equal(rich.grainDues, 4);
+  assert.equal(
+    rich.opening + rich.harvest + rich.bought - rich.sent - rich.eaten - rich.loss - rich.grainDues,
+    rich.closing,
+  );
+  host.grain = 0;
+  const lean = local(advanceSeason(s), 'barleywick').report;
+  assert.equal(lean.grainDues, 0);
+});
+
+test('a paved road pays its sponsor for grain carried on that road only', () => {
+  const s = newRealm(0);
+  const farm = local(s, 'barleywick');
+  farm.built = ['road'];
+  farm.roadTo = 'reedmere';
+  farm.grain = 125;
+  local(s, 'reedmere').homes = 78;
+  local(s, 'reedmere').grain = 0;
+  const busy = advanceSeason(s);
+  const receipts = local(busy, 'barleywick').report;
+  const shipped = local(busy, 'reedmere').report.partners.find((p) => p.id === 'barleywick').grain;
+  assert.equal(receipts.roadRevenue, Math.min(12, shipped));
+  for (const sh of s.shires) sh.grain = 100;
+  assert.equal(local(advanceSeason(s), 'barleywick').report.roadRevenue ?? 0, 0);
+});
+
+test('the fair takes neither grain nor rents without an ordinary abbey shipment', () => {
+  const state = newRealm(0);
+  local(state, 'thornabbey').built.push('fair');
+  for (const shire of state.shires) shire.grain = 110;
+  const quiet = advanceSeason(state);
+  assert.equal(local(quiet, 'thornabbey').report.fairRevenue ?? 0, 0);
+  assert.ok(quiet.shires.every((s) => !s.report.fairDue));
+});
+
+test('a toll arbiter uses the royal bench only when the local reeve accepts it', () => {
+  const state = newRealm(0);
+  const toll = state.petitions.find((p) => p.kind === 'toll');
+  local(state, 'kingsbridge').built.push('court');
+  const fee = () => petitionDetails(state, toll).options.find((o) => o.id === 'arbitrate').cost;
+  assert.equal(fee(), 0);
+  local(state, toll.shire).claimant = true;
+  assert.equal(fee(), 16);
 });
