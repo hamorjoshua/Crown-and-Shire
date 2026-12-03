@@ -50,3 +50,98 @@ Upholding a local toll grants a six-season charter. Halfway through, traders can
 The last table in `npm run balance:sweep` covers 16 seeded 100-season reigns that uphold local tolls and delegate grain requests. Each time an appeal opens, both rulings are replayed from the same state through the original expiry, with identical weather and no further intervention during the comparison. The main timeline confirms the appeal and continues. The shorter `npm run balance` includes the same experiment for the opening seed.
 
 Of 597 charters whose entire term fit the sweep, 344 drew an appeal. Buying out the toll reduced cumulative realm-wide grain shortfalls in 96 hearings, increased them in 7 and left them equal in 241. Across those paired windows, buyouts avoided a net 368 grain of shortfall and left the treasury with a net 6,185 less silver. Grain can still be limited by available stock, other tolls or closed roads. Compare the petition’s forecast with the compensation and remaining revenue before ruling.
+
+## Winning the reeves back
+
+Open **Council**, choose a shire, and expand its reeve’s record. A reeve who backs the claimant recalls a particular injury. Their words beneath the record heading explain what they are waiting for. Once legitimacy recovers, the Crown can receive one returning reeve each season. The local record and Chronicle name both the injury and the act that answered it.
+
+| What the reeve remembers | What the Crown can do |
+| --- | --- |
+| A lost or unheard case between shires | Find for that shire in a later dispute, or settle at a working Kingsbridge bench. A reeve seeking justice will attend once authority recovers. |
+| Denied grain or a famine | Buy relief, requisition grain from a neighbor or enforce a shipment. For a single slight, a sound new granary or productive fields can also suffice. After famine or repeated refusals, the shire needs both grain on the table and provision for another harvest. A completed or repaired granary, fields that close a shortfall, or a storage inquiry that actually salvages grain can supply the latter. |
+| A failed work | Repair it in the local works slot. Alternatively, hear the reeve in person and finish another useful work in that shire. A visit costs silver and raises mediation costs for the neighbors passed over. |
+| Requisitioned grain or unpaid fair dues | Pay the shire’s compensation claim or enforce repayment. A partial delivery reduces the debt by the grain received. Once authority recovers, a royal visit can bring an old unpaid claim back to court. |
+| A denied land hearing | Survey plots, grant a town charter with retained dues when available, or visit to recognize plots the reeve actually opened under local terms. |
+| A toll grievance or an objection to supplying road crews | Arbitrate safe passage, buy out the charter or visit the aggrieved shire. |
+
+After repeated injuries, the reeve also wants an independent hearing or another kind of redress. A second visit alone cannot settle repeated road refusals. A reconciled reeve who suffers the same kind of wrong can back the claimant again in the first season of weak authority.
+
+Reeves notice the order of Crown remedies. One left waiting asks for more time after their own grievance is answered. Overlooking an affordable hearing makes the wait longer and the first such slight can cost legitimacy. A judgment or repayment made at another claimant supporter’s expense adds its own delay. Their record names the favored shire. A reeve with a justice grievance can refuse an offer of relief. A refused offer costs one legitimacy and up to two silver in preparation, and the hearing stays open. Each returning reeve restores up to five legitimacy.
+
+### Matched crisis comparison
+
+Run `npm run balance -- --reeves`. Five opening policies vary the grain and toll rulings, the first work commissioned and the treatment of later hearings. Each comparison ruler inherits the same save on each seed and plays another 40 seasons. All use the same levy rule when the treasury runs low.
+
+The attentive ruler orders remedies around expiring hearings, low authority and the time each reeve has waited. **Cheap order** keeps the same preferences within each hearing and sorts the available remedies by cost. **Cheap first** also picks the cheapest option within a hearing, even when the reeve will refuse it.
+
+| Ruler | First returns in the first 20 realms (119 defectors) | Mean final legitimacy |
+| --- | ---: | ---: |
+| Attentive | 59 | 56.5 |
+| Cheap order | 46 | 46.0 |
+| Cheap first | 35 | 33.9 |
+| Authority only | 0 | 13.9 |
+| Ignore defectors | 0 | 0.0 |
+
+| Ruler across all 25 realms | First returns / 148 | Mean seasons to return | Loyal at finish | Realms ending at 40+ / 25 | Mean final legitimacy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Attentive | 69 | 15.9 | 69 | 19 | 56.9 |
+| Cheap order | 61 | 16.5 | 61 | 16 | 49.0 |
+| Cheap first | 43 | 13.3 | 40 | 12 | 34.6 |
+| Authority only | 0 | — | 0 | 2 | 12.2 |
+| Ignore defectors | 0 | — | 0 | 0 | 0.0 |
+
+| Ruler across all 25 realms | Competing remedies recorded | Reeve-seasons delayed by competing remedies | Refused offers |
+| --- | ---: | ---: | ---: |
+| Attentive | 23 | 24 | 0 |
+| Cheap order | 20 | 20 | 0 |
+| Cheap first | 57 | 18 | 156 |
+
+A rivalry delay counts only seasons when the reeve had a fitting answer, authority was sufficient, and the wait would otherwise have elapsed. In seed 1, Kingsbridge’s road judgment added a wait for Highfell. Cheap first created more rivalries, while many of its reeves never reached the point where a rivalry was the only remaining delay. Its shorter mean return time covers the 43 who returned. After the first original return in each attentive realm, further returns restored 250 legitimacy in total, while short harvests cost 360 and direct rulings cost a net 204. The script prints the full end-of-run breakdown, returns by grievance and individual remaining blockers.
+
+### The 56 unreconciled reeves in the preceding run
+
+The prior PR revision (`0a1a880`) returned 92 out of 148. This is the diagnosis for the 56 from that run. Authority takes precedence in the table. For the remaining cases, the diagnosis uses the final grievance and the affordable options the ruler actually saw during play.
+
+| Grievance | Authority never recovered | No affordable remedy surfaced | Wait or return queue unfinished | Attempted remedy fell short | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hunger | 25 | 1 | 1 | 1 | 28 |
+| Justice | 7 | 0 | 0 | 0 | 7 |
+| Land | 5 | 10 | 0 | 0 | 15 |
+| Road | 3 | 0 | 1 | 0 | 4 |
+| Failed work | 1 | 0 | 0 | 0 | 1 |
+| Grain debt | 1 | 0 | 0 | 0 | 1 |
+| **Total** | **42** | **11** | **2** | **1** | **56** |
+
+<details>
+<summary>Shires and reasons from the preceding run</summary>
+
+Each number is a seed index in the 25-realm run.
+
+| Grievance | Reason | Seed and shire |
+| --- | --- | --- |
+| Hunger | Authority never recovered | 3 Greenholt and Reedmere. 4 Highfell, Greenholt, Kingsbridge, Barleywick and Reedmere. 8 Reedmere. 15 Greenholt, Kingsbridge and Reedmere. 18 Highfell, Greenholt, Kingsbridge, Reedmere and Thorn Abbey. 19 Greenholt, Kingsbridge, Reedmere and Thorn Abbey. 24 Highfell, Greenholt, Kingsbridge, Reedmere and Thorn Abbey. |
+| Hunger | No affordable remedy surfaced | 10 Barleywick. |
+| Hunger | Wait or return queue unfinished | 16 Kingsbridge. |
+| Hunger | Attempted remedy fell short | 23 Kingsbridge still needed an answer to its original famine. |
+| Justice | Authority never recovered | 3 Kingsbridge and Thorn Abbey. 4 Thorn Abbey. 8 Kingsbridge. 15, 18 and 24 Barleywick. |
+| Land | Authority never recovered | 3 Barleywick. 8 Greenholt and Thorn Abbey. 15 Highfell and Thorn Abbey. |
+| Land | No affordable remedy surfaced | 1 Barleywick and Thorn Abbey. 5 Highfell and Thorn Abbey. 9 and 12 Thorn Abbey. 13 Kingsbridge. 17 Barleywick. 20 and 25 Thorn Abbey. |
+| Road | Authority never recovered | 3, 8 and 19 Highfell. |
+| Road | Wait or return queue unfinished | 7 Kingsbridge. |
+| Failed work | Authority never recovered | 8 Barleywick. |
+| Grain debt | Authority never recovered | 19 Barleywick. |
+
+</details>
+
+### Why the original attentive ruler finished at 58.1
+
+Replaying the original 20 crises at `dfa6f76`, mean legitimacy was 44.7 when the third original reeve first returned and 58.1 at the finish. Across the subsequent seasons, hearing deadlines cost 313 points, short harvests cost 181, and setbacks at high standing cost 81 (46 for road failures, 22 for damaged harvests with thin stores, seven for worn works and six for serious shortages). Productive harvests and Crown rulings offset those losses. Seventeen attentive realms ended at or above 40. For the original authority-only ruler, nine of 20 ended there, although 18 had reached it during play.
+
+| Original seed index | Season | Original reeves who defected again and their recorded reasons |
+| ---: | ---: | --- |
+| 3 | 70 | Highfell’s market fell out of service again. |
+| 3 | 72 | Greenholt and Barleywick each left a land hearing without new plots. |
+| 4 | 62 | Highfell lacked 13 of 34 grain. Greenholt’s land hearing closed without plots. |
+| 14 | 65 | Highfell lost a short-shipment case to Barleywick. Greenholt and Barleywick each left a land hearing without plots. |
+
+Those eight belonged to the original cohort. Kingsbridge, which joined later, also defected again after a famine on seed index 3.

@@ -4,7 +4,7 @@ import './style.css';
 import { icon } from './icons.js';
 import {
   LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, workTerms, remainingCommons, goodCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
-  crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
+  claimantRequest, crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
 
@@ -269,7 +269,7 @@ function petitionPanel(full = false, forecast) {
         ${detail.options.map((option, index) => {
           const disabled = option.disabled || (option.cost ?? 0) > state.silver;
           return button('rule', '',
-            `<span class="directive-icon">${icon(option.icon)}</span><span class="directive-content"><strong>${option.name}</strong><small>${option.cost > state.silver ? 'The treasury is short of silver.' : strip(option.text)}</small>${!disabled && outlook[option.id] ? `<small class="directive-outlook">${strip(outlook[option.id])}</small>` : ''}</span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}</span>` : icon('chevron-right')}`,
+            `<span class="directive-icon">${icon(option.icon)}</span><span class="directive-content"><strong>${option.name}</strong><small>${option.cost > state.silver ? 'The treasury is short of silver.' : strip(option.text)}</small>${!disabled && !option.refusal && outlook[option.id] ? `<small class="directive-outlook">${strip(outlook[option.id])}</small>` : ''}</span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}</span>` : icon('chevron-right')}`,
             `directive${index === 0 ? ' primary' : ''}`, `data-value="${option.id}" data-petition="${petition.id}" ${disabled ? 'disabled' : ''}`);
         }).join('')}
       </div>
@@ -373,6 +373,7 @@ function selectedShirePanel(forecast) {
       ${forecastPanel(forecast, shire.id)}
       <details data-reeve="${shire.id}"><summary>Reeve ${info.reeve}’s record (${shire.record.length})</summary>
         <p>${strip(crownHistory(state, shire))}</p>
+        ${shire.claimant ? `<p>Reeve ${info.reeve}: “${strip(claimantRequest(state, shire))}”</p>` : ''}
         ${shire.record.length ? `<ul class="shire-effects">${shire.record.slice().reverse().map(event =>
           `<li><strong>${dateLabel(event.turn)}</strong><p>${strip(event.detail)}</p></li>`).join('')}</ul>` : '<p class="muted">No events recorded yet.</p>'}
       </details>
@@ -430,7 +431,7 @@ function realmConditions() {
   return `<section class="panel"><div class="shire-detail"><h2>Land and works</h2>
     <p>Legitimacy ${state.legitimacy}/100. Below ${LOW_AUTHORITY}, crowded shires settle land claims locally and aggrieved reeves can refuse court orders. Three seasons of weak authority can draw them to a rival claimant. From ${HIGH_AUTHORITY}, they can petition for town charters. At that standing, feeding all six shires earns 1 legitimacy. Serious shortages, harvest damage where reserves run thin, waiting disputes, failed roads and newly worn works each put that standing at risk. At 90, three shires with less than half a season in reserve also cost a point. The Chronicle records these losses.</p>
     <ul class="shire-effects">${rows.join('')}</ul>
-    ${state.shires.some(s => s.claimant) ? `<p>To recall the reeves, restore legitimacy to 40 and give helpful rulings in three separate seasons. Hear cases before they lapse. Seasons credited: ${Math.min(3, state.trustSeasons ?? 0)}/3.</p>` : ''}
+    ${state.shires.some(s => s.claimant) ? `<p>Each reeve’s record names the grievance they want answered. Restored authority lets them hear the Crown again.</p>` : ''}
     ${state.lastRoadFailure ? `<details><summary>Last road failure · ${dateLabel(state.lastRoadFailure.turn)}</summary><p>${strip(state.lastRoadFailure.detail)}</p></details>` : ''}
     ${state.lastRot ? `<details><summary>Last grain rot · ${dateLabel(state.lastRot.turn)}</summary><p>${strip(state.lastRot.detail)}</p></details>` : ''}
     </div></section>`;
@@ -623,7 +624,8 @@ app.addEventListener('click', (event) => {
     }
     case 'rule': {
       const next = rule(state, petition, value);
-      if (next !== state) message = 'Ruling recorded in the Chronicle.';
+      if (next !== state) message = next.petitions.find(p => p.id === petition)?.refusedOffers?.includes(value) ?
+        'The reeve refused the offer.' : 'Ruling recorded in the Chronicle.';
       state = next;
       break;
     }
