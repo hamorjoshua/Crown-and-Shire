@@ -114,7 +114,11 @@ test('a shortage after a shipment cut reaches both attentive and unattended cour
         assert.ok(hearing.cause.includes(`received ${before} grain`));
         assert.ok(hearing.cause.includes(`only ${after}`));
         assert.equal(hearing.amount, Math.min(before - after, report.shortage + (hearing.reserve ?? 0)));
-        const settlement = rule(state, hearing.id, 'settle');
+        const fee = petitionDetails(state, hearing).options.find(o => o.id === 'settle').cost;
+        if (state.silver < fee) assert.equal(rule(state, hearing.id, 'settle'), state);
+        // Exercise the paid settlement on this organically generated shipment claim.
+        const funded = { ...state, silver: Math.max(state.silver, fee) };
+        const settlement = rule(funded, hearing.id, 'settle');
         assert.equal(shire(state, seller).grain, shire(settlement, seller).grain);
         assert.equal(settlement.pendingJudgments[0].amount, Math.ceil(hearing.amount / 2));
         const next = advanceSeason(reload(settlement));
@@ -122,7 +126,7 @@ test('a shortage after a shipment cut reaches both attentive and unattended cour
         assert.equal(next.pendingJudgments, undefined);
         for (const s of next.shires) {
           const r = s.report;
-          assert.equal(r.opening + r.harvest + r.bought - r.sent - r.eaten - r.loss, r.closing);
+          assert.equal(r.opening + r.harvest + r.bought - r.sent - r.eaten - r.loss - r.grainDues, r.closing);
         }
       }
       assert.ok(hearing, `seed ${seed}, attentive ${attentive}`);

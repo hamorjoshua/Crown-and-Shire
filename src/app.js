@@ -360,7 +360,7 @@ function selectedShirePanel(forecast) {
   const report = shire.report;
   const status = shireStatus(shire);
   const effects = shireEffects(state, shire.id);
-  const quantities = [['Opening stores', report?.opening], ['Harvest', report?.harvest], ['Traded in', report?.bought], ['Traded out', report?.sent], ...(report?.recovered ? [['Court repayment received', report.recovered]] : []), ...(report?.repaid ? [['Court repayment sent', report.repaid]] : []), ['Households ate', report?.eaten], ['Storage loss', report?.loss], ['Closing stores', report?.closing]];
+  const quantities = [['Opening stores', report?.opening], ['Harvest', report?.harvest], ['Traded in', report?.bought], ['Traded out', report?.sent], ...(report?.recovered ? [['Court repayment received', report.recovered]] : []), ...(report?.repaid ? [['Court repayment sent', report.repaid]] : []), ['Households ate', report?.eaten], ['Storage loss', report?.loss], ...(report?.grainDues ? [['Surplus remitted as dues', report.grainDues]] : []), ['Closing stores', report?.closing]];
   return `<section class="panel shire-panel">
     <div class="panel-header"><div class="panel-heading"><span class="heading-icon">${icon(info.icon)}</span><h2>${info.name}</h2></div>
       <span class="status ${status.toLowerCase()}"><i></i>${status}</span></div>
@@ -378,7 +378,7 @@ function selectedShirePanel(forecast) {
       </details>
       <h3>Grain ledger</h3>
       ${report ? `<div class="grain-ledger">${quantities.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
-        <p class="muted">${shire.extraPlots ? `The harvest includes ${report.fieldHarvest ?? 0} grain from ${report.workedPlots ?? 0} worked expansion plots. ${report.fodder ? `Winter fodder claimed ${report.fodder} grain. ` : ''}` : ''}${report.shortage ? `${report.shortage} grain short this season.` : 'Local households had enough grain this season.'} ${report.partners.map((partner) => `${strip(partner.name)} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}
+        <p class="muted">${shire.extraPlots ? `The harvest includes ${report.fieldHarvest ?? 0} grain from ${report.workedPlots ?? 0} worked expansion plots. ${report.fodder ? `Winter fodder claimed ${report.fodder} grain. ` : ''}` : ''}${report.shortage ? `${report.shortage} grain short this season.` : 'Local households had enough grain this season.'} ${report.fairDue ? `The abbey retained ${report.fairDue} grain in fair dues before delivery. ` : ''}${report.fairRevenue ? `Fair receipts added ${report.fairRevenue} silver to the abbey’s dues. ` : ''}${report.marketDues ? `Stall dues added ${report.marketDues} silver before local tax reductions. ` : ''}${report.dried ? `The kiln recovered ${report.dried} grain from the wet harvest. ` : ''}${report.roadRevenue ? `Royal road receipts added ${report.roadRevenue} silver. ` : ''}${report.partners.map((partner) => `${strip(partner.name)} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}
       ${effects.length ? `<h3>Agreements and disputes</h3>
         <ul class="shire-effects">${effects.map(({ label, detail, expires }) =>
           `<li><strong>${strip(label)}</strong>${expires != null ? `<span>Through ${dateLabel(expires)}</span>` : ''}<p>${strip(detail)}</p></li>`).join('')}</ul>` : ''}
@@ -404,8 +404,8 @@ function selectedShirePanel(forecast) {
           }).join('')}</details>`;
         }
         if (built && workAge(shire, kind, state.turn) >= REPAIR_AGE) {
-          const cost = repairCost(kind);
-          return button('repair', '', `<span class="heading-icon">${icon('wrench')}</span><span><strong>Repair ${work.name.toLowerCase()}</strong><small>Age ${workAge(shire, kind, state.turn)} seasons. Benefits stop at ${WORN_AGE}. Repairs occupy the works slot for two seasons.</small></span><span class="directive-cost">${cost} silver</span>`,
+          const cost = repairCost(kind, state, shire.id);
+          return button('repair', '', `<span class="heading-icon">${icon('wrench')}</span><span><strong>Repair ${work.name.toLowerCase()}</strong><small>Age ${workAge(shire, kind, state.turn)} seasons. Benefits stop at ${WORN_AGE}. Repairs occupy the works slot for two seasons.${cost < repairCost(kind) ? ' Includes Greenholt’s timber discount.' : ''}</small></span><span class="directive-cost">${cost} silver</span>`,
             'directive', `data-value="${kind}" ${shire.project || cost > state.silver ? 'disabled' : ''}`);
         }
         const building = shire.project?.kind === kind;
@@ -428,7 +428,7 @@ function realmConditions() {
       ${works.length ? `<p>${works.join(' · ')}</p>` : ''}</li>`;
   });
   return `<section class="panel"><div class="shire-detail"><h2>Land and works</h2>
-    <p>Legitimacy ${state.legitimacy}/100. Below ${LOW_AUTHORITY}, crowded shires settle land claims locally and aggrieved reeves can refuse court orders. Three seasons of weak authority can draw them to a rival claimant. From ${HIGH_AUTHORITY}, they can petition for town charters.</p>
+    <p>Legitimacy ${state.legitimacy}/100. Below ${LOW_AUTHORITY}, crowded shires settle land claims locally and aggrieved reeves can refuse court orders. Three seasons of weak authority can draw them to a rival claimant. From ${HIGH_AUTHORITY}, they can petition for town charters. At that standing, feeding all six shires earns 1 legitimacy. Serious shortages, harvest damage where reserves run thin, waiting disputes, failed roads and newly worn works each put that standing at risk. At 90, three shires with less than half a season in reserve also cost a point. The Chronicle records these losses.</p>
     <ul class="shire-effects">${rows.join('')}</ul>
     ${state.shires.some(s => s.claimant) ? `<p>To recall the reeves, restore legitimacy to 40 and give helpful rulings in three separate seasons. Hear cases before they lapse. Seasons credited: ${Math.min(3, state.trustSeasons ?? 0)}/3.</p>` : ''}
     ${state.lastRoadFailure ? `<details><summary>Last road failure · ${dateLabel(state.lastRoadFailure.turn)}</summary><p>${strip(state.lastRoadFailure.detail)}</p></details>` : ''}
