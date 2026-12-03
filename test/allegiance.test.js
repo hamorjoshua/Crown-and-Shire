@@ -53,7 +53,7 @@ test('each reeve answers for their own shire, with one dated return per season e
   assert.notEqual(back(local(s, 'highfell')).turn, back(local(s, 'reedmere')).turn);
 });
 
-test('only the failed work returning to service reconciles its reeve', () => {
+test('repairing a different worn work leaves the original grievance open', () => {
   let s = opening();
   const hill = local(s, 'highfell');
   hill.built = ['market', 'granary'];
@@ -68,7 +68,7 @@ test('only the failed work returning to service reconciles its reeve', () => {
   assert.match(back(local(s, hill.id)).detail, /Market hall restored/);
 });
 
-test('a completed granary or a productive grant can answer hunger, and only a grant answers a land claim', () => {
+test('a completed granary or a productive grant can answer hunger, and a land claimant needs plots', () => {
   for (const remedy of ['granary', 'allot']) {
     let s = opening();
     defect(s, 'reedmere', hunger);
@@ -96,16 +96,21 @@ test('a completed granary or a productive grant can answer hunger, and only a gr
   assert.match(back(local(s, 'highfell')).detail, /4 farming plots added/);
 });
 
-test('a famine or repeated unheard petitions take sustained local recovery', () => {
+test('a famine or repeated unheard petitions need both grain and lasting provision', () => {
   for (const repeated of [false, true]) {
     let s = opening();
     defect(s, 'reedmere', repeated ? hunger : { kind: 'famine', detail: 'A third of our grain was missing.' },
       repeated ? [{ ...hunger, turn: 29 }] : []);
     s = season(hear(s, grain('reedmere'), 'relief'));
     assert.ok(local(s, 'reedmere').claimant);
-    assert.match(claimantRequest(s, local(s, 'reedmere')), /time/);
-    s = season(s);
-    assert.ok(back(local(s, 'reedmere')));
+    assert.match(claimantRequest(s, local(s, 'reedmere')), /sound storage/);
+    for (let i = 0; i < 3; i++) s = season(s);
+    assert.ok(local(s, 'reedmere').claimant, 'time alone cannot supply the second remedy');
+    s = commission(s, 'reedmere', 'granary');
+    for (let i = 0; i < 4; i++) s = season(s);
+    const returned = back(local(s, 'reedmere'));
+    assert.match(returned.detail, /bought 22 grain/);
+    assert.match(returned.detail, /Granary completed/);
   }
 });
 
@@ -133,6 +138,8 @@ test('a repayment ordered for one defector deepens the other’s grievance, and 
   assert.ok(local(s, 'reedmere').claimant);
   s = season(hear(s, shipment('reedmere', 'highfell'), 'claimant'));
   assert.ok(local(s, 'reedmere').claimant, 'the additional adverse judgment lengthens reconciliation');
+  assert.match(claimantRequest(s, local(s, 'reedmere')), /hear us/);
+  s = season(takeRoyalAction(s, 'reedmere', 'visit'));
   s = season(s);
   assert.ok(back(local(s, 'reedmere')));
 });
@@ -227,4 +234,64 @@ test('a paper land grant whose fields produce no grain cannot answer a food grie
   assert.equal(shire.report.workedPlots, 0);
   assert.ok(shire.claimant);
   assert.ok(!shire.record.some(e => e.kind === 'grantHarvest'));
+});
+
+test('a visited shire can accept a completed local investment in place of a failed work', () => {
+  let s = opening();
+  const hill = local(s, 'highfell');
+  hill.built.push('market');
+  hill.worn = ['market'];
+  hill.serviced = { market: 0 };
+  defect(s, hill.id, { kind: 'failure', work: 'market', detail: 'Our market failed.' });
+  s = season(season(commission(s, hill.id, 'terraces')));
+  assert.ok(local(s, hill.id).claimant);
+  s = season(takeRoyalAction(s, hill.id, 'visit'));
+  assert.ok(local(s, hill.id).worn.includes('market'));
+  assert.match(back(local(s, hill.id)).detail, /terraces completed/i);
+  assert.ok(local(s, 'greenholt').record.some(e => e.action === 'visit' && e.surcharge > 0));
+});
+
+test('a famine can be answered by a neighbor’s grain and an inquiry that actually saves stocks', () => {
+  let s = opening();
+  defect(s, 'reedmere', { kind: 'famine', detail: 'We went hungry.' });
+  s = hear(s, grain('reedmere'), 'requisition');
+  const delivery = local(s, 'reedmere').record.find(e => e.kind === 'grainDelivery');
+  assert.ok(delivery.amount > 0);
+  assert.equal(local(s, delivery.from).record.at(-1).amount, delivery.amount);
+  s = season(takeRoyalAction(s, 'reedmere', 'inquiry'));
+  assert.ok(local(s, 'reedmere').record.some(e => e.kind === 'audit' && e.saved > 0));
+  s = season(s);
+  assert.match(back(local(s, 'reedmere')).detail, /sent us .* grain/);
+  assert.match(back(local(s, 'reedmere')).detail, /salvaged/);
+});
+
+test('repeated visits cannot substitute for reopening a road after repeated refusals', () => {
+  let s = opening();
+  const toll = { kind: 'refused', request: 'toll', detail: 'The toll stands.' };
+  defect(s, 'greenholt', toll, [{ ...toll, turn: 29 }]);
+  s = season(takeRoyalAction(s, 'greenholt', 'visit'));
+  for (let i = 0; i < 3; i++) s = season(s);
+  s = season(takeRoyalAction(s, 'greenholt', 'visit'));
+  assert.ok(local(s, 'greenholt').claimant);
+  assert.match(claimantRequest(s, local(s, 'greenholt')), /carriers/);
+  s = season(hear(s, { kind: 'toll', shire: 'greenholt' }, 'arbitrate'));
+  s = season(s);
+  assert.ok(back(local(s, 'greenholt')));
+});
+
+test('recognizing a shire’s own land settlement requires plots and a subsequent royal visit', () => {
+  let s = opening();
+  s.legitimacy = 30;
+  const hill = local(s, 'highfell');
+  hill.homes = 73;
+  hill.landPressure = 8;
+  defect(s, hill.id, { kind: 'land', result: 'no ruling', detail: 'We sought plots.' });
+  s = season(s);
+  assert.ok(local(s, hill.id).record.some(e => e.kind === 'land' && e.plots > 0));
+  assert.ok(local(s, hill.id).localDuesUntil > s.turn);
+  s.legitimacy = 50;
+  s = season(s);
+  assert.ok(local(s, hill.id).claimant);
+  s = season(takeRoyalAction(s, hill.id, 'visit'));
+  assert.match(back(local(s, hill.id)).detail, /plots locally/);
 });

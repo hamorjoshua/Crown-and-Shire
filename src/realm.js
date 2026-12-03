@@ -163,7 +163,7 @@ function pressForLand(state) {
     shire.landPressure = 0;
     const decision = localPlots ? `opens ${localPlots} plots locally` : 'protects the existing commons because stores are below a season’s demand';
     const cause = `${detail} With legitimacy at ${state.legitimacy}, the reeve ${decision} and retains up to 2 silver in dues for six seasons.`;
-    remember(state, shire, 'land', cause, { result: 'a local settlement' });
+    remember(state, shire, 'land', cause, { result: 'a local settlement', plots: localPlots });
     addEntry(state, 'ruling', 'The shire settles its own land claim', cause, shire.id);
     return;
   }
@@ -528,6 +528,7 @@ function settleTrade(state) {
       Math.ceil(needs(buyer) * 1.08) - buyer.grain));
     if (moved) {
       moveGrain(buyer, seller, moved);
+      remember(state, buyer, 'grainDelivery', `Under the Crown’s order, ${shireInfo(seller.id).name} sent us ${moved} grain.`, { amount: moved, from: seller.id, hearing: order.hearing });
       used.set(key, moved);
     }
     addEntry(state, 'trade', 'The court’s shipment comes due',
@@ -924,7 +925,7 @@ function disputeDetails(state, p) {
   const options = [
     { id: 'claimant', name: `Find for ${shireInfo(p.shire).name}`, icon: 'scale', text: favorClaimant },
     { id: 'respondent', name: `Find for ${shireInfo(p.other).name}`, icon: 'landmark', text: favorRespondent },
-    { id: 'settle', name: 'Broker a settlement', icon: 'hand-coins', cost: fee, text: [compromise, terms, ...(court ? [`Kingsbridge’s courthouse covers up to ${saving} silver.${keepsCircuitAtBench(state, p) ? " The circuit will sit here for four seasons." : ""}`] : []), ...reactions.map(e => e.detail)].join(' ') },
+    { id: 'settle', bench: court, name: 'Broker a settlement', icon: 'hand-coins', cost: fee, text: [compromise, terms, ...(court ? [`Kingsbridge’s courthouse covers up to ${saving} silver.${keepsCircuitAtBench(state, p) ? " The circuit will sit here for four seasons." : ""}`] : []), ...reactions.map(e => e.detail)].join(' ') },
     { id: 'decline', name: 'Leave it to both shires', icon: 'minus', text: `Lose ${DELEGATION_COST} legitimacy. Both reeves record the delegation.` },
   ];
   const remaining = PETITION_SEASONS + p.opened - state.turn;
@@ -949,7 +950,7 @@ function judgeDispute(state, p, ruling) {
   }
   if (ruling === 'claimant' || ruling === 'settle') {
     const debt = p.kind === 'repayment' ? p.debt ?? citedTaking(claimant, p.other, p.cause) : undefined;
-    (state.pendingJudgments ??= []).push({ kind: p.kind, from: p.other, to: p.shire, until: p.until, ...(debt != null && { debt }),
+    (state.pendingJudgments ??= []).push({ kind: p.kind, hearing: p.id, from: p.other, to: p.shire, until: p.until, ...(debt != null && { debt }),
       amount: ruling === 'settle' ? Math.ceil((p.amount ?? FRANCHISE_TOLL) / 2) : p.amount ?? FRANCHISE_TOLL });
   }
   const mediation = ruling === 'settle' ? disputeDetails(state, p).options.find(o => o.id === 'settle') : null;
@@ -1080,7 +1081,7 @@ function carryOutJudgments(state) {
       from.report.repaid = (from.report.repaid ?? 0) + amount;
       to.report.recovered = (to.report.recovered ?? 0) + amount;
       if (order.kind === 'repayment' && amount && debt != null) {
-        remember(state, to, 'repayment', `${reeveTitle(from.id)} returned ${amount} grain under the Crown’s repayment order.`, { source: debt, amount });
+        remember(state, to, 'repayment', `${reeveTitle(from.id)} returned ${amount} grain under the Crown’s repayment order.`, { source: debt, amount, hearing: order.hearing });
       }
       const title = order.kind === 'migration' ? 'The shires share the cost of provisions' : 'Grain repayment falls due';
       addEntry(state, 'ruling', title, `${reeveTitle(from.id)} delivers ${amount} grain to ${reeveTitle(to.id)} under the court’s order.`, to.id);
@@ -1239,8 +1240,9 @@ export function advanceSeason(previous, { weather } = {}) {
   const legitimacyBefore = state.legitimacy;
   const helpful = state.helpfulRuling === state.turn - 1 && !hearingCost;
   const contested = state.shires.some(s => s.claimant);
-  const seasonalGain = contested ? Math.min(harvestGain, 0) + (helpful ? 3 : 0) : harvestGain;
-  state.legitimacy = clamp(state.legitimacy + seasonalGain - hearingCost - setbacks.length, 0, 100);
+  const authority = { harvest: contested ? Math.min(harvestGain, 0) : harvestGain,
+    helpful: contested && helpful ? 3 : 0, hearingCost, setbacks };
+  state.legitimacy = clamp(state.legitimacy + authority.harvest + authority.helpful - hearingCost - setbacks.length, 0, 100);
   crownAuthority(state);
 
   for (const [route, until] of Object.entries(state.embargoes)) {
@@ -1276,7 +1278,7 @@ export function advanceSeason(previous, { weather } = {}) {
       `${weatherName(state.weather)}. Neighbors traded ${imported} grain. The Crown collected ${tax} silver and spent ${upkeep} on upkeep.${circuitSaving ? ` Sitting at the royal bench saved ${circuitSaving} silver on the court circuit.` : ''}`);
   }
   const events = state.chronicle.filter((entry) => entry.turn === state.turn);
-  state.summary = { tax, upkeep, circuitSaving, imported, shortages: shortages.length, legitimacy: state.legitimacy - legitimacyBefore, events };
+  state.summary = { tax, upkeep, circuitSaving, imported, shortages: shortages.length, authority, legitimacy: state.legitimacy - legitimacyBefore, events };
   return state;
 }
 
@@ -1441,6 +1443,7 @@ export function rule(previous, petitionId, optionId) {
       const donor = getShire(state, option.donor);
       shire.grain += option.amount;
       donor.grain -= option.amount;
+      remember(state, shire, 'grainDelivery', `The Crown sent us ${option.amount} grain from ${shireInfo(donor.id).name}.`, { amount: option.amount, from: donor.id });
       donor.contentment = clamp(donor.contentment - 7, 0, 100);
       const route = routeKey(shire.id, donor.id);
       remember(state, donor, 'requisition', `The Crown took ${option.amount} grain for ${shireInfo(shire.id).name} and closed the ${shireInfo(donor.id).name}–${shireInfo(shire.id).name} road.`, { amount: option.amount, to: shire.id, road: route });

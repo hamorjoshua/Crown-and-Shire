@@ -58,22 +58,54 @@ Open **Council**, choose a shire, and expand its reeve’s record. A reeve who b
 | What the reeve remembers | What the Crown can do |
 | --- | --- |
 | A lost or unheard case between shires | Find for that shire in a later dispute, or settle at a working Kingsbridge bench. A reeve seeking justice will attend once authority recovers. |
-| Denied grain or a famine | Send relief, finish or repair the local granary, or grant farming plots. The households must actually have enough to eat. After a famine they wait to see the recovery hold. |
-| A failed work | Finish repairs to that particular work. |
+| Denied grain or a famine | Buy relief, requisition grain from a neighbor or enforce a shipment. For a single slight, a sound new granary or productive fields can also suffice. After famine or repeated refusals, the shire needs both grain on the table and provision for another harvest. A completed or repaired granary, fields that close a shortfall, or a storage inquiry that actually salvages grain can supply the latter. |
+| A failed work | Repair it in the local works slot. Alternatively, hear the reeve in person and finish another useful work in that shire. A visit costs silver and raises mediation costs for the neighbors passed over. |
 | Requisitioned grain or unpaid fair dues | Pay the shire’s compensation claim or enforce repayment. A partial delivery reduces the debt by the grain received. Once authority recovers, a royal visit can bring an old unpaid claim back to court. |
-| A denied land hearing | Grant the shire actual plots through a land hearing. |
+| A denied land hearing | Survey plots, grant a town charter with retained dues when available, or visit to recognize plots the reeve actually opened under local terms. |
 | A toll grievance or an objection to supplying road crews | Arbitrate safe passage, buy out the charter or visit the aggrieved shire. |
 
-Repeated refusals take longer to put right. Further wrongs while a reeve is considering a return delay it, and fresh takings and broken works need their own remedies. An order to repay one shire draws grain from the other and can leave the losing reeve with another adverse judgment. A reconciled reeve who suffers the same kind of wrong can back the claimant again in the first season of weak authority.
+After repeated injuries, the reeve also wants an independent hearing or another kind of redress. A second visit alone cannot settle repeated road refusals. Further wrongs while a reeve is considering a return delay it, and fresh takings and broken works need their own remedies. An order to repay one shire draws grain from the other and can leave the losing reeve with another adverse judgment. A reconciled reeve who suffers the same kind of wrong can back the claimant again in the first season of weak authority.
 
 ### Matched crisis comparison
 
-Run `npm run balance -- --reeves`. Each ruler inherits the same crisis on each of 20 weather seeds. The Crown requisitioned grain for Reedmere, declined Greenholt’s toll petition, and let Highfell’s market fail. The simulation follows the 60 reeves already backing the claimant for another 40 seasons. Time to return is measured from the individual defection to the first return.
+Run `npm run balance -- --reeves`. Five opening policies vary the grain and toll rulings, the first work commissioned, and the treatment of later hearings. Across 25 deterministic weather seeds, play starts in the ordinary realm and runs until at least two reeves defect. Each comparison ruler inherits that exact save and plays another 40 seasons. All use the same levy rule when the treasury runs low.
 
-| Ruler | Original defectors who returned | Mean seasons to first return | Original defectors loyal at the end | Realms that regained authority | Mean final legitimacy |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Answers grievances | 60 / 60 | 14.2 | 52 / 60 | 20 / 20 | 58.1 |
-| Pursues authority through unrelated rulings | 0 / 60 | — | 0 / 60 | 18 / 20 | 38.0 |
-| Hears loyal shires and ignores defectors | 0 / 60 | — | 0 / 60 | 0 / 20 | 0.1 |
+The attentive ruler weighs relief against the donor’s reserves, the works queue, the cost of mediation, the losing reeve’s history and the deadlines before the next harvest. **Cheap order** keeps the attentive preference for each hearing but moves cheap remedies to the front. **Cheap first** also chooses the least expensive remedy available. Each policy must pay its costs and live with the resulting docket.
 
-The eight reeves who returned and later defected again count in the first-return column. Their later allegiance is reflected in the end-of-run column. These figures describe the inherited crisis; ordinary starts can produce different grievances.
+| Ruler | First returns / 148 | Mean seasons to return | Loyal at finish | Re-defections | Realms ending at 40+ / 25 | Mean final legitimacy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Attentive | 92 | 13.2 | 92 | 0 | 18 | 50.3 |
+| Cheap order | 91 | 14.1 | 86 | 5 | 17 | 48.0 |
+| Cheap first | 87 | 14.1 | 81 | 6 | 16 | 45.4 |
+| Authority only | 0 | — | 0 | 0 | 7 | 21.4 |
+| Ignore defectors | 0 | — | 0 | 0 | 0 | 0.0 |
+
+| Recorded grievance | Original defectors | Attentive returns | Cheap order returns | Cheap first returns |
+| --- | ---: | ---: | ---: | ---: |
+| Hunger | 73 | 45 | 44 | 39 |
+| Justice | 31 | 24 | 24 | 23 |
+| Land | 30 | 15 | 15 | 17 |
+| Road | 10 | 6 | 7 | 7 |
+| Failed work | 2 | 1 | 1 | 1 |
+| Grain debt | 2 | 1 | 0 | 0 |
+| Of the above, famine | 31 | 24 | 22 | 19 |
+| Of the above, repeated injuries | 78 | 49 | 48 | 43 |
+
+Time runs from the individual defection to its first return. The last two rows overlap the six causes. Debt and failed works each occurred only twice, so their counts give little evidence about typical recovery times. The console also reports return times and final loyalty by kind for every ruler.
+
+The attentive ruler made 33 judgments that answered one defector’s grievance and entered an adverse judgment in another’s record. On seed index 1 in season 51, Kingsbridge won its road case while Barleywick took another loss. Across seasons following the first original return in each realm, short harvests cost the attentive ruler 417 legitimacy in total, rulings cost a net 89, and high-standing setbacks cost 34. Helpful rulings earned 966 and harvests earned another 45. These are pooled points over the post-return windows. Seven realms still finished below 40.
+
+Every re-defection is printed with its seed index, season, shire and quoted cause. Both cheap policies lost five reeves on seed index 7. Highfell had asked for safe passage and received another toll charter. Greenholt and Thorn Abbey had grain pleas refused, Reedmere suffered famine, and Barleywick’s granary request was delegated. Cheap first also lost Highfell to famine on seed index 19. The attentive ruler held every reeve it won back, while 56 of the original defectors never returned.
+
+### Why the original attentive ruler finished at 58.1
+
+Replaying the original 20 crises at `dfa6f76`, mean legitimacy was 44.7 when the third original reeve first returned and 58.1 at the finish. Across the subsequent seasons, hearing deadlines cost 313 points, short harvests cost 181, and setbacks at high standing cost 81 (46 for road failures, 22 for damaged harvests with thin stores, seven for worn works and six for serious shortages). Productive harvests and Crown rulings offset those losses. Seventeen attentive realms ended at or above 40. For the original authority-only ruler, nine of 20 ended there, although 18 had reached it during play.
+
+| Original seed index | Season | Original reeves who defected again and their recorded reasons |
+| ---: | ---: | --- |
+| 3 | 70 | Highfell’s market fell out of service again. |
+| 3 | 72 | Greenholt and Barleywick each left a land hearing without new plots. |
+| 4 | 62 | Highfell lacked 13 of 34 grain. Greenholt’s land hearing closed without plots. |
+| 14 | 65 | Highfell lost a short-shipment case to Barleywick. Greenholt and Barleywick each left a land hearing without plots. |
+
+Those eight belonged to the original cohort. Kingsbridge, which joined later, also defected again after a famine on seed index 3.
