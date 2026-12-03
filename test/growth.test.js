@@ -24,7 +24,7 @@ test('the same crowded shire has different land rights on each side of the legit
   const local = arrive(39);
   assert.ok(!local.petitions.some(p => p.kind === 'land'));
   assert.equal(shire(local, 'highfell').localDuesUntil, local.turn + 6);
-  assert.match(shire(local, 'highfell').record.at(-1).detail, /legitimacy at 39/);
+  assert.match(shire(local, 'highfell').record.at(-1).detail, /opens 4 plots locally/);
   for (const authority of [40, 79, 80]) {
     const s = arrive(authority);
     const p = s.petitions.find(p => p.kind === 'land');
@@ -84,7 +84,7 @@ test('a wet, crowded realm loses grain according to stores, upkeep and earlier r
   assert.equal(saved.rot, Math.floor((saved.closing + saved.rot) / 14));
   const exposed = shire(rain, 'highfell').report;
   assert.equal(exposed.rot, Math.floor((exposed.closing + exposed.rot) / 4));
-  assert.match(rain.lastRot.detail, /sound granary, reeve helped after the hearing/);
+  assert.match(rain.lastRot.detail, /Barleywick lost \d+ grain to damp under its granary roof/);
   const returned = catchUp(rain, OFFLINE_LIMIT).state;
   assert.equal(returned.turn, rain.turn);
   assert.equal(returned.dampHarvests, rain.dampHarvests);
@@ -207,7 +207,7 @@ test('a grievance recruits a claimant who refuses orders and waits for local rel
   assert.ok(!shire(state, 'reedmere').claimant);
   state = advanceSeason(state);
   assert.ok(shire(state, 'reedmere').claimant);
-  assert.match(shire(state, 'reedmere').record.at(-1).detail, /grain request/);
+  assert.match(shire(state, 'reedmere').record.at(-1).detail, /without the grain I had asked for/);
   assert.ok(!shire(state, 'highfell').claimant);
   const returned = catchUp(state, OFFLINE_LIMIT).state;
   assert.equal(returned.weakSeasons, 3);
@@ -234,7 +234,7 @@ test('a grievance recruits a claimant who refuses orders and waits for local rel
   state.silver += 24;
   state = seasons(rule(state, 'local-aid', 'relief'), 2);
   assert.equal(shire(state, 'reedmere').claimant, false);
-  assert.match(shire(state, 'reedmere').record.findLast(e => e.kind === 'allegiance').detail, /withdraws support.*bought 22 grain/);
+  assert.match(shire(state, 'reedmere').record.findLast(e => e.kind === 'allegiance').detail, /bought 22 grain.*again/);
   state.petitions.push({ ...order, opened: state.turn });
   state = advanceSeason(rule(state, order.id, 'claimant'));
   assert.equal(shire(state, 'barleywick').report.recovered, 4);

@@ -4,7 +4,7 @@ import './style.css';
 import { icon } from './icons.js';
 import {
   LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, workTerms, remainingCommons, goodCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
-  claimantRequest, crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
+  claimantRequest, crownHistory, neighborVerdict, petitionMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
 
@@ -248,9 +248,8 @@ function petitionPanel(full = false, forecast) {
   const petition = petitions.find(({ id }) => id === selectedPetition) ?? petitions[0];
   const detail = petition && petitionDetails(state, petition);
   const speaker = petition && state.shires.find(shire => shire.id === petition.shire);
-  const histories = petition?.other
-    ? [speaker, state.shires.find(s => s.id === petition.other)].map(s => crownHistory(state, s))
-    : [speaker && reeveMemory(state, speaker)].filter(Boolean);
+  const parties = petition?.other ? [speaker, state.shires.find(s => s.id === petition.other)] : [speaker];
+  const histories = petition ? parties.map(s => ({ speaker: shireInfo(s.id), words: petitionMemory(petition, s) })).filter(account => account.words) : [];
   const outlook = petition ? choiceOutlook(state, petition, forecast) : {};
   return `<section class="panel petition-panel${full ? ' full-petition' : ''}" aria-labelledby="petition-title">
     <div class="panel-header">
@@ -263,7 +262,7 @@ function petitionPanel(full = false, forecast) {
         <div><div class="petition-subject">${shireInfo(petition.shire).name} <span>·</span> ${detail.subject}${petition.source == null && !petition.other ? ` · Reeve ${shireInfo(speaker.id).reeve}` : ''}</div>
         <h3>${detail.title}</h3></div>
       </div>
-      <div class="petition-cause"><span>What happened</span><p>${strip(petition.cause)}</p>${histories.map(history => `<p>${strip(history)}</p>`).join('')}<p>${detail.hearing}</p></div>
+      <div class="petition-cause"><span>The petition</span><p>${strip(petition.cause)}</p>${histories.map(history => `<p><strong>At the hearing, ${strip(history.speaker.reeve)} of ${strip(history.speaker.name)}</strong> “${strip(history.words)}”</p>`).join('')}<p>${detail.hearing}</p></div>
       <div class="directives">
         <h4>Issue a ruling</h4>
         ${detail.options.map((option, index) => {

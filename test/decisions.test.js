@@ -94,8 +94,8 @@ test('an unanswered hearing closes in its third live season according to the loc
   assert.equal(winter.petitions.length, 0);
   assert.equal(winter.legitimacy, withoutHearings.legitimacy - 4 - 1);
   const notices = winter.summary.events.filter(({ type }) => type === 'petition');
-  assert.ok(notices.some(({ shire, detail }) => shire === 'reedmere' && detail.includes('4 legitimacy')));
-  assert.ok(notices.some(({ shire, detail }) => shire === 'greenholt' && detail.includes('1 legitimacy')));
+  assert.ok(notices.some(({ shire, detail }) => shire === 'reedmere' && detail.includes('still unsettled')));
+  assert.ok(notices.some(({ shire, detail }) => shire === 'greenholt' && detail.includes('settled its tolls')));
   assert.equal(rule(winter, initial.petitions[0].id, 'relief'), winter);
 });
 
@@ -142,5 +142,5 @@ test('buyout removes the toll immediately while confirmation preserves the origi
   const expiry = seasons(winter, 3);
   assert.equal(expiry.legitimacy, seasons(keep, 3).legitimacy - 1);
   assert.ok(!expiry.petitions.some(({ id }) => id === appeal.id));
-  assert.ok(expiry.summary.events.some(({ detail }) => detail.includes('unanswered appeal costs 1')));
+  assert.ok(expiry.summary.events.some(({ detail }) => detail.includes('without a hearing')));
 });

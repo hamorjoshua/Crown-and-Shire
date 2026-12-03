@@ -13,7 +13,7 @@ test('Martin cites the opening requisition and remembers the answer after reload
   const hearing = summer.petitions.find(p => p.kind === 'compensation');
   const event = barleywick(summer).record[hearing.source];
   assert.equal(event.amount, 18);
-  assert.match(hearing.cause, /Spring, 1284.*18 grain for Reedmere.*Barleywick–Reedmere road/);
+  assert.match(hearing.cause, /spring of 1284.*18 grain for Reedmere.*Barleywick–Reedmere road/);
   assert.ok(summer.chronicle.some(e => e.title.includes('Martin') && e.detail === hearing.cause));
   const paid = rule(summer, hearing.id, 'grant');
   const delegated = rule(summer, hearing.id, 'decline');
@@ -21,7 +21,7 @@ test('Martin cites the opening requisition and remembers the answer after reload
   assert.equal(delegated.legitimacy, summer.legitimacy - 1);
   assert.equal(barleywick(paid).friction, barleywick(delegated).friction);
   const next = advanceSeason(reload(delegated));
-  assert.match(reeveMemory(next, barleywick(next)), /Martin.*delegated.*18 grain/);
+  assert.match(reeveMemory(next, barleywick(next)), /18 grain.*left us to secure payment/);
   assert.ok(barleywick(next).friction > barleywick(advanceSeason(paid)).friction);
   let expired = summer;
   for (let i = 0; i < 3; i++) expired = advanceSeason(expired);
@@ -36,7 +36,8 @@ test('migration petitions use actual households and share the existing works slo
   const host = barleywick(state);
   const event = host.record[hearing.source];
   assert.equal(event.from, 'reedmere');
-  assert.ok(hearing.cause.includes(event.households + ' household'));
+  assert.equal(event.households, 1);
+  assert.match(hearing.cause, /one household from Reedmere/);
   const lost = state.shires.find(s => s.id === event.from).record.find(e => e.kind === 'lost');
   assert.equal(lost.households, event.households);
   assert.equal(lost.to, host.id);
@@ -66,7 +67,7 @@ test('relief and arbitration produce later hearings and cooperation changes the 
       const event = shire.record[hearing.source];
       if (event.kind === 'relief') {
         assert.ok(state.turn - event.turn >= 2);
-        assert.ok(hearing.cause.includes(event.detail));
+        assert.match(hearing.cause, /relief grain|needed relief again/);
         reliefHearing = true;
       }
       if (hearing.kind === 'toll' && hearing.shire === 'greenholt') {

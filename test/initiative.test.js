@@ -16,7 +16,7 @@ test('an inquiry creates a hearing from the next harvest and respects the Crown-
   const summer = advanceSeason(reload(ordered));
   const autumn = advanceSeason(reload(summer));
   const hearing = autumn.petitions.find(p => p.kind === 'granary' && p.shire === 'barleywick');
-  assert.match(hearing.cause, /inquiry ordered in Spring, 1284.*5 grain faced storage loss.*salvaged 4/);
+  assert.match(hearing.cause, /summer of 1284.*inquiry salvaged 4 grain/);
   assert.ok(autumn.chronicle.some(e => e.detail === hearing.cause));
   assert.equal(shire(autumn, 'barleywick').record.filter(e => e.kind === 'audit').length, 1);
   assert.ok(!advanceSeason(advanceSeason(opening)).petitions.some(p => p.kind === 'granary'));
@@ -47,7 +47,8 @@ test('a visit changes bilateral mediation terms beginning the next season', () =
   assert.match(fee(visited).text, /royal visit/);
   assert.match(fee(visited).text, /passed us by/);
   const settled = rule(visited, hearing.id, 'settle');
-  assert.match(settled.chronicle[0].detail, /paid 5 silver/);
+  assert.equal(settled.silver, visited.silver - 5);
+  assert.match(settled.chronicle[0].detail, /agreed to return part of the grain/);
 });
 
 test('relief and arbitration produce shipment and migration hearings grounded in both ledgers', () => {
@@ -59,9 +60,10 @@ test('relief and arbitration produce shipment and migration hearings grounded in
       for (const p of [...state.petitions]) {
         if (p.other) seen.add(p.kind);
         if (p.kind === 'migration') {
-          const bill = shire(state, p.shire).record.find(e => e.kind === 'boarding' && p.cause.includes(e.detail));
+          const bill = shire(state, p.shire).record.findLast(e => e.kind === 'boarding' && e.from === p.other && e.disputed);
           assert.equal(bill.amount, p.amount);
-          assert.match(p.cause, /shortfall of \d+ grain/);
+          assert.ok(p.cause.includes(`with ${bill.amount} grain from our stores`));
+          assert.ok(p.reply.includes(`Our shortfall of ${bill.shortage} grain`));
           assert.ok(shire(state, p.other).record.some(e => e.kind === 'lost' && e.to === p.shire));
           const paid = advanceSeason(reload(rule(state, p.id, 'claimant')));
           assert.equal(shire(paid, p.shire).report.recovered ?? 0, shire(paid, p.other).report.repaid ?? 0);
