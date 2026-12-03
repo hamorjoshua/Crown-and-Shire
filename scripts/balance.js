@@ -1,5 +1,7 @@
 import { advanceSeason, gameStats, newRealm, petitionDetails, rule } from '../src/realm.js';
 
+import { compareReeves } from './reeve-balance.js';
+
 function simulate(strategy, seed) {
   let state = newRealm(0);
   if (seed !== undefined) state.seed = seed;
@@ -87,7 +89,9 @@ function compareCharters(seed) {
 }
 
 const strategies = ['Ignore', 'Decline', 'Relief and arbitration'];
-if (process.argv.includes('--sweep')) {
+if (process.argv.includes('--reeves')) {
+  compareReeves();
+} else if (process.argv.includes('--sweep')) {
   const rows = [];
   const charters = [];
   for (let i = 1; i <= 16; i++) {

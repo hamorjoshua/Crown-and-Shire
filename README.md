@@ -50,3 +50,30 @@ Upholding a local toll grants a six-season charter. Halfway through, traders can
 The last table in `npm run balance:sweep` covers 16 seeded 100-season reigns that uphold local tolls and delegate grain requests. Each time an appeal opens, both rulings are replayed from the same state through the original expiry, with identical weather and no further intervention during the comparison. The main timeline confirms the appeal and continues. The shorter `npm run balance` includes the same experiment for the opening seed.
 
 Of 597 charters whose entire term fit the sweep, 344 drew an appeal. Buying out the toll reduced cumulative realm-wide grain shortfalls in 96 hearings, increased them in 7 and left them equal in 241. Across those paired windows, buyouts avoided a net 368 grain of shortfall and left the treasury with a net 6,185 less silver. Grain can still be limited by available stock, other tolls or closed roads. Compare the petition’s forecast with the compensation and remaining revenue before ruling.
+
+## Winning the reeves back
+
+Open **Council**, choose a shire, and expand its reeve’s record. A reeve who backs the claimant recalls a particular injury. Their words beneath the record heading explain what they are waiting for. Once legitimacy recovers, the Crown can receive one returning reeve each season. The local record and Chronicle name both the injury and the act that answered it.
+
+| What the reeve remembers | What the Crown can do |
+| --- | --- |
+| A lost or unheard case between shires | Find for that shire in a later dispute, or settle at a working Kingsbridge bench. A reeve seeking justice will attend once authority recovers. |
+| Denied grain or a famine | Send relief, finish or repair the local granary, or grant farming plots. The households must actually have enough to eat. After a famine they wait to see the recovery hold. |
+| A failed work | Finish repairs to that particular work. |
+| Requisitioned grain or unpaid fair dues | Pay the shire’s compensation claim or enforce repayment. A partial delivery reduces the debt by the grain received. Once authority recovers, a royal visit can bring an old unpaid claim back to court. |
+| A denied land hearing | Grant the shire actual plots through a land hearing. |
+| A toll grievance or an objection to supplying road crews | Arbitrate safe passage, buy out the charter or visit the aggrieved shire. |
+
+Repeated refusals take longer to put right. Further wrongs while a reeve is considering a return delay it, and fresh takings and broken works need their own remedies. An order to repay one shire draws grain from the other and can leave the losing reeve with another adverse judgment. A reconciled reeve who suffers the same kind of wrong can back the claimant again in the first season of weak authority.
+
+### Matched crisis comparison
+
+Run `npm run balance -- --reeves`. Each ruler inherits the same crisis on each of 20 weather seeds. The Crown requisitioned grain for Reedmere, declined Greenholt’s toll petition, and let Highfell’s market fail. The simulation follows the 60 reeves already backing the claimant for another 40 seasons. Time to return is measured from the individual defection to the first return.
+
+| Ruler | Original defectors who returned | Mean seasons to first return | Original defectors loyal at the end | Realms that regained authority | Mean final legitimacy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Answers grievances | 60 / 60 | 14.2 | 52 / 60 | 20 / 20 | 58.1 |
+| Pursues authority through unrelated rulings | 0 / 60 | — | 0 / 60 | 18 / 20 | 38.0 |
+| Hears loyal shires and ignores defectors | 0 / 60 | — | 0 / 60 | 0 / 20 | 0.1 |
+
+The eight reeves who returned and later defected again count in the first-return column. Their later allegiance is reflected in the end-of-run column. These figures describe the inherited crisis; ordinary starts can produce different grievances.

@@ -197,7 +197,7 @@ test('the last grant uses only the remaining commons and exhausted shires stop f
   }
 });
 
-test('a grievance recruits a claimant who refuses orders until good rulings restore trust', () => {
+test('a grievance recruits a claimant who refuses orders and waits for local relief', () => {
   let state = newRealm(0);
   state.legitimacy = 29;
   state = rule(state, 'reedmere-grain-0', 'decline');
@@ -226,10 +226,15 @@ test('a grievance recruits a claimant who refuses orders until good rulings rest
     state.petitions.push({ id: 'aid', kind: 'grain', shire: 'highfell', opened: state.turn, cause: 'Low stores.' });
     state = rule(state, 'aid', 'relief');
     state = advanceSeason(state);
-    assert.equal(shire(state, 'reedmere').claimant, i < 3);
+    assert.equal(shire(state, 'reedmere').claimant, true);
   }
   assert.ok(state.legitimacy >= 40);
-  assert.match(shire(state, 'reedmere').record.at(-1).detail, /withdraws support/);
+  state.petitions.push({ id: 'local-aid', kind: 'grain', shire: 'reedmere', opened: state.turn, cause: 'Our households need seed.' });
+  // The earlier adverse repayment judgment also has to cool after relief.
+  state.silver += 24;
+  state = seasons(rule(state, 'local-aid', 'relief'), 2);
+  assert.equal(shire(state, 'reedmere').claimant, false);
+  assert.match(shire(state, 'reedmere').record.findLast(e => e.kind === 'allegiance').detail, /withdraws support.*bought 22 grain/);
   state.petitions.push({ ...order, opened: state.turn });
   state = advanceSeason(rule(state, order.id, 'claimant'));
   assert.equal(shire(state, 'barleywick').report.recovered, 4);
