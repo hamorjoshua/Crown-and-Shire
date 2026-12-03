@@ -96,7 +96,7 @@ test('a completed granary or a productive grant can answer hunger, and a land cl
   s = season(hear(s, grain('highfell'), 'relief'));
   assert.ok(local(s, 'highfell').claimant);
   s = season(hear(s, { kind: 'land', shire: 'highfell', plots: 4 }, 'allot'));
-  assert.match(back(local(s, 'highfell')).detail, /4 farming plots added/);
+  assert.match(back(local(s, 'highfell')).detail, /opened 4 new farming plots/);
 });
 
 test('a famine or repeated unheard petitions need both grain and lasting provision', () => {
@@ -113,7 +113,7 @@ test('a famine or repeated unheard petitions need both grain and lasting provisi
     for (let i = 0; i < 4; i++) s = season(s);
     const returned = back(local(s, 'reedmere'));
     assert.match(returned.detail, /bought 22 grain/);
-    assert.match(returned.detail, /Granary completed/);
+    assert.match(returned.detail, /finished the granary/);
   }
 });
 
@@ -124,7 +124,7 @@ test('the bench can settle a lost case after authority recovers, an ordinary set
   assert.ok(local(s, 'greenholt').claimant);
   local(s, 'kingsbridge').built.push('court');
   s = season(hear(s, shipment('greenholt', 'highfell'), 'settle'));
-  assert.match(back(local(s, 'greenholt')).detail, /Settlement at the Kingsbridge bench/);
+  assert.match(back(local(s, 'greenholt')).detail, /at the Kingsbridge bench/);
 });
 
 test('a repayment ordered for one defector deepens the other’s grievance, and only delivered grain counts', () => {
@@ -204,7 +204,7 @@ test('a royal visit reopens a specific old debt, with partial repayment credited
   const claim = s.petitions.find(p => p.kind === 'compensation' && p.shire === shire.id);
   const paid = rule(s, claim.id, 'grant');
   assert.equal(s.silver - paid.silver, 6);
-  assert.match(back(local(season(paid), shire.id)).detail, /compensation granted/i);
+  assert.match(back(local(season(paid), shire.id)).detail, /granted us payment/i);
 });
 
 test('an old save recovers the named cause and a fresh unrelated wrong cannot replace it', () => {
@@ -225,7 +225,7 @@ test('paying one grain claim leaves a fresh taking outstanding', () => {
   defect(s, id, { kind: 'requisition', amount: 8, to: 'reedmere', heard: true, detail: 'Eight grain for Reedmere.' });
   const shire = local(s, id);
   const second = shire.record.length;
-  shire.record.push({ kind: 'requisition', turn: 32, amount: 6, to: 'greenholt', heard: true, detail: 'Six grain for Greenholt.' });
+  shire.record.push({ kind: 'requisition', turn: 32, amount: 6, to: 'greenholt', heard: true, detail: '6 grain for Greenholt.' });
   s = season(hear(s, { kind: 'compensation', shire: id, source: 0 }, 'grant'));
   assert.ok(local(s, id).claimant);
   s = season(takeRoyalAction(s, id, 'visit'));
@@ -233,7 +233,7 @@ test('paying one grain claim leaves a fresh taking outstanding', () => {
   assert.equal(claim.source, second);
   s = season(rule(s, claim.id, 'grant'));
   s = season(s);
-  assert.match(back(local(s, id)).detail, /Six grain for Greenholt/);
+  assert.match(back(local(s, id)).detail, /6 grain for Greenholt/);
 });
 
 test('severe hunger and expired ordinary grain hearings leave evidence for the reeve', () => {
@@ -284,7 +284,7 @@ test('a visited shire can accept a completed local investment in place of a fail
   assert.ok(local(s, hill.id).claimant);
   s = season(takeRoyalAction(s, hill.id, 'visit'));
   assert.ok(local(s, hill.id).worn.includes('market'));
-  assert.match(back(local(s, hill.id)).detail, /terraces completed/i);
+  assert.match(back(local(s, hill.id)).detail, /finished the hillside terraces/i);
   assert.ok(local(s, 'greenholt').record.some(e => e.action === 'visit' && e.surcharge > 0));
 });
 

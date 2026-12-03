@@ -52,7 +52,7 @@ test('charter play creates a different pair and the losing reeve changes a later
         assert.equal(p.kind, 'roadClaim');
         const losses = [shire(state, p.shire), shire(state, p.other)].flatMap(s => s.report.tollLosses ?? []);
         assert.ok(losses.some(loss => loss.holder === p.other && loss.blocked >= 3 &&
-          p.cause.includes(`another ${loss.blocked} off that road`)));
+          p.cause.includes(`kept ${loss.blocked} off that road`)));
         const old = neighborVerdict(shire(state, p.shire), p.other);
         const settlement = petitionDetails(state, p).options.find(o => o.id === 'settle');
         if (old?.outcome === 'lost' || old?.outcome === 'won') {
@@ -112,7 +112,7 @@ test('a shortage after a shipment cut reaches both attentive and unattended cour
         const after = report.partners.find(p => p.id === seller)?.grain ?? 0;
         assert.ok(before - after >= 3 && report.shortage >= 3);
         assert.ok(hearing.cause.includes(`received ${before} grain`));
-        assert.ok(hearing.cause.includes(`only ${after}`));
+        assert.ok(hearing.cause.includes(after ? `only ${after}` : 'none'));
         assert.equal(hearing.amount, Math.min(before - after, report.shortage + (hearing.reserve ?? 0)));
         const fee = petitionDetails(state, hearing).options.find(o => o.id === 'settle').cost;
         if (state.silver < fee) assert.equal(rule(state, hearing.id, 'settle'), state);

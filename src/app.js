@@ -4,7 +4,7 @@ import './style.css';
 import { icon } from './icons.js';
 import {
   LOW_AUTHORITY, HIGH_AUTHORITY, REPAIR_AGE, WORN_AGE, workTerms, remainingCommons, goodCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
-  claimantRequest, crownHistory, neighborVerdict, reeveMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
+  claimantRequest, crownHistory, neighborVerdict, petitionMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { choiceOutlook, forecastSeason, summarizeAbsence } from './observatory.js';
 
@@ -248,9 +248,8 @@ function petitionPanel(full = false, forecast) {
   const petition = petitions.find(({ id }) => id === selectedPetition) ?? petitions[0];
   const detail = petition && petitionDetails(state, petition);
   const speaker = petition && state.shires.find(shire => shire.id === petition.shire);
-  const histories = petition?.other
-    ? [speaker, state.shires.find(s => s.id === petition.other)].map(s => crownHistory(state, s))
-    : [speaker && reeveMemory(state, speaker)].filter(Boolean);
+  const parties = petition?.other ? [speaker, state.shires.find(s => s.id === petition.other)] : [speaker];
+  const histories = petition ? parties.map(s => petitionMemory(petition, s)).filter(Boolean) : [];
   const outlook = petition ? choiceOutlook(state, petition, forecast) : {};
   return `<section class="panel petition-panel${full ? ' full-petition' : ''}" aria-labelledby="petition-title">
     <div class="panel-header">

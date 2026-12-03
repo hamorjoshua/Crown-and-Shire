@@ -24,3 +24,9 @@ Recall the injury in the speaker’s own sentence. “In the summer of 1287 you 
 Keep the size of a shortfall, a consequential shipment, or a loss that explains a decision. Keep accounts in the ledger. Never narrate a zero. If nothing came under a court order, say the order went unfilled. Start with a name or spell the number out. Write “One household left” and “Three households left.” Write “Dry skies cut the crop” and “Frost cut the crop.”
 
 Set a recollection in “the winter of 1287.” Reserve compact dates for headings. Write in modern, concrete English. Leave signed effects, stat names, thresholds, capacities, deadlines and lists of modifiers on the controls that explain them. The chronicle records the act and its consequence.
+
+## Reading a whole reign
+
+Follow one incident through each document. Agnes counts the missing sacks. Martin remembers which shire received the grain taken from his fields. The clerk names the judgment. When it falls due, check what the carts actually delivered. Give the recipient and the payer distinct accounts of a settlement.
+
+Read eighty seasons aloud and count complete sentences per game. Aim for three appearances or fewer for newly composed sentences. Count a dated account carried into another view as a copy, and also inspect how often the player sees it. A run of sentences with different dates or quantities can still sound alike. Read the assembled paragraph as well as the repetition table.

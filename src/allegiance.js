@@ -1,3 +1,5 @@
+import { homeOf, upper, voice, when } from './prose.js';
+
 // Record positions identify a particular debt, failed work or hearing across saves.
 export function grievanceKind(event) {
   if (!event) return;
@@ -169,28 +171,33 @@ function datedPair(a, b) {
 }
 
 export function waitingWords(shire, history, willing, works) {
-  if (!history) return 'Tell the Crown to hear our grievance.';
+  const home = homeOf(shire);
+  if (!history) return `Let the Crown hear what happened to ${home}.`;
   const { answer, waiting, need } = reconciliation(shire, history);
-  if (need === 'stores') return 'We have eaten. Give us sound storage, save grain from spoiling, or let us work fields that can feed us.';
-  if (need === 'food') return 'Our households need grain at table as well as a harvest we can keep.';
-  if (need === 'passage') return 'You heard us here. Now help our carriers on the road or speak for us in court.';
-  if (need === 'hearing') return 'You have acted on our claim. Come hear us yourself, or let us be heard in court.';
-  if (answer) return willing ? 'The Crown has acted. Give us time to see whether its word holds.' :
-    'You have answered our grievance. Restore the Crown’s standing so I can return.';
-  const { kind } = history;
   const cause = waiting ?? history.cause;
+  const petition = kind => voice(shire, kind, cause.turn, history.start);
+  if (need === 'stores') return `Now that you have fed ${home}, give us sound storage, keep our grain dry or grant us fields.`;
+  if (need === 'food') return `We have made provision for another harvest, but ${home} need grain at table now.`;
+  if (need === 'passage') return `You came to hear ${home}. Speak for our carriers on the road or in court.`;
+  if (need === 'hearing') return `Come and hear us among ${home}, or let us speak at the bench now that you have acted.`;
+  if (answer) return willing ? `Give ${home} time to see whether your answer of ${when(answer.turn)} holds.` :
+    `Keep the peace beyond ${home} so I can stand with you again.`;
+  const { kind } = history;
   if (kind === 'hunger' && (cause.kind === 'famine' || repeatedGrievance(shire, history))) {
-    return 'We need grain for our tables and a way to keep the next harvest. If you take grain from our neighbors, they too will have a claim.';
+    const shortage = shire.report?.shortage;
+    return shortage ? `With ${home} still ${shortage} grain short, ${petition('grain')} and help us keep the next harvest.`
+      : `${upper(petition('grain'))} and help us keep the next harvest as well.`;
   }
   if (kind === 'debt') {
     const amount = outstandingGrain(shire.record, debtSource(shire.record, cause));
-    return `We are still owed ${amount} grain. Pay for it, or see it returned. Visit us to hear the claim again.`;
+    return amount ? `We are still owed ${amount} grain. Return it, ${petition('compensation')}, or visit ${home} to hear us again.`
+      : `Come to ${home} and hear our claim again.`;
   }
   return {
-    hunger: 'Send relief, give us a sound granary or grant us fields. We need to see our households fed.',
-    work: `Put our ${works[cause.work]?.name.toLowerCase() ?? cause.work} back into service. Or hear us here and finish another work our households can use.`,
-    justice: 'Find for us in court, or hear both shires settle at the royal bench.',
-    land: 'Grant our households plots, or come recognize the plots we open on our own terms.',
-    road: 'Restore safe passage, or come to our shire and hear what the road has cost us.',
+    hunger: `Send relief to ${home}, give us a granary or grant us fields we can work.`,
+    work: `Mend the ${works[cause.work]?.name.toLowerCase() ?? cause.work} or come to ${home} and finish another work we can use.`,
+    justice: `Find for ${home} in court or hear both shires settle at the royal bench.`,
+    land: `Grant land to ${home}, or come and recognize the plots we have opened ourselves.`,
+    road: `${upper(petition('toll'))} or come and hear what the road has cost ${home}.`,
   }[kind];
 }

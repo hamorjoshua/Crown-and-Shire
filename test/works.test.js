@@ -82,7 +82,7 @@ test('upland terraces benefit worked marginal plots and the kiln depends on loca
   assert.equal(crop(state).harvest - crop(plainKiln).harvest, crop(state).dried);
   assert.equal(local(advanceSeason(state, {weather: 'mild'}), 'reedmere').report.dried, 0);
   assert.ok(crop(state).rot < crop(plainKiln).rot);
-  assert.match(wet(state).lastRot.detail, /sound granary, drying kiln/);
+  assert.match(wet(state).lastRot.detail, /Reedmere lost \d+ grain to damp despite the drying kiln/);
   local(state, 'reedmere').worn = ['granary'];
   assert.equal(crop(state).dried, 0);
 });
@@ -130,7 +130,7 @@ test('the royal bench funds mediation only while sound and accepted by both reev
   local(state, 'highfell').claimant = true;
   assert.equal(advanceSeason(rule(state, hearing.id, 'settle')).summary.circuitSaving, 0);
   local(state, 'highfell').claimant = false;
-  assert.match(settled.chronicle[0].detail, /courthouse covers/);
+  assert.match(settled.chronicle[0].detail, /at the Kingsbridge bench/);
   local(state, 'kingsbridge').worn = ['court'];
   assert.equal(fee(), 12);
 });
@@ -167,7 +167,7 @@ test('fair dues from real shipments can lead to a compensation hearing and an en
   }
   const dispute = state.petitions.find(p => p.title === 'Repayment of abbey fair dues');
   assert.equal(dispute.other, 'thornabbey');
-  assert.match(dispute.cause, /compensation claim went delegated/);
+  assert.match(dispute.cause, /claim for payment was left to us/);
   state = advanceSeason(rule(state, dispute.id, 'claimant'));
   assert.equal(local(state, dispute.shire).report.recovered, dispute.amount);
 });
