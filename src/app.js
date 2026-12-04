@@ -4,14 +4,15 @@ import './style.css';
 import { courtSound, setSound, soundEnabled } from './sound.js';
 import { icon } from './icons.js';
 import royalArms from './art/ornaments/royal-arms.svg?url';
-import { print, woodcut } from './illustrations.js';
+import { charge, print, woodcut } from './illustrations.js';
 import {
-  HIGH_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, goodCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
-  claimantRequest, neighborVerdict, petitionMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
+  HIGH_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, goodCommons, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
+  claimantRequest, neighborVerdict, petitionMemory, newRealm, number, petitionDetails, rule, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { forecastSeason, summarizeAbsence } from './observatory.js';
 import { chronicleEntries, reeveRecord } from './records.js';
 import { REFERENCE } from './reference.js';
+import { carryOut, liveReceipts, recordOrder, retractOrder, UNDO_MS } from './decisions.js';
 import { restoreSave, STORAGE_KEY } from './save.js';
 
 const LIVE_SPEEDS = [1, 4, 10];
@@ -27,6 +28,7 @@ const app = document.querySelector('#app');
 const announcement = document.querySelector('#announcement');
 const fallback = newRealm(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
 let state = fallback;
+let journal = null;
 let notice = null;
 let storageAvailable = true;
 let saveReadFailed = false;
@@ -35,15 +37,16 @@ try {
   rawSave = localStorage.getItem(STORAGE_KEY);
   const saved = restoreSave(rawSave, fallback.version);
   if (saved) {
-    const { state: restored, gains } = document.hidden
-      ? { state: saved, gains: { blocks: 0 } }
-      : catchUp(saved, Date.now());
+    const { decisionJournal, ...realm } = saved;
+    state = realm;
+    journal = liveReceipts(decisionJournal, realm.turn, Date.now()).length ? decisionJournal : null;
+    if (!document.hidden) applyAway(Date.now());
     // Check the restored realm can take the same simulation path the opening view uses.
-    forecastSeason(restored);
-    state = restored;
-    notice = gains.blocks ? summarizeAbsence(state, gains) : null;
+    forecastSeason(state);
   }
 } catch {
+  state = fallback;
+  journal = null;
   storageAvailable = false;
   saveReadFailed = rawSave != null;
 }
@@ -70,6 +73,10 @@ const button = (action, label, contents, className = '', attributes = '') =>
 
 function applyAway(now) {
   const { state: updated, gains } = catchUp(state, now);
+  if (gains.blocks && journal) {
+    journal = recordOrder(journal, state, { action: 'away-income', at: now,
+      savedAt: state.savedAt, awayElapsed: state.awayElapsed ?? 0 });
+  }
   state = updated;
   notice = gains.blocks ? summarizeAbsence(state, gains) : null;
 }
@@ -79,13 +86,21 @@ function save(now = Date.now()) {
   previousSave = now;
   if (!storageAvailable) return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(journal ? { ...state, decisionJournal: journal } : state));
   } catch {
     storageAvailable = false;
   }
 }
 
+const shireCharges = { highfell: 'ram', greenholt: 'oak', kingsbridge: 'bridge',
+  barleywick: 'sheaf', reedmere: 'reeds', thornabbey: 'abbey' };
+const policyCharges = { customary: 'scales', light: 'alms', roads: 'milestone', levy: 'purse' };
+
 function arms(id) {
+  return `<span class="arms arms-${id}" aria-hidden="true">${charge(shireCharges[id])}</span>`;
+}
+
+function mapArms(id) {
   return `<span class="arms arms-${id}" aria-hidden="true">${icon(shireInfo(id)?.icon ?? 'crown')}</span>`;
 }
 
@@ -227,7 +242,7 @@ function realmMap(forecast, movements, group) {
         if (shire.project) works.push(`${WORKS[shire.project.kind].name} under construction`);
         const risk = forecast.shires[info.id].risk;
         return button('shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
-          `<span class="pin-label">${arms(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
+          `<span class="pin-label">${mapArms(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
             ${works.length ? `<span class="pin-works" aria-hidden="true">${shire.built.map((kind) => icon(WORKS[kind].icon)).join('')}${shire.project ? icon('wrench') : ''}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
           `data-value="${info.id}" style="--x:${info.x}%;--y:${info.y}%" `);
@@ -336,11 +351,16 @@ function actionMark(glyph) {
   return `<span class="directive-icon" aria-hidden="true">${icon(glyph)}</span>`;
 }
 
+const rulingShields = { relief: 'sheaf', requisition: 'cart', allot: 'plough', town: 'key',
+  uphold: 'gate', buyout: 'purse', confirm: 'charter', settle: 'settlement', decline: 'oak-sprig' };
+
 function rulingMark(petition, option) {
-  if (option.id === 'claimant') return arms(petition.shire);
-  if (option.id === 'respondent') return arms(petition.other);
-  const glyph = { relief: 'wheat', requisition: 'cart', allot: 'layers' }[option.id];
-  return actionMark(glyph ?? option.icon);
+  let subject = rulingShields[option.id];
+  if (option.id === 'claimant') subject = petition.shire;
+  if (option.id === 'respondent') subject = petition.other;
+  if (option.id === 'arbitrate') subject = option.icon === 'route' ? 'milestone' : 'scales';
+  if (option.id === 'grant') subject = petition.kind === 'granary' ? 'granary' : 'purse';
+  return print(`rulings/${subject}`);
 }
 
 function hearing({ petition, detail, remaining, consequence, enforcement }, forecast) {
@@ -368,7 +388,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
           `${rulingMark(petition, option)}<span class="directive-content"><strong>${strip(option.name)}</strong><small>${strip(option.text)}</small>
           ${enforcement && ['claimant', 'settle'].includes(option.id) ? `<small>${enforcement}</small>` : ''}
           ${disabled ? `<small>${short ? 'The treasury is short of silver.' : 'Ruling unavailable.'}</small>` : ''}
-          </span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}<span class="sr-only"> silver</span></span>` : icon('chevron-right')}`,
+          </span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}<span class="sr-only"> silver</span></span>` : ''}`,
           'directive', `data-value="${strip(option.id)}" data-petition="${strip(petition.id)}" ${disabled ? 'disabled' : ''}`);
       }).join('')}
     </div>
@@ -431,7 +451,7 @@ function council() {
         const queued = id === state.nextPolicy && state.nextPolicy !== state.policy;
         const active = id === state.policy;
         const label = queued ? 'Next season' : active ? (state.nextPolicy === id ? 'In force' : 'Keep in force') : 'Set policy';
-        return button('policy', '', `${actionMark(policy.icon)}
+        return button('policy', '', `<span class="directive-icon">${charge(policyCharges[id])}</span>
           <span class="policy-copy"><strong>${policy.name}</strong><small>${policy.description}</small></span>
           <span class="policy-status">${queued ? icon('clock-3') : active ? icon('check') : ''}${label}</span>`, 'setting-row policy-choice',
           `data-value="${id}" ${id === state.nextPolicy ? 'disabled' : ''}`);
@@ -555,7 +575,7 @@ function localWorks(shire, info) {
           ${roadChoices ? info.neighbors.map(to => {
             const route = workTerms(state, shire, kind, to);
             const blocked = !route.eligible ? 'This neighbor already sponsors this route.' : projectReason || silverReason;
-            return button('work', '', `<span class="heading-icon">${icon('route')}</span><span class="directive-content"><strong>Road to ${shireInfo(to).name}</strong>
+            return button('work', '', `<span class="directive-icon">${charge('bridge')}</span><span class="directive-content"><strong>Road to ${shireInfo(to).name}</strong>
               ${route.eligible ? `<small>${strip(route.effect)}</small>` : ''}${blocked ? `<small>${blocked}</small>` : ''}</span><span class="directive-cost">${work.cost} silver</span>`, 'directive',
               `data-value="road" data-to="${to}" ${blocked ? 'disabled' : ''}`);
           }).join('') : ''}`)}
@@ -749,14 +769,15 @@ function render() {
 
 function progress() {
   const fill = document.querySelector('.clock-progress > div');
-  if (fill) fill.style.width = `${(state.elapsed / SEASON_MS) * 100}%`;
+  if (fill) fill.style.width = `${Math.min(100, state.elapsed / SEASON_MS * 100)}%`;
 }
 
 function step(now) {
   if (document.hidden || awayStartedAt !== null) return;
   state.elapsed += Math.max(0, now - previousFrame) * state.speed;
   previousFrame = now;
-  if (state.elapsed >= SEASON_MS) {
+  if (state.elapsed >= SEASON_MS && !liveReceipts(journal, state.turn, now).length) {
+    journal = null;
     while (state.elapsed >= SEASON_MS) {
       state = advanceSeason({ ...state, elapsed: state.elapsed - SEASON_MS });
     }
@@ -803,13 +824,72 @@ async function syncWatchLock() {
   }
 }
 
+const receipts = document.getElementById('receipts');
+let expiryTimer;
+
+function updateReceipts() {
+  clearTimeout(expiryTimer);
+  const now = Date.now();
+  const active = liveReceipts(journal, state.turn, now);
+  const focused = receipts.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+  receipts.hidden = !active.length;
+  receipts.replaceChildren();
+  if (active.length) {
+    receipts.innerHTML = active.reverse().map(order =>
+      `<div class="decision-receipt"><span>${strip(order.label)}</span>
+        <button type="button" data-id="${strip(order.id)}" aria-label="Undo ${strip(order.label)}"
+          style="--window:${UNDO_MS}ms;--offset:${order.at - now}ms">Undo</button></div>`).join('');
+    const remaining = Math.min(...active.map(order => order.at + UNDO_MS - now));
+    expiryTimer = setTimeout(() => {
+      updateReceipts();
+      if (!document.hidden) save();
+    }, remaining);
+  } else {
+    journal = null;
+  }
+  if (focused) {
+    const target = [...receipts.querySelectorAll('button')].find(control => control.dataset.id === focused)
+      ?? receipts.querySelector('button') ?? app.querySelector('.nav-button.active');
+    target?.focus({ preventScroll: true });
+  }
+}
+
+receipts.addEventListener('click', event => {
+  const control = event.target.closest('button[data-id]');
+  if (!control) return;
+  const now = Date.now();
+  step(now);
+  const result = retractOrder(state, journal, control.dataset.id, now);
+  if (!result) { updateReceipts(); return; }
+  if (result.blocked) {
+    const message = result.dependentReceipt ? 'Undo the later order that relies on this decision first.'
+      : 'A later royal order has already used this grant.';
+    control.previousElementSibling.textContent = message;
+    announcement.textContent = message;
+    return;
+  }
+  state = result.state;
+  journal = result.journal;
+  if (tab === 'petitions' && result.receipt.action === 'rule') {
+    selectedPetition = result.receipt.petition;
+    panelFocus = 'hearing';
+  }
+  updateReceipts();
+  save(now);
+  render();
+  announcement.textContent = `Undone. ${result.receipt.label}`;
+});
+
 let receiptTimer;
 app.addEventListener('click', (event) => {
   const target = event.target.closest('button[data-action]');
   if (!target || target.disabled) return;
   step(Date.now());
   const { action, value, petition } = target.dataset;
+  const order = { action, value, petition, shire: target.dataset.shire ?? selectedShire, to: target.dataset.to };
+  const before = state;
   let message = '';
+  let receiptLabel = '';
   switch (action) {
     case 'tab': changeTab(value); break;
     case 'map-mode': mapMode = value; break;
@@ -878,50 +958,63 @@ app.addEventListener('click', (event) => {
       message = state.awayEnabled ? 'Away work enabled.' : 'Away work disabled.';
       break;
     case 'advance':
+      journal = null;
+      updateReceipts();
       state = advanceSeason({ ...state, elapsed: 0 });
       message = dateLabel(state.turn);
       break;
     case 'rule': {
-      const next = rule(state, petition, value);
+      const next = carryOut(state, order);
       if (next !== state) {
         const heard = state.petitions.find(p => p.id === petition);
         const option = petitionDetails(state, heard).options.find(o => o.id === value);
+        receiptLabel = `${shireInfo(heard.shire).name} · ${option.name}`;
         message = next.petitions.find(p => p.id === petition)?.refusedOffers?.includes(value)
-          ? 'The reeve refused the offer.' : `${shireInfo(heard.shire).name} · ${option.name}. Ruling recorded.`;
+          ? `${receiptLabel}. The reeve refused the offer.` : `${receiptLabel}. Ruling recorded.`;
+        if (next.petitions.some(p => p.id === petition)) receiptLabel = message;
         panelFocus = 'hearing';
       }
       state = next;
       break;
     }
     case 'royal-action': {
-      const next = takeRoyalAction(state, target.dataset.shire, value);
+      const next = carryOut(state, order);
       if (next !== state) message = `${ROYAL_ACTIONS[value].name} ordered for ${shireInfo(target.dataset.shire).name}.`;
       state = next;
       break;
     }
     case 'repair': {
-      const next = repair(state, selectedShire, value);
-      if (next !== state) message = `${WORKS[value].name} repairs begun.`;
+      const next = carryOut(state, order);
+      if (next !== state) message = `${shireInfo(selectedShire).name} · ${WORKS[value].name} repairs begun.`;
       state = next;
       break;
     }
     case 'work': {
-      const next = commission(state, selectedShire, value, target.dataset.to);
-      if (next !== state) message = `${WORKS[value].name} commissioned.`;
+      const next = carryOut(state, order);
+      if (next !== state) {
+        const work = value === 'road' ? `Road to ${shireInfo(order.to).name}` : WORKS[value].name;
+        message = `${shireInfo(selectedShire).name} · ${work} commissioned.`;
+      }
       state = next;
       break;
     }
     case 'policy':
-      state = setPolicy(state, value);
-      message = `${POLICIES[value].name} is scheduled for next season.`;
+      state = carryOut(state, order);
+      if (state !== before) message = `${POLICIES[value].name} is scheduled for next season.`;
       break;
+  }
+  const retractable = ['rule', 'policy', 'work', 'repair'].includes(action) && state !== before;
+  if (retractable || (action === 'royal-action' && state !== before)) {
+    journal = recordOrder(journal, before, { ...order, at: Date.now(), label: receiptLabel || message,
+      id: retractable ? crypto.getRandomValues(new Uint32Array(2)).join('-') : null });
+    updateReceipts();
   }
   save();
   render();
   if (message) {
     const decision = ['rule', 'work', 'repair', 'policy', 'royal-action'].includes(action);
-    announcement.textContent = message;
-    announcement.classList.toggle('receipt', decision);
+    announcement.textContent = retractable ? `${message} Undo is available for eight seconds.` : message;
+    announcement.classList.toggle('receipt', decision && !journal);
     if (decision || action === 'advance') courtSound(decision ? 'seal' : 'season');
     clearTimeout(receiptTimer);
     if (decision) receiptTimer = setTimeout(() => announcement.classList.remove('receipt'), 3500);
@@ -934,6 +1027,7 @@ function resume(now) {
   if (awayStartedAt === null || document.hidden) return;
   awayStartedAt = null;
   applyAway(now);
+  updateReceipts();
   previousFrame = now;
   save(now);
   render();
@@ -941,7 +1035,7 @@ function resume(now) {
 
 function suspend(now) {
   if (awayStartedAt !== null) return;
-  state.elapsed = Math.min(SEASON_MS - 1, state.elapsed + Math.max(0, now - previousFrame) * state.speed);
+  state.elapsed += Math.max(0, now - previousFrame) * state.speed;
   awayStartedAt = now;
   save(now);
 }
@@ -956,6 +1050,7 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) resume(Date.now());
 });
 
+updateReceipts();
 if (awayStartedAt === null) save();
 render();
 window.setInterval(() => step(Date.now()), 200);

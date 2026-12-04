@@ -112,6 +112,55 @@ def check_opening_decisions(page, opening):
     assert "granary" in reedmere["built"] and state["policy"] == "roads"
 
 
+def check_undo_receipts(browser, url):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    page = context.new_page()
+    page.clock.install(time=1_000_000)
+    page.clock.pause_at(1_001_000)
+    fixture = json.loads((UI / "saves/new.json").read_text())
+    fixture.update(speed=1, elapsed=23999)
+    page.add_init_script("""if (!localStorage.getItem('crown-and-shire-v1'))
+      localStorage.setItem('crown-and-shire-v1', """ + json.dumps(json.dumps(fixture)) + ");")
+    page.goto(url)
+
+    def saved():
+        return page.evaluate("JSON.parse(localStorage.getItem('crown-and-shire-v1'))")
+
+    page.get_by_role("button", name="Hear petition").tap()
+    assert page.locator('[data-action="rule"] > svg').count() == 0
+    page.locator('[data-action="rule"][data-value="relief"]').tap()
+    page.reload()
+    undo_ruling = page.get_by_role("button", name="Undo Reedmere · Buy relief grain")
+    expect(undo_ruling).to_be_visible()
+    page.clock.run_for(200)
+    assert saved()["turn"] == fixture["turn"]
+    tab(page, "council")
+    page.locator('[data-action="policy"][data-value="roads"]').tap()
+    page.locator('.commission-picker [data-value="reedmere"]').tap()
+    page.get_by_role("button", name="Build Granary, 30 silver", exact=True).tap()
+    undo_ruling.tap()
+    assert saved()["silver"] == fixture["silver"] - 30
+    assert len(saved()["petitions"]) == len(fixture["petitions"])
+    assert saved()["nextPolicy"] == "roads"
+    page.get_by_role("button", name="Undo Reedmere · Granary commissioned.").tap()
+    assert saved()["silver"] == fixture["silver"]
+    page.clock.run_for(7999)
+    undo_policy = page.get_by_role("button", name="Undo Open the roads", exact=False)
+    expect(undo_policy).to_be_visible()
+    page.clock.run_for(201)
+    expect(undo_policy).to_have_count(0)
+    assert saved()["turn"] == fixture["turn"] + 1
+    assert saved()["policy"] == "roads"
+    tab(page, "council")
+    page.locator('[data-action="policy"][data-value="levy"]').tap()
+    page.get_by_role("button", name="Advance one season").tap()
+    assert saved()["policy"] == "levy"
+    page.reload()
+    expect(page.locator("#receipts button")).to_have_count(0)
+    context.close()
+    print("Undo, reload, expiry and season advance: passed", flush=True)
+
+
 def run(browser, save, url, screenshots):
     context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=1,
                                   has_touch=True, is_mobile=True, reduced_motion="reduce")
@@ -220,6 +269,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
+        check_undo_receipts(browser, args.url)
         for fixture in ("new", "mid", "stewarded"):
             run(browser, fixture, args.url, args.screenshots)
         browser.close()
