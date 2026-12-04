@@ -37,7 +37,7 @@ GEOMETRY = """() => {
 
 
 def check_widths(page, name):
-    page.locator("img.woodcut").evaluate_all("plates => Promise.all(plates.map(plate => plate.decode()))")
+    page.locator("img.woodcut, img.block-print").evaluate_all("plates => Promise.all(plates.map(plate => plate.decode()))")
     for width in range(360, 431):
         page.set_viewport_size({"width": width, "height": 844})
         problem = page.evaluate(GEOMETRY)
@@ -101,7 +101,7 @@ def check_opening_decisions(page, opening):
     page.locator('.commission-picker [data-value="reedmere"]').tap()
     page.get_by_role("button", name="Build Granary, 30 silver", exact=True).tap()
     assert saved()["silver"] == opening["silver"] - 24 + 12 - 30
-    season_art = page.locator(".page-title .woodcut")
+    season_art = page.locator(".page-title .block-print")
     almanac = {season_art.get_attribute("src")}
     for _ in range(2):
         page.get_by_role("button", name="Advance one season").tap()
@@ -190,7 +190,12 @@ def run(browser, save, url, screenshots):
 
     tab(page, "council")
     check_view(page, save, "council", ".council-panel", screenshots)
-    check_widths(page, "Commission in a shire")
+    # Council changes to two columns at 801px. Check the picker in its narrower panel.
+    for width in (800, 801, 990, 1024, 1440):
+        page.set_viewport_size({"width": width, "height": 844})
+        problem = page.evaluate(GEOMETRY)
+        assert not problem, f"{save}/council at {width}px: {problem}"
+    page.set_viewport_size({"width": 390, "height": 844})
     page.locator('.shire-picker button[data-value="greenholt"]').click()
     expect(page.locator("h1")).to_have_text("Greenholt")
     expect(page.locator("#works")).to_be_focused()

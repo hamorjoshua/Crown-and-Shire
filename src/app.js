@@ -3,7 +3,8 @@ import '@fontsource-variable/fraunces';
 import './style.css';
 import { courtSound, setSound, soundEnabled } from './sound.js';
 import { icon } from './icons.js';
-import { woodcut } from './illustrations.js';
+import royalArms from './art/ornaments/royal-arms.svg?url';
+import { print, woodcut } from './illustrations.js';
 import {
   HIGH_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, goodCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
   claimantRequest, neighborVerdict, petitionMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
@@ -84,10 +85,6 @@ function save(now = Date.now()) {
   }
 }
 
-function portrait(id) {
-  return `<span class="portrait portrait-${id}" aria-hidden="true"></span>`;
-}
-
 function arms(id) {
   return `<span class="arms arms-${id}" aria-hidden="true">${icon(shireInfo(id)?.icon ?? 'crown')}</span>`;
 }
@@ -96,7 +93,7 @@ function header() {
   const activeTab = tab === 'shire' ? 'realm' : tab;
   return `<header class="site-header"><div class="header-inner">
     <button class="wordmark" type="button" data-action="tab" data-value="realm">
-      ${woodcut('ornaments/arms')}<span>Crown <i>&amp;</i> Shire</span>
+      <img class="royal-arms" src="${royalArms}" alt=""><span>Crown <i>&amp;</i> Shire</span>
     </button>
     <nav class="main-nav" aria-label="Game views">
       ${TABS.map(([id, name, glyph]) => button('tab', '', `${icon(glyph)}<span>${name}</span>${id === 'petitions' && state.petitions.length ? `<span class="nav-count" aria-label="${state.petitions.length} pending petitions">${state.petitions.length}</span>` : ''}`,
@@ -114,7 +111,7 @@ function masthead() {
   const titles = { realm: 'The Realm', petitions: 'Royal Court', council: 'The Council', chronicle: 'The Chronicle',
     shire: shireInfo(selectedShire).name, settings: 'Settings', reference: 'Rules of the Realm' };
   return `<section class="masthead" aria-label="Realm status">
-    <div class="page-title">${woodcut(`seasons/${SEASONS[state.turn % 4].toLowerCase()}`)}
+    <div class="page-title">${print(`seasons/${SEASONS[state.turn % 4].toLowerCase()}`)}
       <div><p class="dateline">${dateLabel(state.turn)}</p><h1>${titles[tab]}</h1></div></div>
     <dl class="crown-accounts"><div><dt>${icon('coins')} Treasury</dt><dd>${number(silver)} <small>silver</small></dd></div>
       <div><dt>${icon('shield')} Legitimacy</dt><dd>${legitimacy}<small> / 100</small></dd></div></dl>
@@ -163,7 +160,7 @@ function mapEnvironment(movements) {
   return `<div class="map-environment" data-turn="${state.turn}" data-weather="${state.weather}" aria-hidden="true">
     <div class="map-weather weather-${state.weather}"></div>
     ${movements.map(({ from, to, grain }, index) =>
-      `<div class="map-trail past-trade" style="${routeStyle(from, to)}"></div><span class="caravan" style="${routeStyle(from, to)};--stagger:${index % 4};--direction:${to.x >= from.x ? 1 : -1}">${woodcut('trade/cart')}<b>${grain}</b></span>`).join('')}
+      `<div class="map-trail past-trade" style="${routeStyle(from, to)}"></div><span class="caravan" style="${routeStyle(from, to)};--stagger:${index % 4};--direction:${to.x >= from.x ? 1 : -1}">${icon('cart')}<b>${grain}</b></span>`).join('')}
   </div>`;
 }
 
@@ -235,7 +232,6 @@ function realmMap(forecast, movements, group) {
           `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
           `data-value="${info.id}" style="--x:${info.x}%;--y:${info.y}%" `);
       }).join('')}
-      <div class="map-compass" aria-hidden="true">${woodcut('ornaments/compass')}</div>
     </div>` : group ? `<div class="shire-ledger">
       ${group.rows.map(({ id, detail }) => button('shire', '',
         `<strong>${shireInfo(id).name}</strong><span>${strip(detail)}</span>`, 'attention-link',
@@ -245,7 +241,7 @@ function realmMap(forecast, movements, group) {
         const shire = state.shires.find(({ id }) => id === info.id);
         const status = shireStatus(shire);
         return button('shire', '',
-          `${woodcut(`shires/${info.id}`)}<strong>${info.name}</strong><span>${shire.grain} grain</span><span class="status ${status.toLowerCase()}"><i></i>${status}</span>`,
+          `${arms(info.id)}<strong>${info.name}</strong><span>${shire.grain} grain</span><span class="status ${status.toLowerCase()}"><i></i>${status}</span>`,
           `ledger-line${selectedShire === info.id ? ' chosen' : ''}`,
           `data-value="${info.id}" `);
       }).join('')}
@@ -311,7 +307,7 @@ function petitionPanel(forecast) {
   const active = docket.find(entry => entry.petition.id === selectedPetition) ?? docket[0];
   return `<div class="petition-grid">
     <section class="panel docket-panel" aria-labelledby="docket-title">
-      <div class="panel-header"><div class="panel-heading">${woodcut('court/throne')}<h2 id="docket-title" tabindex="-1">The Docket</h2></div>${how('petitions')}</div>
+      <div class="panel-header"><div class="panel-heading"><h2 id="docket-title" tabindex="-1">The Docket</h2></div>${how('petitions')}</div>
       <div class="settings-list">${docket.length ? docket.map(({ petition, detail, remaining }) =>
         button('petition', '', `${arms(petition.shire)}<span><strong>${strip(detail.title)}</strong><small>Rule within ${seasons(remaining)}</small></span>${icon('chevron-right')}`,
           'docket-item', `data-value="${strip(petition.id)}" aria-controls="hearing" aria-pressed="${active.petition === petition}"`)).join('')
@@ -319,7 +315,7 @@ function petitionPanel(forecast) {
       </div>
     </section>
     <section class="panel petition-panel" id="hearing" tabindex="-1" aria-label="Royal hearing">
-      ${active ? hearing(active, forecast) : `<div class="petition-empty">${woodcut('court/throne')}<h3>The court is quiet</h3><p>Watch the next season unfold.</p>
+      ${active ? hearing(active, forecast) : `<div class="petition-empty"><h3>The court is quiet</h3><p>Watch the next season unfold.</p>
       ${button('advance', '', `Advance a season ${icon('arrow-right')}`, 'text-button')}</div>`}
     </section>
   </div>`;
@@ -336,25 +332,22 @@ function testimony(petition, detail, words) {
   </div>`;
 }
 
-const RULING_PLATES = {
-  relief: 'court/grain', requisition: 'trade/cart', arbitrate: 'court/scales', uphold: 'trade/toll',
-  buyout: 'court/purse', confirm: 'ornaments/seal', allot: 'trade/commons', town: 'court/charter', settle: 'court/scales',
-};
+function actionMark(glyph) {
+  return `<span class="directive-icon" aria-hidden="true">${icon(glyph)}</span>`;
+}
 
-function rulingArt(petition, option) {
-  if (option.id === 'grant') return woodcut(petition.kind === 'granary' ? 'works/granary' : 'court/purse');
-  if (option.id === 'claimant' || option.id === 'respondent') {
-    return woodcut(`shires/${option.id === 'claimant' ? petition.shire : petition.other}`);
-  }
-  const plate = RULING_PLATES[option.id];
-  return plate ? woodcut(plate) : `<span class="directive-icon">${icon(option.icon)}</span>`;
+function rulingMark(petition, option) {
+  if (option.id === 'claimant') return arms(petition.shire);
+  if (option.id === 'respondent') return arms(petition.other);
+  const glyph = { relief: 'wheat', requisition: 'cart', allot: 'layers' }[option.id];
+  return actionMark(glyph ?? option.icon);
 }
 
 function hearing({ petition, detail, remaining, consequence, enforcement }, forecast) {
   const parties = [petition.shire, petition.other].filter(Boolean);
   const history = parties.map(id => {
     const words = petitionMemory(petition, state.shires.find(shire => shire.id === id));
-    return words ? `<p>${portrait(id)}<span><strong>${shireInfo(id).reeve} of ${shireInfo(id).name}</strong>“${strip(words)}”</span></p>` : '';
+    return words ? `<p>${arms(id)}<span><strong>${shireInfo(id).reeve} of ${shireInfo(id).name}</strong>“${strip(words)}”</span></p>` : '';
   }).join('');
   return `<div class="petition-paper">
     ${testimony(petition, detail, petition.cause)}
@@ -364,13 +357,15 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
       ${state.petitions.length > 1 ? button('case-list', '', `Docket (${state.petitions.length}) ${icon('chevron-right')}`, 'text-button docket-jump') : ''}
       <span class="muted">Filed ${dateLabel(petition.opened)}</span>
     </div>
+  </div>
+  <div class="ruling-panel">
     <div class="directives">
       <h4>Issue a ruling</h4>
       ${detail.options.map(option => {
         const short = (option.cost ?? 0) > state.silver;
         const disabled = option.disabled || short;
         return button('rule', '',
-          `${rulingArt(petition, option)}<span class="directive-content"><strong>${strip(option.name)}</strong><small>${strip(option.text)}</small>
+          `${rulingMark(petition, option)}<span class="directive-content"><strong>${strip(option.name)}</strong><small>${strip(option.text)}</small>
           ${enforcement && ['claimant', 'settle'].includes(option.id) ? `<small>${enforcement}</small>` : ''}
           ${disabled ? `<small>${short ? 'The treasury is short of silver.' : 'Ruling unavailable.'}</small>` : ''}
           </span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}<span class="sr-only"> silver</span></span>` : icon('chevron-right')}`,
@@ -414,7 +409,7 @@ function chronicle() {
   }
   return `<section class="panel chronicle-panel" aria-labelledby="chronicle-title">
     <div class="panel-header">
-      <div class="panel-heading">${woodcut('court/chronicle')}<h2 id="chronicle-title">Seasonal record</h2></div>
+      <div class="panel-heading"><h2 id="chronicle-title">Seasonal record</h2></div>
       <span class="muted">Through ${dateLabel(state.turn)}</span>
     </div>
     ${[...groups].sort(([a], [b]) => b - a).map(([turn, entries], index) =>
@@ -427,20 +422,18 @@ function chronicle() {
   </section>`;
 }
 
-const POLICY_PLATES = { customary: 'court/charter', light: 'court/scales', roads: 'works/road', levy: 'court/purse' };
-
 function council() {
   return `<section class="panel council-panel" aria-labelledby="council-title">
-    <div class="panel-header"><div class="panel-heading">${woodcut('court/scales')}<h2 id="council-title">Standing Policy</h2></div>
+    <div class="panel-header"><div class="panel-heading"><h2 id="council-title">Standing Policy</h2></div>
     <span class="muted">Applies to all six shires</span></div>
     <div class="settings-list">
       ${Object.entries(POLICIES).map(([id, policy]) => {
         const queued = id === state.nextPolicy && state.nextPolicy !== state.policy;
         const active = id === state.policy;
         const label = queued ? 'Next season' : active ? (state.nextPolicy === id ? 'In force' : 'Keep in force') : 'Set policy';
-        return button('policy', '', `${woodcut(POLICY_PLATES[id])}
+        return button('policy', '', `${actionMark(policy.icon)}
           <span class="policy-copy"><strong>${policy.name}</strong><small>${policy.description}</small></span>
-          <span class="policy-status">${label}</span>`, 'setting-row policy-choice',
+          <span class="policy-status">${queued ? icon('clock-3') : active ? icon('check') : ''}${label}</span>`, 'setting-row policy-choice',
           `data-value="${id}" ${id === state.nextPolicy ? 'disabled' : ''}`);
       }).join('')}
     </div>
@@ -466,8 +459,6 @@ function reevePanel(shire) {
   </section>`;
 }
 
-const ORDER_PLATES = { visit: 'court/throne', keeper: 'court/grain', inquiry: 'court/chronicle' };
-
 function initiativePanel() {
   const remaining = Math.max(0, (state.nextRoyalAction ?? 0) - state.turn);
   return expandable(`actions-${selectedShire}`, 'Royal actions', `
@@ -475,7 +466,7 @@ function initiativePanel() {
     ${Object.entries(ROYAL_ACTIONS).map(([key, action]) => {
       const reason = remaining ? `Next order in ${seasons(remaining)}.` : action.cost > state.silver ? 'The treasury is short of silver.' : '';
       return button('royal-action', '',
-        `${woodcut(ORDER_PLATES[key])}<span class="directive-content"><strong>${action.name}</strong><small>${action.text}</small>${reason ? `<small>${reason}</small>` : ''}</span><span class="directive-cost">${action.cost} silver</span>`,
+        `${actionMark(action.icon)}<span class="directive-content"><strong>${action.name}</strong><small>${action.text}</small>${reason ? `<small>${reason}</small>` : ''}</span><span class="directive-cost">${action.cost} silver</span>`,
         'directive', `data-value="${key}" data-shire="${selectedShire}" ${reason ? 'disabled' : ''}`);
     }).join('')}`);
 }
@@ -551,7 +542,7 @@ function localWorks(shire, info) {
       const name = kind === 'road' && destination ? `Road to ${shireInfo(destination).name}` : work.name;
       const workDetails = [work.description, roadChoices ? '' : terms.effect].filter(Boolean).join(' ');
       return `<article class="work-item">
-        <div class="work-main">${woodcut(`works/${kind}`)}<div><strong>${name}</strong>
+        <div class="work-main">${print(`works/${kind}`)}<div><strong>${name}</strong>
           <p>${WORK_SUMMARIES[kind]}${built || building ? '' : ` ${seasons(work.duration)} to build.`}</p>
           ${repairable ? `<p>${shire.worn?.includes(kind) ? 'Out of service' : 'Ageing'} · ${seasons(age)} old.${cost < repairCost(kind) ? ' Includes Greenholt’s timber discount.' : ''}</p>` : ''}
           ${reason ? `<p class="work-reason">${reason}</p>` : ''}
@@ -607,7 +598,7 @@ function courtDispatch() {
   return `<section class="panel dispatch-panel" aria-labelledby="dispatch-title">
     <div class="panel-header"><h2 id="dispatch-title">Before the Crown</h2>
       ${docket.length ? button('case-list', `View docket, ${docket.length} pending`, `${docket.length} pending ${icon('chevron-right')}`, 'docket-count') : ''}</div>
-    ${docket.length ? featuredPetition(docket[0]) : `<div class="quiet-court">${woodcut('court/throne')}<h3>The court is quiet</h3><p>All petitions have been heard.</p></div>`}
+    ${docket.length ? featuredPetition(docket[0]) : `<div class="quiet-court"><h3>The court is quiet</h3><p>All petitions have been heard.</p></div>`}
     ${next ? button('docket', '', `${arms(next.petition.shire)}<span><small>${strip(next.detail.subject)}</small><strong>${strip(next.detail.title)}</strong></span>${icon('chevron-right')}`,
       'next-case', `data-value="${strip(next.petition.id)}"`) : ''}
   </section>`;
@@ -623,7 +614,7 @@ function attention(groups) {
   const latest = state.chronicle[0];
   if (!items.length && !latest) return '';
   return `<section class="panel attention-panel" aria-labelledby="attention-title">
-    <div class="panel-header"><h2 id="attention-title">${items.length ? 'Steward’s report' : 'From the chronicle'}</h2>${woodcut(items.length ? 'court/charter' : 'court/chronicle')}</div>
+    <div class="panel-header"><h2 id="attention-title">${items.length ? 'Steward’s report' : 'From the chronicle'}</h2></div>
     ${items.length ? `<ul class="attention-list">${items.join('')}</ul>` :
       button('tab', '', `<span><strong>${strip(latest.title)}</strong><small>${strip(latest.detail)}</small></span>${icon('chevron-right')}`, 'chronicle-link', 'data-value="chronicle"')}
   </section>`;
@@ -640,7 +631,7 @@ function realmConditions() {
       <table class="land-table"><thead><tr><th scope="col">Shire</th><th scope="col">Households</th><th scope="col">Commons left</th></tr></thead>
         <tbody>${state.shires.map(shire => {
           const capacity = householdCapacity(shire);
-          return `<tr><th scope="row">${button('shire', '', `${woodcut(`shires/${shire.id}`)} ${shireInfo(shire.id).name}`, 'register-name', `data-value="${shire.id}"`)}</th>
+          return `<tr><th scope="row">${button('shire', '', `${arms(shire.id)} ${shireInfo(shire.id).name}`, 'register-name', `data-value="${shire.id}"`)}</th>
             <td>${shire.homes}/${capacity}${shire.homes >= capacity * 0.9 ? '<small>Near capacity</small>' : ''}</td>
             <td>${remainingCommons(shire)} plots${shire.fertilePlots != null ? ` <small>(${goodCommons(shire)} good)</small>` : ''}</td></tr>`;
         }).join('')}</tbody>
@@ -658,10 +649,10 @@ function realmCommissions() {
     <div class="panel-header"><div class="panel-heading"><h2 id="commissions-title">Realm Commissions</h2></div>${how('works')}</div>
     <div class="settings-list">
       ${projects.length ? `<ul class="attention-list">${projects.map(({ id, project }) => `<li>${button('shire', '',
-        `${woodcut(`works/${project.kind}`)}<strong>${shireInfo(id).name} · ${WORKS[project.kind].name}</strong><span>Completes in ${seasons(project.completes - state.turn)}</span>`,
+        `${print(`works/${project.kind}`)}<strong>${shireInfo(id).name} · ${WORKS[project.kind].name}</strong><span>Completes in ${seasons(project.completes - state.turn)}</span>`,
         'attention-link', `data-value="${id}" data-section="works"`)}</li>`).join('')}</ul>` : '<p class="muted">No works under commission.</p>'}
       <div class="commission-picker"><h3>Commission in a shire</h3><div class="shire-picker">
-        ${SHIRES.map(({ id, name }) => button('shire', '', `${woodcut(`shires/${id}`)}<span>${name}</span>`, 'setting-button', `data-value="${id}" data-section="works"`)).join('')}
+        ${SHIRES.map(({ id, name }) => button('shire', '', `${print(`commissions/${id}`)}<span>${name}</span>`, 'setting-button', `data-value="${id}" data-section="works"`)).join('')}
       </div></div>
     </div>
   </section>`;
@@ -669,7 +660,7 @@ function realmCommissions() {
 
 function referenceView() {
   return `<section class="panel reference-panel" aria-labelledby="reference-title">
-    <div class="panel-header"><div class="panel-heading">${woodcut('court/chronicle')}<h2 id="reference-title">Contents</h2></div>
+    <div class="panel-header"><div class="panel-heading"><h2 id="reference-title">Contents</h2></div>
       ${button('return', '', 'Back to game', 'text-button')}</div>
     <nav class="reference-index" aria-label="Reference sections">
       ${Object.entries(REFERENCE).map(([id, { title }]) => button('reference', '', title, 'text-button', `data-value="${id}"`)).join('')}
