@@ -126,7 +126,7 @@ function masthead() {
   const titles = { realm: 'The Realm', petitions: 'Royal Court', council: 'The Council', chronicle: 'The Chronicle',
     shire: shireInfo(selectedShire).name, settings: 'Settings', reference: 'Rules of the Realm' };
   return `<section class="masthead" aria-label="Realm status">
-    <div class="page-title"><span class="season-oval">${print(`seasons/${SEASONS[state.turn % 4].toLowerCase()}`)}</span>
+    <div class="page-title"><span class="season-frame">${print(`seasons/${SEASONS[state.turn % 4].toLowerCase()}`)}</span>
       <div><p class="dateline">${dateLabel(state.turn)}</p><h1>${titles[tab]}</h1></div></div>
     <dl class="crown-accounts"><div><dt>${icon('coins')} Treasury</dt><dd>${number(silver)} <small>silver</small></dd></div>
       <div><dt>${icon('shield')} Legitimacy</dt><dd>${legitimacy}<small> / 100</small></dd></div></dl>
