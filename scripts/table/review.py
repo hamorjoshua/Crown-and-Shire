@@ -69,6 +69,33 @@ def cutouts():
     canvas.save(REVIEW / "cutouts.webp", quality=89)
 
 
+def board_marks(page, url):
+    marks = []
+    for token in page.locator(".map-piece").all():
+        marks.append(
+            (token.get_attribute("data-val"), Image.open(BytesIO(token.screenshot())).convert("RGB"))
+        )
+    tile = page.locator(".weather-tile")
+    marks.append(("weather", Image.open(BytesIO(tile.screenshot())).convert("RGB")))
+    # The stewarded court has removed its tolls. Photograph a charged road
+    # in the opening court rather than painting an illustrative knot.
+    opening = page.context.new_page()
+    opening.goto(url + "?save=new")
+    art_ready(opening)
+    route = opening.locator(".cords .knot").first
+    route.evaluate('e=>e.scrollIntoView({block:"center"})')
+    box = route.bounding_box()
+    clip = {
+        "x": max(0, box["x"] + box["width"] / 2 - 40),
+        "y": box["y"] + box["height"] / 2 - 22,
+        "width": 80,
+        "height": 44,
+    }
+    marks.append(("toll", Image.open(BytesIO(opening.screenshot(clip=clip))).convert("RGB")))
+    opening.close()
+    gallery("board-marks", marks, 3)
+
+
 def capture(browser, url):
     page = browser.new_page(
         viewport=PHONE, device_scale_factor=3, is_mobile=True, has_touch=True, reduced_motion="reduce"
@@ -110,25 +137,7 @@ def capture(browser, url):
         "slate": ".slate",
     }.items():
         shot(name, selector)
-    marks = []
-    for token in page.locator(".map-piece").all():
-        marks.append(
-            (token.get_attribute("data-val"), Image.open(BytesIO(token.screenshot())).convert("RGB"))
-        )
-    tile = page.locator(".weather-tile")
-    marks.append(("weather", Image.open(BytesIO(tile.screenshot())).convert("RGB")))
-    route = page.locator(".cords .knot").first
-    if route.count():
-        route.evaluate('e=>e.scrollIntoView({block:"center"})')
-        box = route.bounding_box()
-        clip = {
-            "x": max(0, box["x"] + box["width"] / 2 - 40),
-            "y": box["y"] + box["height"] / 2 - 22,
-            "width": 80,
-            "height": 44,
-        }
-        marks.append(("toll", Image.open(BytesIO(page.screenshot(clip=clip))).convert("RGB")))
-    gallery("board-marks", marks, 3)
+    board_marks(page, url)
     # Photograph all the large plans at their rendered resolution, without resampling.
     plans = []
     for el in page.locator('[data-act="plan"]').all():
