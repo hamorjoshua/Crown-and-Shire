@@ -63,6 +63,8 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
 .realm-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(341px, 1fr); gap: 19px; align-items: stretch; }
 .panel { min-width: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); box-shadow: 0 3px 8px #4c391208; overflow: hidden; }
 .panel-header { min-height: 60px; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); }
+.panel-header > .text-button { flex: none; }
+.shire-panel .panel-header { flex-wrap: wrap; }
 .panel-heading { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .panel-heading h2 { font: 560 1.38rem/1.05 var(--serif); letter-spacing: -.035em; }
 .heading-icon { width: 32px; height: 32px; border-radius: 7px; color: #71613e; background: #f0e9d9; }
@@ -224,7 +226,8 @@ h1 { font: 560 clamp(2.3rem, 4.7vw, 3.3rem)/1.04 var(--serif); letter-spacing: -
 .setting-row:last-child, .docket-item:last-child { border-bottom: 0; }
 .setting-row h3 { font-size: .9rem; }
 .setting-row p { color: var(--muted); line-height: 1.35; margin-top: 3px; font-size: .79rem; }
-.setting-button { margin-left: auto; font-size: .75rem; font-weight: 720; white-space: nowrap; min-height: 44px; border: 1px solid #ded6c2; border-radius: 6px; padding: 6px 9px; background: #f9f4e6; color: #695034; }
+.setting-row > div, .work-main > div { min-width: 0; overflow-wrap: anywhere; }
+.setting-button { flex: none; max-width: 100%; margin-left: auto; font-size: .75rem; font-weight: 720; white-space: nowrap; min-height: 44px; border: 1px solid #ded6c2; border-radius: 6px; padding: 6px 9px; background: #f9f4e6; color: #695034; }
 .setting-button:hover:enabled { background: #eee5d2; }
 .setting-button:disabled { background: #e8eadc; color: #4f6740; }
 .docket-item { border-radius: 6px; padding: 10px; }
@@ -357,10 +360,14 @@ button, select { min-width: 44px; min-height: 44px; }
 .hearing-history p + p { margin-top: 5px; }
 .hearing-links, .section-heading, .shire-local-heading { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: center; justify-content: space-between; }
 .directives > p { margin-bottom: 6px; }
-.directives .text-button { margin-left: 4px; }
-.shire-picker { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--muted); }
-.shire-picker select { max-width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; }
-.settings-list > .shire-picker, .claimant-note, .shire-detail > .disclosure { margin-top: 10px; }
+.petition-intro.panel-header { padding-inline: 0; }
+.petition-intro.panel-header > div { min-width: 0; overflow-wrap: anywhere; }
+.petition-intro .text-button { flex: none; }
+.shire-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.shire-picker .setting-button { width: 100%; margin: 0; white-space: normal; }
+.shire-picker [aria-current="true"] { background: #e8eadc; color: #4f6740; }
+.shire-local-heading .disclosure:has([aria-expanded="true"]) { flex-basis: 100%; }
+.claimant-note, .shire-detail > .disclosure { margin-top: 7px; }
 .claimant-note { padding: 8px; background: #f2ecdc; border-radius: 6px; font-size: .81rem; }
 .work-item { padding: 8px 0 0; border-bottom: 1px solid var(--line); }
 .work-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .85rem; }
@@ -376,7 +383,8 @@ button, select { min-width: 44px; min-height: 44px; }
 .settings-panel .save-indicator { margin-top: 8px; }
 
 @media (max-width: 690px) {
-  .attention-link { justify-content: start; }
+  .attention-panel .attention-link { flex-wrap: nowrap; }
+  .board-panel .panel-header { flex-wrap: wrap; }
   .board-panel .panel-heading .heading-icon { display: none; }
   .shire-local-heading { gap: 4px 8px; }
   .clock-controls { padding-inline: 0; }
