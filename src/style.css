@@ -6,6 +6,7 @@
   --band: #304e46;
   --gold: #dfc38a;
   --frame: #9e8c63;
+  --header-cloth: url('./art/ornaments/iris-ogee.webp') center / 129px 92px repeat, #182e2a;
   --braid: url('./art/ornaments/selvedge.svg');
   --vellum: url('./art/vellum.webp');
   --line: #cfc5ae;
@@ -350,12 +351,12 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .chronicle-panel .panel-header, .docket-panel .panel-header, .council-panel .panel-header { border-bottom: 3px double var(--line); }
 
 /* Gilt rules, floral damask and heraldic fields form the court's screen furniture. */
-.site-header { color: #f8edcf; background: url('./art/ornaments/iris-ogee.webp') center / 199px 141px repeat, #182e2a; border-top: 1px solid #a99366; border-bottom: 4px double var(--frame); }
+.site-header { color: #f8edcf; background: var(--header-cloth); border-top: 1px solid #a99366; border-bottom: 4px double var(--frame); }
 .header-inner::after { max-width: 144px; opacity: .67; }
 .wordmark { color: #fff0cf; }
 .nav-button { color: #e4dcc4; border-inline-start: 1px solid #68705a; font-family: var(--serif); font-size: 1rem; }
 .nav-button:last-child { border-inline-end: 1px solid #68705a; }
-.nav-button.active { background: #684039; color: #fff1c9; }
+.nav-button.active { background-color: rgb(151 72 58 / 58%); color: #fff1c9; }
 .nav-button.active::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: var(--space-1); height: 4px; background: var(--gold); clip-path: polygon(0 50%, 5% 25%, 44% 25%, 50% 0, 56% 25%, 95% 25%, 100% 50%, 55% 70%, 50% 100%, 45% 70%); }
 .nav-count { border: 1px solid #d9b880; background: #783a33; }
 .tool { border: 1px solid #788167; background: #233c34; color: #e9d4a6; }
@@ -373,16 +374,16 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .clock-button:enabled:hover, .view-switch button:hover { outline: 1px solid var(--gold); outline-offset: -3px; }
 .panel { border: 1px solid var(--frame); }
 .panel-header { position: relative; background: var(--band); color: #fff1d0; border-bottom: 3px double var(--frame); }
-.attention-panel > .panel-header { background: url('./art/ornaments/seed-palmette.webp') center / 150px 111px repeat, var(--band); }
-.board-panel > .panel-header { background: url('./art/ornaments/trefoil-medallion.webp') center / 234px 114px repeat, var(--band); }
-.council-panel > .panel-header { background: url('./art/ornaments/lyre-leaf.webp') center / 203px 93px repeat, var(--band); }
+.attention-panel > .panel-header { background: url('./art/ornaments/seed-palmette.webp') center / 98px 72px repeat, var(--band); }
+.board-panel > .panel-header { background: url('./art/ornaments/trefoil-medallion.webp') center / 152px 74px repeat, var(--band); }
+.council-panel > .panel-header { background: url('./art/ornaments/lyre-leaf.webp') center / 132px 60px repeat, var(--band); }
 .panel-header::before, .panel-header::after { position: absolute; content: ''; width: 11px; height: 11px; pointer-events: none; background: url('./art/ornaments/corner.svg') center / contain no-repeat; }
 .panel-header::before { inset: var(--space-1) auto auto var(--space-1); }
 .panel-header::after { inset: auto var(--space-1) var(--space-1) auto; rotate: 180deg; }
 .panel-header .text-button, .panel-header .muted, .panel-header .docket-count { color: #f1dfb6; }
 .dispatch-panel, .petition-panel { border-color: #a68a62; }
-.dispatch-panel .panel-header { background: url('./art/ornaments/sprig-arches.webp') center / 211px 143px repeat, #673e38; }
-.docket-panel .panel-header { background: url('./art/ornaments/lily-scroll.webp') center / 174px 120px repeat, #673e38; }
+.dispatch-panel .panel-header { background: url('./art/ornaments/sprig-arches.webp') center / 137px 93px repeat, #673e38; }
+.docket-panel .panel-header { background: url('./art/ornaments/lily-scroll.webp') center / 113px 78px repeat, #673e38; }
 .docket-count { font-variant-numeric: tabular-nums; }
 #shire-heading { color: var(--ink); }
 #shire-heading .text-button { color: #654e30; }
@@ -476,7 +477,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .header-inner { min-height: 64px; }
   .wordmark { gap: var(--space-2); font-size: 1.38rem; }
   .royal-arms { width: 35px; height: 42px; }
-  .main-nav { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; padding: 0 max(var(--space-1), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--space-1), env(safe-area-inset-left)); background: #1b302c; border-top: 3px double #bbaa7f; }
+  .main-nav { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; padding: 0 max(var(--space-1), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--space-1), env(safe-area-inset-left)); background: var(--header-cloth); border-top: 3px double #bbaa7f; }
   .nav-button { flex: 1; min-height: var(--mobile-tab-height); flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-1) var(--space-2); font-size: .72rem; }
   .nav-button svg { width: 20px; height: 20px; }
   .nav-button.active::after { inset: var(--space-1) 17% auto; }
