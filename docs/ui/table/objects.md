@@ -21,4 +21,4 @@ The viewer stands over the near edge of an oak table. The map is a painting laid
 | Table edge | Four stitched ribbon stations attached to the near rail | The fixed places lead to the board, letters, charter and chronicle. The ribbon at the active place projects toward the player. |
 | Steward’s slate | A dark writing tablet for household instructions | Read or change away work and the specimen’s optional sound setting. |
 
-The specimen opens with the active-court save in Spring 1294. Its working copy stays in memory. An independent season control gallery shows the same four positions, and a completed decree preserves a ruling for comparison with the live hearing.
+The specimen opens with the active-court save in Spring 1294. Its working copy stays in memory. The review photographs show the four calendar positions. The last completed decree comes from the court record. Issuing a ruling replaces it.

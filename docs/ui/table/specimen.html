@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#252017">
+  <link rel="icon" href="/icon-192.png">
+  <title>The Council Table · Crown &amp; Shire</title>
+  <link rel="stylesheet" href="../../../src/council-table.css">
+</head>
+<body class="council-table">
+  <header class="table-head">
+    <h1><span aria-hidden="true" id="brand-mark"></span>Crown <i>&amp;</i> Shire</h1>
+    <div><a href="#custom">Rules</a><a href="#stewards-slate">Settings</a></div>
+  </header>
+  <main id="table">
+    <section id="realm" class="table-opening">
+      <div class="accounting"><div id="season"></div><div id="exchequer"></div></div>
+      <div class="realm-place"><aside id="steward"></aside><div id="board"></div></div>
+    </section>
+    <section id="petitions" class="table-place"><h2>Royal Petitions</h2><div id="docket"></div><div id="hearing"></div><div id="decrees"></div></section>
+    <section id="shire" class="table-place"><div id="local"></div></section>
+    <section id="council" class="table-place"><h2>The Council</h2><div id="charter"></div><div id="orders"></div></section>
+    <section id="chronicle" class="table-place"><h2>The Chronicle</h2><div id="chronicle-book"></div></section>
+    <section id="custom" class="table-place"><h2>Rules reference</h2><div id="custom-book"></div></section>
+    <section id="stewards-slate" class="table-place"><div id="settings"></div></section>
+  </main>
+  <nav id="edge" aria-label="Places at the council table"></nav>
+  <div id="announcement" role="status" aria-live="polite" class="visually-hidden"></div>
+  <script type="module" src="./specimen.js"></script>
+</body>
+</html>
