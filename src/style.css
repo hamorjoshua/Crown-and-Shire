@@ -6,7 +6,9 @@
   --band: #304e46;
   --gold: #dfc38a;
   --frame: #9e8c63;
-  --header-cloth: url('./art/ornaments/iris-ogee.webp') center / 114px 81px repeat, #182e2a;
+  --green-wash: linear-gradient(#304e4640 0 0);
+  --oxblood-wash: linear-gradient(#673e3840 0 0);
+  --header-cloth: linear-gradient(#182e2a40 0 0), url('./art/ornaments/iris-ogee.webp') center / 122px 87px repeat, #182e2a;
   --braid: url('./art/ornaments/selvedge.svg');
   --vellum: url('./art/vellum.webp');
   --line: #cfc5ae;
@@ -354,8 +356,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .site-header { color: #f8edcf; background: var(--header-cloth); border-top: 1px solid #a99366; border-bottom: 4px double var(--frame); }
 .header-inner::after { max-width: 144px; opacity: .67; }
 .wordmark { color: #fff0cf; }
-.nav-button { color: #e4dcc4; border-inline-start: 1px solid #68705a; font-family: var(--serif); font-size: 1rem; }
-.nav-button:last-child { border-inline-end: 1px solid #68705a; }
+.nav-button { color: #e4dcc4; font-family: var(--serif); font-size: 1rem; }
 .nav-button.active { background-color: rgb(151 72 58 / 58%); color: #fff1c9; }
 .nav-button.active::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: var(--space-1); height: 4px; background: var(--gold); clip-path: polygon(0 50%, 5% 25%, 44% 25%, 50% 0, 56% 25%, 95% 25%, 100% 50%, 55% 70%, 50% 100%, 45% 70%); }
 .nav-count { border: 1px solid #d9b880; background: #783a33; }
@@ -374,16 +375,16 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .clock-button:enabled:hover, .view-switch button:hover { outline: 1px solid var(--gold); outline-offset: -3px; }
 .panel { border: 1px solid var(--frame); }
 .panel-header { position: relative; background: var(--band); color: #fff1d0; border-bottom: 3px double var(--frame); }
-.attention-panel > .panel-header { background: url('./art/ornaments/seed-palmette.webp') center / 86px 63px repeat, var(--band); }
-.board-panel > .panel-header { background: url('./art/ornaments/lily-bud.webp') center / auto 65px repeat, var(--band); }
-.council-panel > .panel-header { background: url('./art/ornaments/lyre-leaf.webp') center / 116px 53px repeat, var(--band); }
+.attention-panel > .panel-header { background: var(--green-wash), url('./art/ornaments/seed-palmette.webp') center / 92px 67px repeat, var(--band); }
+.board-panel > .panel-header { background: var(--green-wash), url('./art/ornaments/lily-bud.webp') center / auto 70px repeat, var(--band); }
+.council-panel > .panel-header { background: var(--green-wash), url('./art/ornaments/lyre-leaf.webp') center / 124px 57px repeat, var(--band); }
 .panel-header::before, .panel-header::after { position: absolute; content: ''; width: 11px; height: 11px; pointer-events: none; background: url('./art/ornaments/corner.svg') center / contain no-repeat; }
 .panel-header::before { inset: var(--space-1) auto auto var(--space-1); }
 .panel-header::after { inset: auto var(--space-1) var(--space-1) auto; rotate: 180deg; }
 .panel-header .text-button, .panel-header .muted, .panel-header .docket-count { color: #f1dfb6; }
 .dispatch-panel, .petition-panel { border-color: #a68a62; }
-.dispatch-panel .panel-header { background: url('./art/ornaments/sprig-arches.webp') center / 121px 82px repeat, #673e38; }
-.docket-panel .panel-header { background: url('./art/ornaments/lily-scroll.webp') center / 99px 69px repeat, #673e38; }
+.dispatch-panel .panel-header { background: var(--oxblood-wash), url('./art/ornaments/sprig-arches.webp') center / 129px 88px repeat, #673e38; }
+.docket-panel .panel-header { background: var(--oxblood-wash), url('./art/ornaments/lily-scroll.webp') center / 106px 74px repeat, #673e38; }
 .docket-count { font-variant-numeric: tabular-nums; }
 #shire-heading { color: var(--ink); }
 #shire-heading .text-button { color: #654e30; }
