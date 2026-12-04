@@ -9,7 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 
 UI = Path(__file__).resolve().parents[1] / "docs" / "ui"
 GEOMETRY = """() => {
-  if (document.documentElement.scrollWidth > innerWidth) return 'Page exceeds viewport';
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth) return 'Page exceeds viewport';
   for (const button of document.querySelectorAll('button')) {
     if (!button.getClientRects().length) continue;
     const box = button.getBoundingClientRect();
@@ -37,6 +37,7 @@ GEOMETRY = """() => {
 
 
 def check_widths(page, name):
+    page.locator("img.woodcut").evaluate_all("plates => Promise.all(plates.map(plate => plate.decode()))")
     for width in range(360, 431):
         page.set_viewport_size({"width": width, "height": 844})
         problem = page.evaluate(GEOMETRY)
@@ -100,8 +101,12 @@ def check_opening_decisions(page, opening):
     page.locator('.commission-picker [data-value="reedmere"]').tap()
     page.get_by_role("button", name="Build Granary, 30 silver", exact=True).tap()
     assert saved()["silver"] == opening["silver"] - 24 + 12 - 30
+    season_art = page.locator(".page-title .woodcut")
+    almanac = {season_art.get_attribute("src")}
     for _ in range(2):
         page.get_by_role("button", name="Advance one season").tap()
+        almanac.add(season_art.get_attribute("src"))
+    assert len(almanac) == 3
     state = saved()
     reedmere = next(shire for shire in state["shires"] if shire["id"] == "reedmere")
     assert "granary" in reedmere["built"] and state["policy"] == "roads"
@@ -120,7 +125,8 @@ def run(browser, save, url, screenshots):
     check_view(page, save, "realm", ".board-panel", screenshots)
     assert page.locator(".map-pin").count() == 6
     page.set_viewport_size({"width": 320, "height": 568})
-    assert not page.evaluate(GEOMETRY)
+    problem = page.evaluate(GEOMETRY)
+    assert not problem, f"{save}/realm at 320px: {problem}"
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.locator(".attention-list button").count() <= 3
     page.locator(".docket-count").click()
