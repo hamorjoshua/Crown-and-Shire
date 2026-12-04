@@ -239,6 +239,9 @@ def run(browser, save, url, screenshots):
 
     tab(page, "council")
     check_view(page, save, "council", ".council-panel", screenshots)
+    for mark in page.locator(".policy-choice .charge").all():
+        # The production build can inline SVG as a quoted data URL in the mask.
+        assert mark.evaluate("el => getComputedStyle(el).maskImage") != "none"
     # Council changes to two columns at 801px. Check the picker in its narrower panel.
     for width in (800, 801, 990, 1024, 1440):
         page.set_viewport_size({"width": width, "height": 844})

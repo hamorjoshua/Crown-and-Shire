@@ -1,6 +1,6 @@
 // The map and large court scenes keep their original woodcuts. Small prints
 // and shield paintings have their own compositions at their display sizes.
-const plates = import.meta.glob('./art/{reeves,shires,trade,commissions,seasons,rulings,charges}/*.webp', { eager: true, query: '?url', import: 'default' });
+const plates = import.meta.glob('./art/{reeves,shires,trade,commissions,seasons,rulings,charges}/*.{webp,svg}', { eager: true, query: '?url', import: 'default' });
 const works = import.meta.glob('./art/works/*.svg', { eager: true, query: '?url', import: 'default' });
 
 export function woodcut(subject) {
@@ -13,5 +13,7 @@ export function print(subject) {
 }
 
 export function charge(subject) {
-  return `<i class="charge" aria-hidden="true" style="--charge:url('${plates[`./art/charges/${subject}.webp`]}')"></i>`;
+  const path = `./art/charges/${subject}`;
+  const url = plates[`${path}.svg`] ?? plates[`${path}.webp`];
+  return `<i class="charge" aria-hidden="true" style="--charge:url(&quot;${url}&quot;)"></i>`;
 }
