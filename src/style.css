@@ -355,7 +355,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .wordmark { color: #fff0cf; }
 .nav-button { color: #e4dcc4; border-inline-start: 1px solid #68705a; font-family: var(--serif); font-size: 1rem; }
 .nav-button:last-child { border-inline-end: 1px solid #68705a; }
-.nav-button.active { background: url('./art/ornaments/seed-palmette.webp') center / 201px 149px repeat, #684039; color: #fff1c9; }
+.nav-button.active { background: #684039; color: #fff1c9; }
 .nav-button.active::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: var(--space-1); height: 4px; background: var(--gold); clip-path: polygon(0 50%, 5% 25%, 44% 25%, 50% 0, 56% 25%, 95% 25%, 100% 50%, 55% 70%, 50% 100%, 45% 70%); }
 .nav-count { border: 1px solid #d9b880; background: #783a33; }
 .tool { border: 1px solid #788167; background: #233c34; color: #e9d4a6; }
@@ -373,6 +373,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .clock-button:enabled:hover, .view-switch button:hover { outline: 1px solid var(--gold); outline-offset: -3px; }
 .panel { border: 1px solid var(--frame); }
 .panel-header { position: relative; background: var(--band); color: #fff1d0; border-bottom: 3px double var(--frame); }
+.attention-panel > .panel-header { background: url('./art/ornaments/seed-palmette.webp') center / 150px 111px repeat, var(--band); }
 .board-panel > .panel-header { background: url('./art/ornaments/trefoil-medallion.webp') center / 234px 114px repeat, var(--band); }
 .council-panel > .panel-header { background: url('./art/ornaments/lyre-leaf.webp') center / 203px 93px repeat, var(--band); }
 .panel-header::before, .panel-header::after { position: absolute; content: ''; width: 11px; height: 11px; pointer-events: none; background: url('./art/ornaments/corner.svg') center / contain no-repeat; }
