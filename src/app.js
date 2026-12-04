@@ -648,12 +648,13 @@ function realmConditions() {
   return `<section class="panel land-panel" aria-labelledby="land-title">
     <div class="panel-header"><div class="panel-heading"><h2 id="land-title">The land register</h2></div>${how('land')}</div>
     <div class="shire-detail land-conditions">
-      <p class="land-totals">${icon('users-round')} <strong>${number(homes)}</strong> households <span>·</span> ${icon('wheat')} <strong>${number(grain)}</strong> grain in store
-        ${netDues != null ? `<span>·</span> ${icon('coins')} <strong>${netDues >= 0 ? '+' : '−'}${number(Math.abs(netDues))}</strong> silver after upkeep last season` : ''}</p>
+      <p class="land-totals"><span>${icon('users-round')} <strong>${number(homes)}</strong> households</span>
+        <span>${icon('wheat')} <strong>${number(grain)}</strong> grain in store</span>
+        ${netDues != null ? `<span>${icon('coins')} <strong>${netDues >= 0 ? '+' : '−'}${number(Math.abs(netDues))}</strong> silver after upkeep last season</span>` : ''}</p>
       <table class="land-table"><thead><tr><th scope="col">Shire</th><th scope="col">Households</th><th scope="col">Commons left</th></tr></thead>
         <tbody>${state.shires.map(shire => {
           const capacity = householdCapacity(shire);
-          return `<tr><th scope="row">${button('shire', '', `${arms(shire.id)} ${shireInfo(shire.id).name}`, 'register-name', `data-value="${shire.id}"`)}</th>
+          return `<tr><th scope="row">${button('shire', '', `${arms(shire.id)} <span>${shireInfo(shire.id).name}</span>`, 'register-name', `data-value="${shire.id}"`)}</th>
             <td>${shire.homes}/${capacity}${shire.homes >= capacity * 0.9 ? '<small>Near capacity</small>' : ''}</td>
             <td>${remainingCommons(shire)} plots${shire.fertilePlots != null ? ` <small>(${goodCommons(shire)} good)</small>` : ''}</td></tr>`;
         }).join('')}</tbody>
