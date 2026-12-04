@@ -6,17 +6,6 @@
   --band: #304e46;
   --gold: #dfc38a;
   --frame: #9e8c63;
-  --wordmark-weave:
-    repeating-linear-gradient(135deg, #e6d6ad0a 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(45deg, #101e1b40 0 1px, transparent 1px 5px);
-  --green-diaper:
-    radial-gradient(ellipse 26px 17px at 50% 0, transparent 92%, #dccda012 96% 99%, transparent 103%) 0 0 / 56px 34px,
-    radial-gradient(ellipse 26px 17px at 50% 0, transparent 92%, #dccda012 96% 99%, transparent 103%) 28px 17px / 56px 34px;
-  --oxblood-diaper:
-    linear-gradient(45deg, transparent 48.8%, #e4ba8718 49.2% 50.8%, transparent 51.2%) 0 0 / 48px 48px,
-    linear-gradient(-45deg, transparent 48.8%, #e4ba8718 49.2% 50.8%, transparent 51.2%) 0 0 / 48px 48px,
-    radial-gradient(circle, #e4ba871a 1px, transparent 1.6px) 24px 0 / 48px 48px,
-    radial-gradient(circle, #e4ba871a 1px, transparent 1.6px) 0 24px / 48px 48px;
   --braid: url('./art/ornaments/selvedge.svg');
   --vellum: url('./art/vellum.webp');
   --line: #cfc5ae;
@@ -360,13 +349,13 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .commission-picker .block-print { width: clamp(52px, 6.5vw, 80px); height: 62px; }
 .chronicle-panel .panel-header, .docket-panel .panel-header, .council-panel .panel-header { border-bottom: 3px double var(--line); }
 
-/* Gilt rules, crossed lines and heraldic fields form the court's screen furniture. */
-.site-header { color: #f8edcf; background: var(--wordmark-weave), #182e2a; border-top: 1px solid #a99366; border-bottom: 4px double var(--frame); }
+/* Gilt rules, floral damask and heraldic fields form the court's screen furniture. */
+.site-header { color: #f8edcf; background: url('./art/ornaments/floral-damask.svg') center repeat, #182e2a; border-top: 1px solid #a99366; border-bottom: 4px double var(--frame); }
 .header-inner::after { max-width: 144px; opacity: .67; }
 .wordmark { color: #fff0cf; }
 .nav-button { color: #e4dcc4; border-inline-start: 1px solid #68705a; font-family: var(--serif); font-size: 1rem; }
 .nav-button:last-child { border-inline-end: 1px solid #68705a; }
-.nav-button.active { background: var(--oxblood-diaper), #684039; color: #fff1c9; }
+.nav-button.active { background: url('./art/ornaments/lattice-band.svg') center repeat, #684039; color: #fff1c9; }
 .nav-button.active::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: var(--space-1); height: 4px; background: var(--gold); clip-path: polygon(0 50%, 5% 25%, 44% 25%, 50% 0, 56% 25%, 95% 25%, 100% 50%, 55% 70%, 50% 100%, 45% 70%); }
 .nav-count { border: 1px solid #d9b880; background: #783a33; }
 .tool { border: 1px solid #788167; background: #233c34; color: #e9d4a6; }
@@ -384,13 +373,15 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .clock-button:enabled:hover, .view-switch button:hover { outline: 1px solid var(--gold); outline-offset: -3px; }
 .panel { border: 1px solid var(--frame); }
 .panel-header { position: relative; background: var(--band); color: #fff1d0; border-bottom: 3px double var(--frame); }
-.board-panel > .panel-header, .council-panel > .panel-header { background: var(--green-diaper), var(--band); }
+.board-panel > .panel-header { background: url('./art/ornaments/rose-lozenge.svg') center repeat, var(--band); }
+.council-panel > .panel-header { background: url('./art/ornaments/heart-vine.svg') center repeat, var(--band); }
 .panel-header::before, .panel-header::after { position: absolute; content: ''; width: 11px; height: 11px; pointer-events: none; background: url('./art/ornaments/corner.svg') center / contain no-repeat; }
 .panel-header::before { inset: var(--space-1) auto auto var(--space-1); }
 .panel-header::after { inset: auto var(--space-1) var(--space-1) auto; rotate: 180deg; }
 .panel-header .text-button, .panel-header .muted, .panel-header .docket-count { color: #f1dfb6; }
 .dispatch-panel, .petition-panel { border-color: #a68a62; }
-.dispatch-panel .panel-header, .docket-panel .panel-header { background: var(--oxblood-diaper), #673e38; }
+.dispatch-panel .panel-header { background: url('./art/ornaments/diagonal-thistle.svg') center repeat, #673e38; }
+.docket-panel .panel-header { background: url('./art/ornaments/scroll-frieze.svg') center repeat, #673e38; }
 .docket-count { font-variant-numeric: tabular-nums; }
 #shire-heading { color: var(--ink); }
 #shire-heading .text-button { color: #654e30; }

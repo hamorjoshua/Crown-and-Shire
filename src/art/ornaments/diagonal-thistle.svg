@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <g opacity=".11" color="#e6cc97" fill="currentColor">
+    <path fill="none" stroke="currentColor" d="M-1 47L47-1M1 49L49 1M-1 43L43-1M5 49L49 5"/>
+    <g transform="translate(12 12) rotate(-35)">
+      <path fill="none" stroke="currentColor" stroke-width="1.5" d="M0 12V2M-5-2Q-9-7-8-10L-4-7L-3-12L0-8L3-12L4-7L8-10Q9-7 5-2"/>
+      <path d="M-6-4Q0-1 6-4Q6 3 0 4Q-6 3-6-4ZM0 10Q-8 10-9 4Q-2 4 0 10Z"/>
+    </g>
+  </g>
+</svg>
