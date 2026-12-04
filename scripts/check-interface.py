@@ -27,6 +27,16 @@ GEOMETRY = """() => {
         return 'Clipped button contents: ' + label;
     }
   }
+  for (const date of document.querySelectorAll('.season-date')) {
+    if (date.getClientRects().length > 1) return 'Forecast date split across lines';
+  }
+  const title = document.querySelector('.petition-intro h3');
+  if (title) {
+    const header = title.parentElement;
+    const style = getComputedStyle(header);
+    const space = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    if (title.getBoundingClientRect().width < space - 2) return 'Hearing title lost width to the rule link';
+  }
   return '';
 }"""
 
@@ -82,6 +92,8 @@ def run(browser, save, url, screenshots):
     check_view(page, save, "realm", ".attention-panel", screenshots)
     attention = page.locator(".attention-panel button")
     assert attention.count() <= 4
+    if save == "stewarded":
+        expect(attention.first).to_have_text("3 petitions · next ruling due in 3 seasons")
     if save == "mid":
         expect(attention.first).to_have_text("6 petitions · 2 must be ruled on this season")
         for section in ("forecast", "works", "reeve"):

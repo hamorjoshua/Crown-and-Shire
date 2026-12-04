@@ -4,10 +4,11 @@ import './style.css';
 import { icon } from './icons.js';
 import {
   HIGH_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, goodCommons, householdCapacity, workAge, repair, repairCost, ROYAL_ACTIONS, takeRoyalAction, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, commission, dateLabel, gameStats,
-  claimantRequest, neighborVerdict, petitionMemory, newRealm, number, petitionDetails, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
+  claimantRequest, neighborVerdict, petitionMemory, newRealm, number, rule, setPolicy, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { forecastSeason, summarizeAbsence } from './observatory.js';
 import { chronicleEntries, reeveRecord } from './records.js';
+import { attentionGroups, docketEntries, FORECAST_LABELS, range, rulingForecast, seasons } from './court-presentation.js';
 import { REFERENCE } from './reference.js';
 import { restoreSave, STORAGE_KEY } from './save.js';
 
@@ -135,12 +136,6 @@ function expandable(key, label, content, openByDefault = false, heading = false)
     <div id="body-${key}" class="disclosure-body"${open ? '' : ' hidden'}>${content}</div></div>`;
 }
 
-const range = ({ low, high }) => low === high ? number(low) : `${number(low)}–${number(high)}`;
-const seasons = count => `${count} ${count === 1 ? 'season' : 'seasons'}`;
-const horizon = forecast => `Next season forecast · ${dateLabel(forecast.turn)}`;
-
-const FORECAST_LABELS = { secure: 'Enough grain expected', 'at-risk': 'Could run short', short: 'Shortfall expected' };
-
 function tradeMovements() {
   return state.shires.flatMap((receiver) => (receiver.report?.partners ?? []).flatMap((partner) => {
     const from = shireInfo(partner.id) ?? SHIRES.find(({ name }) => name === partner.name);
@@ -176,7 +171,7 @@ function forecastPanel(forecast, id = selectedShire) {
   ];
   const suppliers = shire.partners.map(({ name }) => name);
   return `<section class="forecast-strip" id="forecast" tabindex="-1" aria-label="${shireInfo(id).name} grain forecast">
-    <div class="forecast-top"><h3>${icon(SEASON_ICONS[forecast.turn % 4])} ${horizon(forecast)}</h3>
+    <div class="forecast-top"><h3>${icon(SEASON_ICONS[forecast.turn % 4])} Next season forecast · <span class="season-date">${dateLabel(forecast.turn)}</span></h3>
       <span class="forecast-risk ${shire.risk}">${FORECAST_LABELS[shire.risk]}</span>
     </div>
     <dl class="forecast-numbers">${amounts.map(([label, amount]) => `<div><dt>${label}</dt><dd>${amount}</dd></div>`).join('')}</dl>
@@ -254,53 +249,8 @@ function realmMap(forecast, movements, group) {
   </section>`;
 }
 
-function hearingTerms(petition, detail) {
-  // Use the deadline and costs supplied by the simulation's hearing terms.
-  const boundary = detail.hearing.indexOf('. ');
-  const deadline = detail.hearing.slice(0, boundary);
-  const normal = Number(deadline.match(/\d+/)[0]);
-  const charter = petition.kind === 'roadClaim' ? petition.until - state.turn : Infinity;
-  const remaining = Math.min(normal, charter);
-  const consequence = charter <= normal
-    ? 'The charter expires and the dispute is withdrawn.'
-    : detail.hearing.slice(boundary + 2).split(' A judgment')[0]
-      .replace(/^Without a ruling, /, '').replace(/^Leaving it unheard costs /, 'Lose ');
-  const enforcement = detail.hearing.includes('An aggrieved reeve may refuse to enforce the order.')
-    ? 'An aggrieved reeve may refuse to enforce the order.' : '';
-  return { remaining, consequence: consequence.charAt(0).toUpperCase() + consequence.slice(1), enforcement };
-}
-
-function docketEntries() {
-  return state.petitions.map(petition => {
-    const detail = petitionDetails(state, petition);
-    return { petition, detail, ...hearingTerms(petition, detail) };
-  }).sort((a, b) => a.remaining - b.remaining);
-}
-
-function rulingForecast(petition, option, baseline) {
-  const ruled = rule(state, petition.id, option.id);
-  if (ruled === state) return '<small class="directive-outlook">Forecast unavailable for this ruling.</small>';
-  const outcome = forecastSeason(ruled);
-  const parties = new Set([petition.shire, petition.other, option.donor, ...SHIRES.map(s => s.id)].filter(Boolean));
-  const fields = [['shortage', 'shortfall'], ['closing', 'in store'], ['exports', 'shipped out']];
-  const lines = [];
-  for (const id of parties) {
-    const changes = [];
-    for (const [field, label] of fields) {
-      const before = baseline.shires[id][field];
-      const after = outcome.shires[id][field];
-      if (before.low !== after.low || before.high !== after.high) {
-        changes.push(`${label} ${range(before)} → ${range(after)}`);
-      }
-    }
-    if (changes.length) lines.push(`<b>${shireInfo(id).name}</b> · ${changes.join(' · ')}`);
-  }
-  if (!lines.length) lines.push('No change in the grain forecast.');
-  return lines.map(line => `<small class="directive-outlook">${line}</small>`).join('');
-}
-
 function petitionPanel(forecast) {
-  const docket = docketEntries();
+  const docket = docketEntries(state);
   const active = docket.find(entry => entry.petition.id === selectedPetition) ?? docket[0];
   return `<div class="petition-grid">
     <section class="panel docket-panel" aria-labelledby="docket-title">
@@ -328,7 +278,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
   return `<div class="petition-paper">
     <header class="petition-intro panel-header">
       <div class="seal">${icon(detail.icon)}</div>
-      <div><div class="petition-subject">${speaker.name} <span>·</span> ${strip(detail.subject)}</div><h3>${strip(detail.title)}</h3></div>
+      <div class="petition-subject">${speaker.name} <span>·</span> ${strip(detail.subject)}</div><h3>${strip(detail.title)}</h3>
       ${how('weather')}
     </header>
     <div class="petition-cause"><span>The petition · ${petition.kind === 'appeal' ? 'Traders' : `Reeve ${speaker.reeve}`}</span><p>${strip(petition.cause)}</p></div>
@@ -339,7 +289,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
     </div>
     <div class="directives">
       <h4>Issue a ruling</h4>
-      <p class="muted"><strong>${horizon(forecast)}</strong><br>Grain under current conditions → after ruling</p>
+      <p class="muted"><strong>Next season forecast · <span class="season-date">${dateLabel(forecast.turn)}</span></strong><br>Grain under current conditions → after ruling</p>
       ${detail.options.map(option => {
         const short = (option.cost ?? 0) > state.silver;
         const disabled = option.disabled || short;
@@ -347,7 +297,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
           `<span class="directive-icon">${icon(option.icon)}</span><span class="directive-content"><strong>${strip(option.name)}</strong><small>${strip(option.text)}</small>
           ${enforcement && ['claimant', 'settle'].includes(option.id) ? `<small>${enforcement}</small>` : ''}
           ${disabled ? `<small>${short ? 'The treasury is short of silver.' : 'Ruling unavailable.'}</small>` : ''}
-          ${rulingForecast(petition, option, forecast)}</span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}</span>` : icon('chevron-right')}`,
+          ${rulingForecast(state, petition, option, forecast)}</span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}</span>` : icon('chevron-right')}`,
           'directive', `data-value="${strip(option.id)}" data-petition="${strip(petition.id)}" ${disabled ? 'disabled' : ''}`);
       }).join('')}
     </div>
@@ -537,29 +487,6 @@ function localWorks(shire, info) {
     }).join('')}</div>`;
 }
 
-function attentionGroups(forecast) {
-  const docket = docketEntries();
-  const due = docket.filter(entry => entry.remaining <= 1).length;
-  const risks = state.shires.filter(s => forecast.shires[s.id].risk !== 'secure')
-    .sort((a, b) => forecast.shires[b.id].shortage.low - forecast.shires[a.id].shortage.low ||
-      forecast.shires[b.id].shortage.high - forecast.shires[a.id].shortage.high);
-  const works = state.shires.flatMap(shire => shire.built.map(kind => ({
-    id: shire.id, kind, age: workAge(shire, kind, state.turn), worn: shire.worn?.includes(kind),
-  }))).filter(work => work.age >= REPAIR_AGE).sort((a, b) => b.age - a.age);
-  const reeves = state.shires.filter(s => s.claimant);
-  const count = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`;
-  return [
-    { id: 'petitions', count: docket.length, label: `${count(docket.length, 'petition', 'petitions')} · ${due} must be ruled on this season` },
-    { id: 'forecast', count: risks.length,
-      label: `${count(risks.length, 'shire', 'shires')} ${risks.every(s => forecast.shires[s.id].risk === 'short') ? 'forecast short' : 'at risk of shortage'} · ${dateLabel(forecast.turn)}`,
-      rows: risks.map(({ id }) => ({ id, detail: `${FORECAST_LABELS[forecast.shires[id].risk]} · ${range(forecast.shires[id].shortage)} grain` })) },
-    { id: 'works', count: works.length, label: `${count(works.length, 'work', 'works')} worn or ageing`,
-      rows: works.map(w => ({ id: w.id, detail: `${WORKS[w.kind].name} · ${w.worn ? 'Out of service' : 'Ageing'} (${seasons(w.age)})` })) },
-    { id: 'reeve', count: reeves.length, label: `${count(reeves.length, 'reeve', 'reeves')} backing the claimant`,
-      rows: reeves.map(shire => ({ id: shire.id, detail: claimantRequest(state, shire) })) },
-  ];
-}
-
 function attention(groups) {
   const items = groups.filter(g => g.count).map(({ id, label }) =>
     `<li>${button(id === 'petitions' ? 'docket' : 'attention-group', '', `<strong>${label}</strong>${icon('chevron-right')}`,
@@ -623,7 +550,7 @@ function gameViews() {
     const forecast = forecastSeason(state);
     const movements = tradeMovements();
     if (!watching) {
-      const groups = attentionGroups(forecast);
+      const groups = attentionGroups(state, forecast);
       const group = groups.find(g => g.id === mapMode);
       return `<div class="realm-overview">${attention(groups)}${realmMap(forecast, movements, group)}${realmConditions()}</div>`;
     }
@@ -773,7 +700,7 @@ app.addEventListener('click', (event) => {
       break;
     case 'docket':
       changeTab('petitions');
-      selectedPetition = docketEntries()[0]?.petition.id;
+      selectedPetition = docketEntries(state)[0]?.petition.id;
       break;
     case 'attention-group':
       mapMode = value;
