@@ -13,7 +13,7 @@ GEOMETRY = """() => {
   for (const button of document.querySelectorAll('button')) {
     if (!button.getClientRects().length) continue;
     const box = button.getBoundingClientRect();
-    const card = button.closest('.panel, .status-strip, .site-header');
+    const card = button.closest('.panel, .masthead, .site-header');
     const container = card?.getBoundingClientRect();
     const label = button.textContent.trim() || button.getAttribute('aria-label');
     if (box.width < 44 || box.height < 44) return 'Small target: ' + label;
@@ -26,6 +26,11 @@ GEOMETRY = """() => {
       if (content.width && (content.left < box.left - 1 || content.right > box.right + 1))
         return 'Clipped button contents: ' + label;
     }
+  }
+  const pins = [...document.querySelectorAll('.map-pin')].map(pin => pin.getBoundingClientRect());
+  for (const [i, a] of pins.entries()) {
+    if (pins.slice(i + 1).some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom))
+      return 'Map targets overlap';
   }
   return '';
 }"""
@@ -59,14 +64,47 @@ def check_view(page, save, name, selector, screenshots):
 
 
 def check_hearing(page):
-    for option in page.locator('[data-action="rule"]').all():
-        lines = option.locator(".directive-outlook").all_text_contents()
+    toggle = page.get_by_role("button", name="Compare grain forecasts")
+    toggle.click()
+    options = page.locator('[data-action="rule"] strong').all_text_contents()
+    assert page.locator(".outlook-option > strong").all_text_contents() == options
+    for forecast in page.locator(".outlook-option").all():
+        lines = forecast.locator(".directive-outlook").all_text_contents()
         assert lines
         for line in lines:
             for change in line.split(" · "):
                 if " → " in change:
                     before, after = change.split(" → ")
                     assert before.split()[-1] != after.strip(), line
+    toggle.click()
+
+
+def check_opening_decisions(page, opening):
+    def saved():
+        return page.evaluate("JSON.parse(localStorage.getItem('crown-and-shire-v1'))")
+
+    tab(page, "realm")
+    page.get_by_role("button", name="Hear petition").tap()
+    expect(page.locator("#hearing")).to_be_focused()
+    page.locator('[data-action="rule"][data-value="relief"]').tap()
+    assert saved()["silver"] == opening["silver"] - 24
+    expect(page.get_by_role("status")).to_contain_text("Ruling recorded")
+    page.locator('[data-action="rule"][data-value="uphold"]').tap()
+    greenholt = next(shire for shire in saved()["shires"] if shire["id"] == "greenholt")
+    assert greenholt["tollFranchiseUntil"] == opening["turn"] + 6
+    expect(page.locator(".petition-empty")).to_contain_text("The court is quiet")
+
+    tab(page, "council")
+    page.locator('[data-action="policy"][data-value="roads"]').tap()
+    assert saved()["nextPolicy"] == "roads"
+    page.locator('.commission-picker [data-value="reedmere"]').tap()
+    page.get_by_role("button", name="Build Granary, 30 silver", exact=True).tap()
+    assert saved()["silver"] == opening["silver"] - 24 + 12 - 30
+    for _ in range(2):
+        page.get_by_role("button", name="Advance one season").tap()
+    state = saved()
+    reedmere = next(shire for shire in state["shires"] if shire["id"] == "reedmere")
+    assert "granary" in reedmere["built"] and state["policy"] == "roads"
 
 
 def run(browser, save, url, screenshots):
@@ -79,20 +117,35 @@ def run(browser, save, url, screenshots):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
-    check_view(page, save, "realm", ".attention-panel", screenshots)
-    attention = page.locator(".attention-panel button")
-    assert attention.count() <= 4
+    check_view(page, save, "realm", ".board-panel", screenshots)
+    assert page.locator(".map-pin").count() == 6
+    page.set_viewport_size({"width": 320, "height": 568})
+    assert not page.evaluate(GEOMETRY)
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.locator(".attention-list button").count() <= 3
+    page.locator(".docket-count").click()
+    expect(page.locator("#docket-title")).to_be_focused()
+    expect(page.locator(".docket-item")).to_have_count(len(state["petitions"]))
     if save == "mid":
-        expect(attention.first).to_have_text("6 petitions · 2 must be ruled on this season")
+        expect(page.locator(".docket-item", has_text="Rule within 1 season")).to_have_count(2)
         for section in ("forecast", "works", "reeve"):
-            page.locator(f'[data-action="attention-group"][data-value="{section}"]').click()
-            check_widths(page, "Ledger for " + section)
-            page.locator(f'.shire-ledger button[data-section="{section}"]').first.click()
+            tab(page, "realm")
+            group = page.locator(f'[data-action="attention-group"][data-value="{section}"]')
+            if group.count():
+                group.click()
+                check_widths(page, "Ledger for " + section)
+                page.locator(f'.shire-ledger button[data-section="{section}"]').first.click()
+            else:
+                page.locator(f'.attention-panel button[data-section="{section}"]').click()
             if section == "works":
                 expect(page.locator("#works > .disclosure > button")).to_have_attribute("aria-expanded", "true")
             expect(page.locator("#" + section)).to_be_focused()
-            tab(page, "realm")
-        page.get_by_role("button", name="Map", exact=True).click()
+    tab(page, "realm")
+    page.get_by_role("button", name="Map", exact=True).click()
+    page.get_by_role("button", name="Watch the realm").click()
+    check_widths(page, "Watch the realm")
+    expect(page.locator(".watch-activity")).to_be_visible()
+    page.get_by_role("button", name="Exit watch mode").click()
 
     # Start from a fresh visit so disclosure state in the screenshots is reproducible.
     page.reload()
@@ -127,20 +180,22 @@ def run(browser, save, url, screenshots):
         for option in page.locator('[data-action="rule"]').all():
             assert ("may refuse to enforce" in option.inner_text()) == (
                 option.get_attribute("data-value") in ("claimant", "settle"))
-    check_view(page, save, "petitions", ".docket-panel", screenshots)
+    check_view(page, save, "petitions", ".petition-panel", screenshots)
 
     tab(page, "council")
     check_view(page, save, "council", ".council-panel", screenshots)
-    page.locator('button[data-value="council-picker"]').click()
-    check_widths(page, "Open shire picker")
+    check_widths(page, "Commission in a shire")
     page.locator('.shire-picker button[data-value="greenholt"]').click()
-    expect(page.locator(".shire-panel h2")).to_have_text("Greenholt")
+    expect(page.locator("h1")).to_have_text("Greenholt")
+    expect(page.locator("#works")).to_be_focused()
     tab(page, "chronicle")
     check_view(page, save, "chronicle", ".chronicle-panel", screenshots)
     page.get_by_role("button", name="Rules", exact=True).click()
     check_view(page, save, "reference", ".reference-panel", screenshots)
     page.get_by_role("button", name="Settings", exact=True).click()
     check_view(page, save, "settings", ".settings-panel", screenshots)
+    if save == "new":
+        check_opening_decisions(page, state)
     assert not errors, errors
     context.close()
     print(f"{save}: passed", flush=True)

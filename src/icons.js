@@ -22,6 +22,7 @@ import play from 'lucide-static/icons/play.svg?raw';
 import route from 'lucide-static/icons/route.svg?raw';
 import scale from 'lucide-static/icons/scale.svg?raw';
 import scrollText from 'lucide-static/icons/scroll-text.svg?raw';
+import settings from 'lucide-static/icons/settings.svg?raw';
 import shield from 'lucide-static/icons/shield.svg?raw';
 import skipForward from 'lucide-static/icons/skip-forward.svg?raw';
 import snowflake from 'lucide-static/icons/snowflake.svg?raw';
@@ -60,6 +61,7 @@ const icons = {
   'scale': scale,
   'scroll-text': scrollText,
   'shield': shield,
+  'settings': settings,
   'skip-forward': skipForward,
   'snowflake': snowflake,
   'sprout': sprout,
