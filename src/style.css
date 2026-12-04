@@ -6,15 +6,17 @@
   --band: #304e46;
   --gold: #dfc38a;
   --frame: #9e8c63;
-  --ground-weave:
-    radial-gradient(ellipse 1.4px 6px, #d9caa012 80%, transparent 110%) 0 0 / 52px 52px,
-    radial-gradient(ellipse 6px 1.4px, #d9caa012 80%, transparent 110%) 0 0 / 52px 52px,
-    radial-gradient(circle, #d9caa012 1.15px, transparent 1.75px) 26px 26px / 52px 52px;
+  --wordmark-weave:
+    repeating-linear-gradient(135deg, #e6d6ad0a 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(45deg, #101e1b40 0 1px, transparent 1px 5px);
+  --green-diaper:
+    radial-gradient(ellipse 26px 17px at 50% 0, transparent 92%, #dccda012 96% 99%, transparent 103%) 0 0 / 56px 34px,
+    radial-gradient(ellipse 26px 17px at 50% 0, transparent 92%, #dccda012 96% 99%, transparent 103%) 28px 17px / 56px 34px;
   --oxblood-diaper:
     linear-gradient(45deg, transparent 48.8%, #e4ba8718 49.2% 50.8%, transparent 51.2%) 0 0 / 48px 48px,
     linear-gradient(-45deg, transparent 48.8%, #e4ba8718 49.2% 50.8%, transparent 51.2%) 0 0 / 48px 48px,
-    radial-gradient(circle, #e4ba871e 1.2px, transparent 1.75px) 24px 0 / 48px 48px,
-    radial-gradient(circle, #e4ba871e 1.2px, transparent 1.75px) 0 24px / 48px 48px;
+    radial-gradient(circle, #e4ba871a 1px, transparent 1.6px) 24px 0 / 48px 48px,
+    radial-gradient(circle, #e4ba871a 1px, transparent 1.6px) 0 24px / 48px 48px;
   --braid: url('./art/ornaments/selvedge.svg');
   --vellum: url('./art/vellum.webp');
   --line: #cfc5ae;
@@ -359,7 +361,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .chronicle-panel .panel-header, .docket-panel .panel-header, .council-panel .panel-header { border-bottom: 3px double var(--line); }
 
 /* Gilt rules, crossed lines and heraldic fields form the court's screen furniture. */
-.site-header { color: #f8edcf; background: var(--ground-weave), #182e2a; border-top: 1px solid #a99366; border-bottom: 4px double var(--frame); }
+.site-header { color: #f8edcf; background: var(--wordmark-weave), #182e2a; border-top: 1px solid #a99366; border-bottom: 4px double var(--frame); }
 .header-inner::after { max-width: 144px; opacity: .67; }
 .wordmark { color: #fff0cf; }
 .nav-button { color: #e4dcc4; border-inline-start: 1px solid #68705a; font-family: var(--serif); font-size: 1rem; }
@@ -382,23 +384,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .clock-button:enabled:hover, .view-switch button:hover { outline: 1px solid var(--gold); outline-offset: -3px; }
 .panel { border: 1px solid var(--frame); }
 .panel-header { position: relative; background: var(--band); color: #fff1d0; border-bottom: 3px double var(--frame); }
-.ornamented-heading { flex: 1 1 auto; gap: 0; }
-.heading-ornament { flex: 1; min-width: 0; container: heading-ornament / inline-size; }
-.heading-ornament::before {
-  content: ''; display: none; width: 24px; height: 16px; margin-inline: auto;
-  background-image:
-    radial-gradient(circle at 12px 4px, #ddcba52a 2.8px, transparent 3.35px),
-    radial-gradient(circle at 8px 8px, #ddcba52a 2.8px, transparent 3.35px),
-    radial-gradient(circle at 16px 8px, #ddcba52a 2.8px, transparent 3.35px),
-    radial-gradient(circle at 12px 12px, #ddcba52a 2.8px, transparent 3.35px);
-  background-size: 24px 16px;
-}
-@container heading-ornament (min-width: 28px) {
-  .heading-ornament::before { display: block; }
-}
-@container heading-ornament (min-width: 84px) {
-  .heading-ornament::before { width: 72px; }
-}
+.board-panel > .panel-header, .council-panel > .panel-header { background: var(--green-diaper), var(--band); }
 .panel-header::before, .panel-header::after { position: absolute; content: ''; width: 11px; height: 11px; pointer-events: none; background: url('./art/ornaments/corner.svg') center / contain no-repeat; }
 .panel-header::before { inset: var(--space-1) auto auto var(--space-1); }
 .panel-header::after { inset: auto var(--space-1) var(--space-1) auto; rotate: 180deg; }
