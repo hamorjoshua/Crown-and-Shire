@@ -211,7 +211,8 @@ function realmMap(forecast, movements, group) {
   const latest = state.chronicle[0];
   return `<section class="panel board-panel" aria-labelledby="board-title">
     <div class="panel-header">
-      <div class="panel-heading"><h2 id="board-title" tabindex="-1">${group ? group.label : 'The Six Shires'}</h2></div>
+      <div class="panel-heading ornamented-heading"><h2 id="board-title" tabindex="-1">${group ? group.label : 'The Six Shires'}</h2>
+        <span class="heading-ornament" aria-hidden="true"></span></div>
       <div class="board-controls">
       ${!watching ? `<div class="view-switch" aria-label="Shire display">
         ${button('map-mode', '', 'Map', mapMode === 'map' ? 'chosen' : '', `data-value="map" aria-pressed="${mapMode === 'map'}"`)}
@@ -444,7 +445,8 @@ function chronicle() {
 
 function council() {
   return `<section class="panel council-panel" aria-labelledby="council-title">
-    <div class="panel-header"><div class="panel-heading"><h2 id="council-title">Standing Policy</h2></div>
+    <div class="panel-header"><div class="panel-heading ornamented-heading"><h2 id="council-title">Standing Policy</h2>
+    <span class="heading-ornament" aria-hidden="true"></span></div>
     <span class="muted">Applies to all six shires</span></div>
     <div class="settings-list">
       ${Object.entries(POLICIES).map(([id, policy]) => {
