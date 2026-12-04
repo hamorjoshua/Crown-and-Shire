@@ -8,8 +8,32 @@ from playwright.sync_api import expect, sync_playwright
 
 
 UI = Path(__file__).resolve().parents[1] / "docs" / "ui"
+PHONE_WIDTHS = (360, 390, 430)
 GEOMETRY = """() => {
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth) return 'Page exceeds viewport';
+  for (const register of document.querySelectorAll('.land-table')) {
+    const inset = parseFloat(getComputedStyle(register.parentElement).paddingRight);
+    if (register.getBoundingClientRect().right > register.parentElement.getBoundingClientRect().right - inset + 1) {
+      return 'Land register exceeds panel inset';
+    }
+  }
+  for (const header of document.querySelectorAll('.panel-header')) {
+    const box = header.getBoundingClientRect();
+    const children = [...header.children].filter(child => child.getClientRects().length);
+    for (const child of children) {
+      const region = child.getBoundingClientRect();
+      if (region.left < box.left + 23 || region.right > box.right - 23) return 'Tight heading inset: ' + header.textContent.trim();
+    }
+    for (const [side, horizontal, vertical] of [['::before', 'left', 'top'], ['::after', 'right', 'bottom']]) {
+      const corner = getComputedStyle(header, side);
+      const inset = parseFloat(corner[horizontal]);
+      if (inset < 4 || parseFloat(corner[vertical]) < 4) return 'Corner too close to frame: ' + header.textContent.trim();
+      const clearance = inset + parseFloat(corner.width) + 8;
+      if (children.some(child => Math.abs(box[horizontal] - child.getBoundingClientRect()[horizontal]) < clearance - 1)) {
+        return 'Corner too close to heading content: ' + header.textContent.trim();
+      }
+    }
+  }
   for (const button of document.querySelectorAll('button')) {
     if (!button.getClientRects().length) continue;
     const box = button.getBoundingClientRect();
@@ -28,17 +52,26 @@ GEOMETRY = """() => {
     }
   }
   const pins = [...document.querySelectorAll('.map-pin')].map(pin => pin.getBoundingClientRect());
+  for (const label of document.querySelectorAll('.pin-label')) {
+    const map = label.closest('.realm-map').getBoundingClientRect();
+    const box = label.getBoundingClientRect();
+    if (box.left < map.left + 15 || box.right > map.right - 15) return 'Map label too close to frame';
+  }
   for (const [i, a] of pins.entries()) {
     if (pins.slice(i + 1).some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom))
       return 'Map targets overlap';
   }
+  const receipts = document.querySelector('#receipts:not([hidden])');
+  const nav = document.querySelector('.main-nav');
+  if (receipts && getComputedStyle(nav).position === 'fixed'
+    && receipts.getBoundingClientRect().bottom > nav.getBoundingClientRect().top - 7) return 'Receipts too close to navigation';
   return '';
 }"""
 
 
-def check_widths(page, name):
+def check_widths(page, name, widths=range(360, 431)):
     page.locator("img.woodcut, img.block-print").evaluate_all("plates => Promise.all(plates.map(plate => plate.decode()))")
-    for width in range(360, 431):
+    for width in widths:
         page.set_viewport_size({"width": width, "height": 844})
         problem = page.evaluate(GEOMETRY)
         assert not problem, f"{name} at {width}px: {problem}"
@@ -138,6 +171,7 @@ def check_undo_receipts(browser, url):
     page.locator('[data-action="policy"][data-value="roads"]').tap()
     page.locator('.commission-picker [data-value="reedmere"]').tap()
     page.get_by_role("button", name="Build Granary, 30 silver", exact=True).tap()
+    check_widths(page, "Multiple decision receipts", PHONE_WIDTHS)
     undo_ruling.tap()
     assert saved()["silver"] == fixture["silver"] - 30
     assert len(saved()["petitions"]) == len(fixture["petitions"])
@@ -159,6 +193,23 @@ def check_undo_receipts(browser, url):
     expect(page.locator("#receipts button")).to_have_count(0)
     context.close()
     print("Undo, reload, expiry and season advance: passed", flush=True)
+
+
+def check_return_report(browser, url):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    page = context.new_page()
+    page.clock.install(time=1_000_000)
+    fixture = json.loads((UI / "saves/new.json").read_text())
+    fixture.update(speed=0, awayEnabled=True, savedAt=400_000)
+    context.add_init_script("localStorage.setItem('crown-and-shire-v1', " + json.dumps(json.dumps(fixture)) + ");")
+    page.goto(url)
+    report = page.get_by_role("region", name="While you were away")
+    expect(report).to_be_visible()
+    check_widths(page, "Return report", PHONE_WIDTHS)
+    report.get_by_role("button", name="Dismiss return report").tap()
+    expect(report).to_have_count(0)
+    context.close()
+    print("Return report: passed", flush=True)
 
 
 def run(browser, save, url, screenshots):
@@ -211,7 +262,7 @@ def run(browser, save, url, screenshots):
     check_view(page, save, "shire-works", ".shire-panel", screenshots)
     works_toggle.click()
     if save == "mid":
-        assert page.evaluate("document.documentElement.scrollHeight") <= 1400  # Previously 2334px.
+        expect(page.locator('.shire-detail button[aria-expanded="true"]:visible')).to_have_count(0)
         expect(page.locator("#reeve li:visible")).to_have_count(3)
         page.locator('#reeve [data-action="expand"]').click()
         assert page.locator("#reeve li:visible").count() > 3
@@ -219,16 +270,17 @@ def run(browser, save, url, screenshots):
     for shire in state["shires"]:
         page.locator('button[data-value="shire-picker"]').click()
         page.locator(f'.shire-picker button[data-value="{shire["id"]}"]').click()
-        for prefix in ("actions", "works", "work"):
+        for prefix in ("actions", "works", "work", "ledger", "routes", "older"):
             closed = page.locator(f'button[data-value^="{prefix}-{shire["id"]}"][aria-expanded="false"]:visible')
             while closed.count():
                 closed.first.click()
-        check_widths(page, f'{save}/{shire["id"]} works and actions')
+        check_widths(page, f'{save}/{shire["id"]} expanded records and works')
 
     tab(page, "petitions")
     for entry in page.locator(".docket-item").all():
         entry.click()
         check_hearing(page)
+        check_widths(page, f"{save}/hearing for {entry.get_attribute('data-value')}", PHONE_WIDTHS)
     dispute = next((p for p in state["petitions"] if p.get("other")), state["petitions"][0])
     page.locator(f'.docket-item[data-value="{dispute["id"]}"]').click()
     if save == "mid":
@@ -253,8 +305,15 @@ def run(browser, save, url, screenshots):
     expect(page.locator("#works")).to_be_focused()
     tab(page, "chronicle")
     check_view(page, save, "chronicle", ".chronicle-panel", screenshots)
+    closed = page.locator('.chronicle-panel button[data-value^="chronicle-"][aria-expanded="false"]')
+    while closed.count():
+        closed.first.click()
+    check_widths(page, f"{save}/full Chronicle")
     page.get_by_role("button", name="Rules", exact=True).click()
     check_view(page, save, "reference", ".reference-panel", screenshots)
+    for index in page.locator(".reference-index button").all():
+        index.click()
+        check_widths(page, f"{save}/reference for {index.inner_text()}", PHONE_WIDTHS)
     page.get_by_role("button", name="Settings", exact=True).click()
     check_view(page, save, "settings", ".settings-panel", screenshots)
     if save == "new":
@@ -273,6 +332,7 @@ if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
         check_undo_receipts(browser, args.url)
+        check_return_report(browser, args.url)
         for fixture in ("new", "mid", "stewarded"):
             run(browser, fixture, args.url, args.screenshots)
         browser.close()
