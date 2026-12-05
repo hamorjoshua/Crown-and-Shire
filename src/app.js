@@ -26,7 +26,10 @@ const WEATHER_ICONS = { mild: 'sun', rain: 'cloud-rain', dry: 'sun', frost: 'sno
 
 const app = document.querySelector('#app');
 const announcement = document.querySelector('#announcement');
-const fallback = newRealm(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
+const standalone = matchMedia('(display-mode: standalone)');
+const newRealmDialog = document.querySelector('#new-realm');
+const freshRealm = () => newRealm(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
+const fallback = freshRealm();
 let state = fallback;
 let journal = null;
 let notice = null;
@@ -86,7 +89,16 @@ function save(now = Date.now()) {
   previousSave = now;
   if (!storageAvailable) return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(journal ? { ...state, decisionJournal: journal } : state));
+    // An older window can still autosave after another window replaces the realm.
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored !== rawSave && stored && JSON.parse(stored).realmId !== state.realmId) {
+      storageAvailable = false;
+      location.reload();
+      return;
+    }
+    const next = JSON.stringify(journal ? { ...state, decisionJournal: journal } : state);
+    localStorage.setItem(STORAGE_KEY, next);
+    rawSave = next;
   } catch {
     storageAvailable = false;
   }
@@ -104,16 +116,20 @@ function mapArms(id) {
   return `<span class="arms arms-${id}" aria-hidden="true">${icon(shireInfo(id)?.icon ?? 'crown')}</span>`;
 }
 
-function header() {
+function navigation() {
   const activeTab = tab === 'shire' ? 'realm' : tab;
+  return `<nav class="main-nav" aria-label="Game views">
+      ${TABS.map(([id, name, glyph]) => button('tab', '', `${icon(glyph)}<span>${name}</span>${id === 'petitions' && state.petitions.length ? `<span class="nav-count" aria-label="${state.petitions.length} pending petitions">${state.petitions.length}</span>` : ''}`,
+        `nav-button${activeTab === id ? ' active' : ''}`, `data-value="${id}" ${activeTab === id ? 'aria-current="page"' : ''}`)).join('')}
+    </nav>`;
+}
+
+function header() {
   return `<header class="site-header"><div class="header-inner">
     <button class="wordmark" type="button" data-action="tab" data-value="realm">
       <img class="royal-arms" src="${royalArms}" alt=""><span>Crown <i>&amp;</i> Shire</span>
     </button>
-    <nav class="main-nav" aria-label="Game views">
-      ${TABS.map(([id, name, glyph]) => button('tab', '', `${icon(glyph)}<span>${name}</span>${id === 'petitions' && state.petitions.length ? `<span class="nav-count" aria-label="${state.petitions.length} pending petitions">${state.petitions.length}</span>` : ''}`,
-        `nav-button${activeTab === id ? ' active' : ''}`, `data-value="${id}" ${activeTab === id ? 'aria-current="page"' : ''}`)).join('')}
-    </nav>
+    ${standalone.matches ? '' : navigation()}
     <div class="header-tools">
       ${button('reference', 'Rules', icon('book-open'), 'tool', tab === 'reference' ? 'aria-current="page"' : '')}
       ${button('tab', 'Settings', icon('settings'), 'tool', `data-value="settings" ${tab === 'settings' ? 'aria-current="page"' : ''}`)}
@@ -735,6 +751,7 @@ function settings() {
     <div class="settings-list">
       <div class="setting-row">${awayToggle()}</div>
       <div class="setting-row">${button('sound', 'Court sounds', `Court sounds <strong>${soundEnabled() ? 'On' : 'Off'}</strong>`, 'away-toggle', `aria-pressed="${soundEnabled()}"`)}</div>
+      <div class="setting-row">${button('new-realm', '', 'Begin a new realm', 'setting-button')}</div>
       <p class="save-indicator"><i></i>${storageAvailable ? 'Saved on this device' : 'This session only'}</p>
     </div>
   </section>`;
@@ -744,6 +761,7 @@ const focusKey = control => control && [control.tagName, ...['action', 'value', 
   .map(key => control.dataset[key])].join('|');
 
 function render() {
+  const scrollTop = app.querySelector('main')?.scrollTop ?? 0;
   const focused = focusKey(document.activeElement?.closest('[data-action]'));
   const oldEnvironment = app.querySelector('.map-environment');
   app.innerHTML = `${header()}
@@ -752,14 +770,15 @@ function render() {
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${absenceNotice()}
       ${gameViews()}
-    </main>`;
+    </main>${standalone.matches ? navigation() : ''}`;
+  if (scrollTop) app.querySelector('main').scrollTop = scrollTop;
   const newEnvironment = app.querySelector('.map-environment');
   if (oldEnvironment && newEnvironment && oldEnvironment.dataset.turn === newEnvironment.dataset.turn
     && oldEnvironment.dataset.weather === newEnvironment.dataset.weather) newEnvironment.replaceWith(oldEnvironment);
   if (panelFocus) {
     const panel = document.getElementById(panelFocus);
     panel?.focus({ preventScroll: true });
-    if (panelFocus === 'shire-heading') window.scrollTo(0, 0);
+    if (panelFocus === 'shire-heading') scrollToTop();
     else panel?.scrollIntoView({ block: 'start' });
     panelFocus = '';
   } else if (focused) {
@@ -790,6 +809,10 @@ function step(now) {
   }
 }
 
+function scrollToTop() {
+  (standalone.matches ? app.querySelector('main') : window).scrollTo(0, 0);
+}
+
 function changeTab(destination) {
   if (watching) {
     watching = false;
@@ -797,7 +820,7 @@ function changeTab(destination) {
   }
   if (destination !== tab) {
     tab = destination;
-    window.scrollTo(0, 0);
+    scrollToTop();
   }
 }
 
@@ -881,6 +904,23 @@ receipts.addEventListener('click', event => {
   announcement.textContent = `Undone. ${result.receipt.label}`;
 });
 
+newRealmDialog.querySelector('form').addEventListener('submit', event => {
+  if (event.submitter?.value !== 'replace') return;
+  event.preventDefault();
+  const realm = freshRealm();
+  realm.realmId = crypto.getRandomValues(new Uint32Array(2)).join('-');
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(realm));
+  } catch {
+    newRealmDialog.querySelector('[role="alert"]').hidden = false;
+    return;
+  }
+  storageAvailable = false; // The outgoing realm's pagehide handler also calls save().
+  location.reload();
+});
+newRealmDialog.addEventListener('close', () => app.querySelector('[data-action="new-realm"]')?.focus());
+standalone.addEventListener('change', render);
+
 let receiptTimer;
 app.addEventListener('click', (event) => {
   const target = event.target.closest('button[data-action]');
@@ -892,12 +932,16 @@ app.addEventListener('click', (event) => {
   let message = '';
   let receiptLabel = '';
   switch (action) {
+    case 'new-realm':
+      newRealmDialog.querySelector('[role="alert"]').hidden = true;
+      newRealmDialog.showModal();
+      return;
     case 'tab': changeTab(value); break;
     case 'map-mode': mapMode = value; break;
     case 'watch':
       watching = !watching;
       syncWatchLock();
-      if (watching) window.scrollTo(0, 0);
+      if (watching) scrollToTop();
       break;
     case 'shire':
       selectedShire = value;

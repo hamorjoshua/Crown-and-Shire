@@ -8,7 +8,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Crown &amp; Shire" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -16,6 +16,15 @@
   </head>
   <body>
     <div id="app"></div>
+    <dialog id="new-realm" aria-labelledby="new-realm-title" aria-describedby="new-realm-warning">
+      <h2 id="new-realm-title">Begin a new realm?</h2>
+      <p id="new-realm-warning">This replaces the realm saved on this device, including its shires, decisions and chronicle. This cannot be undone.</p>
+      <p role="alert" hidden>The new realm could not be saved. Your current realm is still open.</p>
+      <form method="dialog">
+        <button class="setting-button" value="cancel" autofocus>Cancel</button>
+        <button class="primary" value="replace">Replace saved realm</button>
+      </form>
+    </dialog>
     <aside id="receipts" aria-label="Recent decisions" hidden></aside>
     <div id="announcement" class="sr-only" role="status"></div>
     <script type="module" src="/src/app.js"></script>
