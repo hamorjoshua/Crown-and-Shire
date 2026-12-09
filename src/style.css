@@ -558,3 +558,14 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .map-weather::before, .map-weather::after, .caravan { animation: none; }
   .caravan { left: calc((var(--sx) + var(--dx) * .54) * 1%); top: calc((var(--sy) + var(--dy) * .54) * 1%); }
 }
+
+/* The installed app draws under the status bar. iOS tints that strip from the colour behind the page, so make it the
+   header's green; an opaque band of the same green covers the strip as the page scrolls, and the header starts clear
+   of the fading edge. */
+html { background-color: #182e2a; }
+body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height: env(safe-area-inset-top); background: #182e2a; pointer-events: none; }
+.site-header { padding-top: env(safe-area-inset-top); }
+@media (display-mode: standalone) and (max-width: 760px) and (orientation: portrait) {
+  body::before { height: calc(env(safe-area-inset-top) + 12px); }
+  .site-header { padding-top: calc(env(safe-area-inset-top) + 28px); }
+}
