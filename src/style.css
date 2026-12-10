@@ -24,7 +24,9 @@
   --panel-inset: var(--space-4);
   --heading-inset: var(--space-5);
   --mobile-tab-height: 64px;
-  --mobile-nav-height: calc(var(--mobile-tab-height) + 3px + env(safe-area-inset-bottom));
+  /* The tab bar sits down into the home-indicator area, keeping 16px clear of the bottom edge on Face ID iPhones. */
+  --nav-bottom: max(var(--space-1), calc(env(safe-area-inset-bottom) - 18px));
+  --mobile-nav-height: calc(var(--mobile-tab-height) + 3px + var(--nav-bottom));
   --serif: 'Fraunces Variable', Georgia, serif;
   font: 16px/1.45 'DM Sans Variable', system-ui, sans-serif;
   color: var(--ink);
@@ -478,7 +480,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .header-inner { min-height: 64px; }
   .wordmark { gap: var(--space-2); font-size: 1.38rem; }
   .royal-arms { width: 35px; height: 42px; }
-  .main-nav { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; padding: 0 max(var(--space-1), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--space-1), env(safe-area-inset-left)); background: var(--header-cloth); border-top: 3px double #bbaa7f; }
+  .main-nav { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; padding: 0 max(var(--space-1), env(safe-area-inset-right)) var(--nav-bottom) max(var(--space-1), env(safe-area-inset-left)); background: var(--header-cloth); border-top: 3px double #bbaa7f; }
   .nav-button { flex: 1; min-height: var(--mobile-tab-height); flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-1) var(--space-2); font-size: .72rem; }
   .nav-button svg { width: 20px; height: 20px; }
   .nav-button.active::after { inset: var(--space-1) 17% auto; }
