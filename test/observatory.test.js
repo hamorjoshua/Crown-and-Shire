@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { forecastSeason, choiceOutlook, summarizeAbsence } from '../src/observatory.js';
-import { AWAY_BLOCK_MS, advanceSeason, catchUp, newRealm, rule } from '../src/realm.js';
+import { AWAY_BLOCK_MS, advanceSeason, catchUp, grainCapacity, newRealm, rule } from '../src/realm.js';
 
 test('forecasts cover the real season and do not reveal the weather seed', () => {
   let state = newRealm(0);
@@ -11,14 +11,21 @@ test('forecasts cover the real season and do not reveal the weather seed', () =>
     assert.deepEqual(forecast, forecastSeason({ ...state, seed: state.seed + 1 }));
     const next = advanceSeason(state);
     assert.equal(forecast.turn, next.turn);
-    for (const { id, report } of next.shires) {
+    for (const shire of next.shires) {
+      const { id, report } = shire;
       const view = forecast.shires[id];
       assert.equal(view.need, report.eaten + report.shortage);
       assert.equal(view.opening, report.opening);
-      for (const [range, value] of [[view.harvest, report.harvest], [view.imports, report.bought], [view.shortage, report.shortage], [view.closing, report.closing]]) {
+      for (const [range, value] of [[view.harvest, report.harvest], [view.imports, report.bought],
+        [view.supply, report.opening + report.harvest + report.bought], [view.spoilage, report.loss],
+        [view.shortage, report.shortage], [view.closing, report.closing], [view.closingCapacity, grainCapacity(shire)]]) {
         assert.ok(value >= range.low && value <= range.high);
       }
       assert.ok(report.partners.every((partner) => view.partners.some(({ id }) => id === partner.id)));
+      for (const partner of view.partners) {
+        const grain = report.partners.find(({ id }) => id === partner.id)?.grain ?? 0;
+        assert.ok(grain >= partner.imports.low && grain <= partner.imports.high);
+      }
     }
     state = next;
   }

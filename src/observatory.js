@@ -1,4 +1,4 @@
-import { AWAY_BLOCK_MS, advanceSeason, dateLabel, nextSeasonWeather, number, petitionDetails, rule, shireInfo } from './realm.js';
+import { AWAY_BLOCK_MS, advanceSeason, dateLabel, grainCapacity, nextSeasonWeather, number, petitionDetails, rule, shireInfo } from './realm.js';
 
 function spread(values) {
   return { low: Math.min(...values), high: Math.max(...values) };
@@ -12,9 +12,15 @@ export function forecastSeason(state) {
   const outcomes = [...new Set(nextSeasonWeather(state))].map((weather) => advanceSeason(state, { weather }));
 
   const shires = Object.fromEntries(state.shires.map((shire, index) => {
-    const reports = outcomes.map((outcome) => outcome.shires[index].report);
+    const projected = outcomes.map((outcome) => outcome.shires[index]);
+    const reports = projected.map(({ report }) => report);
     const { eaten, demand, shortage: sampleShortage } = reports[0];
     const shortage = spread(reports.map((report) => report.shortage));
+    const harvest = spread(reports.map(report => report.harvest));
+    const imports = spread(reports.map(report => report.bought));
+    // A smaller harvest can be offset by larger imports in the same season.
+    const available = spread(reports.map(({ opening, harvest, bought }) => opening + harvest + bought));
+    const need = demand ?? eaten + sampleShortage;
     const possiblePartners = new Map();
     for (const report of reports) {
       for (const partner of report.partners) {
@@ -24,12 +30,19 @@ export function forecastSeason(state) {
     }
     return [shire.id, {
       opening: shire.grain,
-      harvest: spread(reports.map((report) => report.harvest)),
-      imports: spread(reports.map((report) => report.bought)),
+      harvest,
+      imports,
       exports: spread(reports.map((report) => report.sent)),
+      supply: { low: shire.grain + harvest.low + imports.low, high: shire.grain + harvest.high + imports.high },
+      supplyRisk: available.high < need ? 'short' : available.low < need ? 'at-risk' : 'secure',
+      spoilage: spread(reports.map((report) => report.loss)),
       closing: spread(reports.map((report) => report.closing)),
-      partners: [...possiblePartners.values()].sort((a, b) => b.grain - a.grain),
-      need: demand ?? eaten + sampleShortage,
+      closingCapacity: spread(projected.map(grainCapacity)),
+      partners: [...possiblePartners.values()].sort((a, b) => b.grain - a.grain).map(partner => ({
+        ...partner,
+        imports: spread(reports.map(report => report.partners.find(({ id }) => id === partner.id)?.grain ?? 0)),
+      })),
+      need,
       shortage,
       risk: shortage.low > 0 ? 'short' : shortage.high > 0 ? 'at-risk' : 'secure',
     }];
