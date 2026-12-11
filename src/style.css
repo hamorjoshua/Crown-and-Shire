@@ -75,12 +75,29 @@ h1 { font: 500 clamp(2.2rem, 4.2vw, 3.4rem)/1.07 var(--serif); letter-spacing: -
 .crown-accounts dt svg { color: #826434; width: 14px; height: 14px; }
 .crown-accounts dd { margin-top: 2px; font: 500 1.7rem/1.15 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 .crown-accounts dd small { font: 475 .84rem/1 var(--serif); color: var(--muted); }
-.clock { border-left: 1px solid var(--line); padding-left: var(--space-4); }
-.pace-label { display: block; color: var(--muted); margin-bottom: var(--space-1); }
-.clock-controls, .view-switch { display: inline-flex; align-items: center; border: 1px solid #c5b99d; border-radius: 3px; background: #e9e1d0; }
-.clock-button, .view-switch button { position: relative; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: #595b4c; font-size: .78rem; font-weight: 700; }
+.clock {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  gap: var(--space-3); border-left: 1px solid var(--line); padding-left: var(--space-4);
+}
+.clock-controls { display: flex; align-items: center; }
+.clock-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 8px; border: none; background: transparent; color: var(--umber);
+  font-size: .78rem; font-weight: 700; position: relative; isolation: isolate;
+}
+/* A shallow segmented control inside the full 44px touch targets. */
+.clock-button::before {
+  content: ''; position: absolute; z-index: -1; inset: 6px 0;
+  background: var(--surface); border: 1px solid var(--frame); border-left: 0;
+}
+.clock-button:first-child::before { border-left: 1px solid var(--frame); border-radius: 5px 0 0 5px; }
+.clock-button:last-child::before { border-radius: 0 5px 5px 0; }
+.clock-button:hover::before { background: var(--band); }
+.clock-button[aria-pressed="true"] { color: var(--surface); }
+.clock-button[aria-pressed="true"]::before { background: var(--umber); border-color: var(--umber); }
 .clock-button svg { width: 14px; height: 14px; }
-.clock-progress { height: 2px; background: #ccc2aa; }
+.pace-label { min-width: 5em; letter-spacing: .05em; }
+.clock-progress { position: absolute; inset: auto 0 0; height: 2px; background: #ccc2aa; }
 .clock-progress > div { height: 100%; background: #9e7840; transition: width .2s linear; }
 
 .panel { min-width: 0; border: 1px solid var(--line); border-radius: 0; background: var(--surface); }
@@ -97,9 +114,19 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .watch-grid { grid-template-columns: minmax(0, 1.95fr) minmax(290px, 1fr); }
 .realm-overview { max-width: 920px; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
 .realm-business { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-4); }
-.board-panel { overflow: hidden; }
-.board-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.view-switch button { padding-inline: var(--space-3); }
+/* Reserve space for both headers and the ledger. The map needs at least
+   202px to separate the 44px pin targets at 22% and 44% of its height. */
+.realm-view .masthead { padding-block: var(--space-3); margin: 0; border: 0; }
+.realm-overview .realm-map {
+  --reserved-height: 530px;
+  max-height: max(202px, calc(100svh - var(--reserved-height) - env(safe-area-inset-top)));
+  background-size: cover;
+}
+.realm-business .absence-notice { margin: 0; }
+.attention-list .disclosure { border-top: none; }
+.attention-list .disclosure-button { padding-inline: var(--panel-inset); }
+.attention-list .disclosure-body { padding: 0; background: var(--ground); }
+.attention-list .attention-link span { flex: 2; }
 .realm-map { position: relative; width: 100%; aspect-ratio: 1.65; isolation: isolate; overflow: hidden; container-type: size; background: #d0bf88 url('/realm.webp') center / 100% 100% no-repeat; }
 .realm-map::before { content: ''; position: absolute; z-index: 2; inset: 6px; border: 1px solid #6b553762; outline: 1px solid #fbebc36b; pointer-events: none; }
 .map-pin { position: absolute; z-index: 3; left: var(--x); top: var(--y); transform: translate(-50%, -50%); border: 0; background: none; padding: 0 5px; display: inline-grid; place-items: center; }
@@ -160,9 +187,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .map-key .key-blocked { border-top: 2px dotted #963f30; }
 .map-key svg, .map-event svg, .watch-totals svg { width: 15px; height: 15px; }
 .map-event { background: #e6e8d9; color: #394c3f; }
-.shire-ledger, .settings-list, .shire-detail { padding: var(--panel-inset); }
-.ledger-line { width: 100%; display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--space-2); text-align: left; border: 0; border-bottom: 1px solid var(--hairline); background: transparent; padding: var(--space-2) 0; font-size: .87rem; }
-.ledger-line:hover { background: #efe9d9; }
+.settings-list, .shire-detail { padding: var(--panel-inset); }
 .status { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; color: #5a513d; font-weight: 700; }
 .status i, .save-indicator i { width: 7px; height: 7px; background: #9c8045; border-radius: 50%; }
 .status.strained { color: #883f32; }
@@ -192,29 +217,33 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .attention-panel > p { padding: var(--panel-inset); }
 .attention-list, .shire-effects, .watch-trade ul { list-style: none; margin: 0; padding: 0; }
 .attention-link { width: 100%; padding: var(--space-3) var(--panel-inset); display: flex; gap: var(--space-2); align-items: center; justify-content: space-between; border: 0; background: transparent; text-align: left; font-size: .84rem; }
-.settings-list .attention-link, .shire-ledger .attention-link { padding-inline: var(--space-2); }
+.settings-list .attention-link { padding-inline: var(--space-2); }
 .attention-link strong { flex: 1; font-weight: 620; }
 .attention-link svg { width: 16px; height: 16px; color: #7a6e4e; }
-.attention-list li + li, .shire-ledger .attention-link + .attention-link { border-top: 1px solid var(--hairline); }
+.attention-list li + li, .attention-list .attention-link + .attention-link { border-top: 1px solid var(--hairline); }
 .attention-link:hover { background: #eae3d2; }
-.realm-summary { padding: 9px 12px; border: 1px solid #aa9976; background: #f2ebd9; }
-.shire-detail .realm-summary h3 { margin-bottom: 4px; color: #635239; line-height: 1.3; font-family: inherit; font-weight: 650; font-size: .8rem; }
-.realm-summary .land-totals { flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
-.land-totals > span { white-space: nowrap; }
 .treasury-change { position: relative; display: inline-block; vertical-align: middle; }
 .treasury-delta { border: 0; background: transparent; color: var(--gold); padding: 0 3px; line-height: 1; font-weight: 650; font-family: inherit; font-size: .83rem; text-decoration: underline dotted; text-underline-offset: 3px; }
-.treasury-change .popover { width: 168px; inset-inline: auto; left: 50%; transform: translateX(-50%); font: 400 .82rem/1.4 system-ui, sans-serif; }
+.treasury-change .popover { white-space: normal; width: 168px; inset-inline: auto; left: 50%; transform: translateX(-50%); font: 400 .82rem/1.4 system-ui, sans-serif; }
 
-.land-totals, .charter-note { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: .82rem; color: var(--muted); }
-.land-totals > span { display: inline-flex; align-items: center; gap: var(--space-1); }
-.land-totals svg, .charter-note svg { height: 15px; width: 15px; color: #8a7042; }
-.land-totals strong { color: var(--ink); }
-.land-table { width: 100%; border-collapse: collapse; margin: var(--space-3) 0; text-align: left; font-size: .87rem; }
-.land-table td, .land-table th { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--hairline); }
-.land-table .register-name { white-space: nowrap; justify-content: start; padding-inline: 0; color: var(--ink); font: 520 1rem/1.1 var(--serif); text-align: left; }
-.land-table small { display: inline-block; color: var(--muted); font-size: .73rem; margin-left: var(--space-1); }
-.land-table thead th { white-space: nowrap; color: #675b44; background: #f1ead9; padding-block: var(--space-2); }
-.land-table td { font-variant-numeric: tabular-nums; }
+.land-table {
+  width: 100%; border-collapse: collapse; white-space: nowrap; text-align: right;
+  font-size: .95rem; font-variant-numeric: lining-nums tabular-nums;
+}
+.land-table :is(th, td) { padding: 0 var(--space-2); }
+.land-table tr > :first-child { text-align: left; padding-left: var(--panel-inset); }
+.land-table tr > :last-child { padding-right: var(--panel-inset); }
+.land-table thead { background: var(--band); color: var(--forest); border-block: 1px solid var(--frame); }
+.land-table thead th { height: 32px; }
+.land-table tbody tr { position: relative; border-bottom: 1px solid var(--hairline); }
+.land-table .register-name { justify-content: start; padding: 0; color: var(--ink); font: 520 1rem/1.1 var(--serif); }
+/* Stretch the name button's hit area across the row without losing table semantics. */
+.land-table .register-name::after { content: ''; position: absolute; inset: 0; }
+.land-table tbody tr:is(:hover, :focus-within) { background: var(--band); }
+.land-table .strained { background: color-mix(in srgb, var(--wine) 10%, var(--surface)); }
+.land-table .strained td:nth-child(3) { color: var(--wine); font-weight: 700; }
+.land-table tfoot { border-top: 2px solid var(--umber); background: var(--band); font-weight: 750; }
+.land-table tfoot th { font: 650 1.05rem/1.2 var(--serif); height: 40px; }
 .watch-trade { padding: var(--panel-inset); border-top: 1px solid var(--line); }
 .watch-trade h3, .reference-section h3, .shire-detail h3 { font: 520 1.2rem/1.22 var(--serif); letter-spacing: -.025em; }
 .watch-trade li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); font-size: .85rem; }
@@ -265,9 +294,8 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .reeve-byline small, .reeve-byline strong { display: block; }
 .reeve-byline strong { font: 530 1.05rem/1.2 var(--serif); }
 /* The forecast reads from the current stores and households down to the trade and season-end balance. */
-.subview-navigation { max-width: 920px; margin-inline: auto; }
 .back-button {
-  display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2) 0 0;
+  display: inline-flex; align-items: center; gap: 2px; padding: 0;
   border: 0; background: none; color: var(--wine); font-weight: 650; font-size: .9rem;
 }
 .back-button:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -491,9 +519,6 @@ body { background: var(--vellum), var(--ground); }
 .tool:hover, .tool[aria-current] { color: var(--wine); background: var(--band); }
 .masthead { color: var(--ink); border-bottom: 3px double var(--frame); }
 .dateline { color: var(--wine); }
-.clock-controls, .view-switch { background: var(--surface); border-color: var(--line); border-radius: 2px; }
-.clock-button[aria-pressed="true"], .view-switch .chosen { color: var(--surface); background: var(--umber); }
-.clock-button + .clock-button, .view-switch button + button { border-left: 1px solid var(--line); }
 .panel { border-color: var(--line); }
 .panel-header { position: relative; background: var(--vellum), var(--band); border-bottom: 1px solid var(--line); }
 .panel-header .text-button, .panel-header .docket-count { color: var(--wine); }
@@ -524,7 +549,7 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #805221
 .charge { display: block; width: 100%; height: 100%; object-fit: contain; }
 .directive .block-print { width: 40px; height: 46px; }
 .directive:disabled .block-print { filter: saturate(.4); }
-.hearing-history .arms, .register-name .arms, .ledger-line .arms { width: 28px; height: 32px; }
+.hearing-history .arms, .register-name .arms { width: 28px; height: 32px; }
 .policy-choice { padding-inline: var(--space-2); }
 .policy-choice:disabled { background: #dfe6d6; }
 .policy-status { display: inline-flex; gap: var(--space-1); align-items: center; justify-content: center; background: #f5f1df; border-radius: 0; }
@@ -532,8 +557,6 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #805221
 .policy-choice:disabled .policy-status { background: var(--forest); color: #ffedc8; border-color: #52694e; }
 .commission-picker .setting-button { color: #344338; border-color: #9f9c7f; background: var(--surface); }
 .commission-picker .setting-button:hover { color: #22392b; background: #d8dfc7; }
-.land-table thead th { border-block: 1px solid #a2a98b; background: var(--band); color: #354a3a; }
-.land-table tbody tr:nth-child(even) { background: #f2ecdd; }
 .disclosure { border-color: #b5b9a2; }
 .disclosure-button[aria-expanded="true"] { color: #294d3b; }
 .disclosure-button svg { color: #7a623a; }
@@ -563,11 +586,11 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .commission-picker .block-print { width: 76px; height: 58px; }
 }
 
-@media (min-width: 1050px) {
+@media (min-width: 910px) {
   .realm-overview { max-width: none; grid-template-columns: minmax(0, 1.8fr) minmax(310px, .95fr); }
-  .realm-overview > .board-panel { grid-column: 1; }
-  .realm-overview > .realm-business { grid-column: 2; grid-row: 1 / 3; grid-template-columns: 1fr; }
-  .realm-overview > .land-panel { grid-column: 1; }
+  .realm-overview > .realm-business { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1050px) {
   .masthead { padding-block: 24px; margin-bottom: 24px; }
 }
 @media (max-width: 990px) {
@@ -577,9 +600,24 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .watch-grid { grid-template-columns: minmax(0, 1.65fr) minmax(255px, 1fr); }
   .realm-map { aspect-ratio: 1.38; }
   .masthead { gap: var(--space-3); }
-  .clock { padding-left: var(--space-3); }
+}
+@media (min-width: 801px) and (max-width: 1240px) {
+  .masthead {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3); padding-block: var(--space-3);
+  }
+  .page-title { grid-row: 1 / 3; }
+  h1 { font-size: clamp(2rem, 3.6vw, 2.8rem); }
+  .crown-accounts { justify-content: space-between; }
+  .crown-accounts > div { display: flex; align-items: center; gap: var(--space-2); border: 0; padding: 0; }
+  .crown-accounts dd { font-size: 1.1rem; margin: 0; }
+  .crown-accounts dt { letter-spacing: .04em; font-size: .62rem; }
+  .clock { border: 0; padding: 0; }
+  .back-button { margin-right: auto; }
+  .realm-overview .realm-map { --reserved-height: 548px; }
 }
 @media (max-width: 850px) {
+  .realm-overview .realm-map { --reserved-height: calc(552px + var(--mobile-nav-height)); }
   .header-inner { padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right)); }
   .header-inner { min-height: 64px; }
   .wordmark { gap: var(--space-2); font-size: 1.38rem; }
@@ -608,13 +646,15 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .crown-accounts dt { font-size: .6rem; letter-spacing: .04em; }
   .crown-accounts dd { font-size: 1.02rem; margin: 0; }
   .crown-accounts dd small { font-size: .72rem; }
-  .clock { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); position: relative; align-items: center; justify-content: space-between; padding: var(--space-2) 0; border: 0; border-top: 1px solid var(--line); }
-  .pace-label { margin: 0; }
+  .clock { grid-column: 1 / -1; gap: var(--space-1); padding: 0; border: 0; border-top: 1px solid var(--line); }
+  .back-button { margin-right: auto; }
+  .clock-progress { height: 1px; }
   .clock-button { font-size: .76rem; }
-  .clock-button[aria-pressed="true"] { color: #fff0c8; background: var(--umber); }
-  .clock-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; }
   .realm-business, .watch-grid, .petition-grid, .council-grid { grid-template-columns: minmax(0, 1fr); }
   .realm-map { aspect-ratio: 1.4; }
+  .realm-view .masthead { padding: var(--space-2) 0 0; gap: var(--space-1); }
+  .realm-view .treasury-change .popover { left: auto; right: 0; transform: none; }
+  .realm-view .treasury-change .popover::before { left: calc(100% - 22px); }
   .watch-grid .realm-map { aspect-ratio: 1.2; }
   .panel h2 { font-size: 1.22rem; }
   .watch-button svg { width: 16px; }
@@ -629,12 +669,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 
   .docket-jump { display: inline-flex; }
   .petition-cause p { font-size: 1rem; }
-  .land-table .register-name { gap: 4px; font-size: clamp(.79rem, 3.5vw, 1rem); }
-  .land-table td, .land-table th { padding-inline: clamp(2px, 1vw, 8px); }
-  .land-table thead th { font-size: clamp(.57rem, 2.6vw, .67rem); letter-spacing: .06em; }
-  .land-table .arms { width: clamp(20px, 6vw, 28px); height: clamp(24px, 7vw, 32px); }
-  .realm-summary { padding-inline: 8px; }
-  .land-table small { display: block; margin: 0; }
   .setting-row > .heading-icon { width: 28px; height: 28px; }
   .petition-grid .petition-panel { grid-row: 1; }
 }
@@ -643,24 +677,48 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .season-frame { width: 66px; height: 54px; }
   .crown-accounts { display: flex; gap: var(--space-1) var(--space-4); flex-wrap: wrap; padding: 0; border: 0; }
   .crown-accounts dt { font-size: .64rem; }
+  .realm-view .masthead { grid-template-columns: minmax(0, 1fr) auto; }
+  .realm-view .page-title { gap: var(--space-2); }
+  .realm-view .season-frame { width: clamp(38px, 13vw, 66px); height: 48px; }
+  .realm-view h1 { font-size: clamp(1.3rem, 6.2vw, 1.95rem); }
+  .realm-view .dateline { font-size: .6rem; letter-spacing: .06em; }
+  .realm-view .crown-accounts { display: grid; gap: 0; padding-left: var(--space-2); border-left: 1px solid var(--line); }
+  .realm-view .crown-accounts > div { min-height: 24px; align-items: center; gap: var(--space-1); }
+  .realm-view .crown-accounts dt { font-size: .6rem; }
+  .realm-view .crown-accounts dd { white-space: nowrap; }
+  .realm-view .crown-accounts dd small { display: none; }
+  .realm-view .treasury-change { height: 24px; }
+  .realm-view .treasury-delta { margin-top: -8px; }
+  .realm-view .treasury-change .popover { margin-top: 12px; }
+  .realm-overview .realm-map { --reserved-height: calc(524px + var(--mobile-nav-height)); }
+  .land-table { --panel-inset: clamp(7px, 2.8vw, 14px); font-size: clamp(.78rem, 3.6vw, .95rem); }
+  .land-table :is(th, td) { padding-inline: .8vw; }
+  .land-table .register-name { gap: 5px; font-size: clamp(.78rem, 3.72vw, 1rem); letter-spacing: -.02em; }
+  .land-table thead th { font-size: clamp(.56rem, 2.6vw, .67rem); letter-spacing: .06em; }
+  .land-table .arms { width: min(6vw, 28px); height: min(7vw, 32px); }
   .directive, .policy-choice { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   .directive-cost, .policy-status { grid-column: 2; justify-self: start; }
   .hearing-links > span { flex-basis: 100%; margin-inline-start: 0; }
+}
+@media (max-width: 540px) and (max-height: 820px) {
+  .site-header:has(+ .realm-view) .header-inner { min-height: 52px; }
+  .land-table tfoot th { height: 34px; }
 }
 @media (max-width: 430px) {
   .map-pin[data-value="kingsbridge"] { left: calc(var(--x) - var(--space-4)); }
 }
 @media (max-width: 375px) {
-  .land-conditions { padding-inline: 10px; }
   .header-inner, main { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
   .pin-label { font-size: .71rem; }
 }
 @media (max-width: 350px) {
-  .header-inner::after { display: none; }
+  .header-inner::after, .realm-view .season-frame, .back-button span { display: none; }
+  .clock-button { padding-inline: 3px; gap: 3px; }
+  .pace-label { font-size: .6rem; }
+  .land-table { --panel-inset: 5px; font-size: .75rem; }
+  .land-table .register-name { gap: 3px; }
+  .land-table .arms { width: 16px; height: 20px; }
   .pin-label { flex-direction: column; gap: 1px; padding: 2px 5px; }
-  .land-table td, .land-table th { padding-inline: 2px; }
-  .land-table tr > :first-child { padding-inline-start: 0; }
-  .land-table tr > :last-child { padding-inline-end: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }

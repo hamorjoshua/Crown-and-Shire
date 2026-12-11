@@ -14,7 +14,17 @@ GEOMETRY = """() => {
   for (const register of document.querySelectorAll('.land-table')) {
     const inset = parseFloat(getComputedStyle(register.parentElement).paddingRight);
     if (register.getBoundingClientRect().right > register.parentElement.getBoundingClientRect().right - inset + 1) {
-      return 'Land register exceeds panel inset';
+      return 'Realm ledger exceeds panel inset';
+    }
+    for (const cell of register.querySelectorAll('th, td')) {
+      if (getComputedStyle(cell).whiteSpace !== 'nowrap' || cell.scrollWidth > cell.clientWidth + 1)
+        return 'Wrapping or clipped ledger value: ' + cell.textContent;
+    }
+    for (const crest of register.querySelectorAll('.arms')) {
+      const mark = crest.getBoundingClientRect();
+      const name = crest.nextElementSibling.getBoundingClientRect();
+      if (mark.right > name.left || mark.bottom <= name.top || mark.top >= name.bottom)
+        return 'Misaligned ledger crest';
     }
   }
   for (const header of document.querySelectorAll('.panel-header')) {
@@ -200,6 +210,51 @@ def check_return_report(browser, url):
     print("Return report: passed", flush=True)
 
 
+def check_ledger(page, state):
+    ledger = page.get_by_role("table", name="Realm ledger")
+    expect(page.locator(".realm-map + .land-table")).to_have_count(1)
+    expect(page.locator(".board-panel .panel-header, .realm-summary, .view-switch, .board-panel .watch-button")).to_have_count(0)
+    expect(ledger.get_by_role("columnheader")).to_have_text(["Shire", "Homes", "Commons", "Grain"])
+    expect(ledger.locator("tbody tr")).to_have_count(len(state["shires"]))
+    footer = ledger.locator("tfoot")
+    bounds = footer.bounding_box()
+    assert bounds["y"] + bounds["height"] <= page.locator(".main-nav").bounding_box()["y"]
+
+    homes = capacity = commons = grain = 0
+    for shire in state["shires"]:
+        row = ledger.locator("tbody tr").filter(has=page.locator(f'button[data-value="{shire["id"]}"]'))
+        values = row.locator("td").all_text_contents()
+        occupied, available = map(int, values[0].split("/"))
+        assert occupied == shire["homes"] and int(values[2]) == shire["grain"]
+        homes += occupied
+        capacity += available
+        commons += int(values[1].removesuffix(" left")) if values[1] != "Strained" else 0
+        grain += shire["grain"]
+    expect(footer.locator("th, td")).to_have_text(["Realm", f"{homes}/{capacity}", f"{commons} left", f"{grain:,}"])
+
+    # The grain cell is at the far edge of the name button's touch target.
+    reedmere = ledger.locator("tbody tr").filter(has_text="Reedmere")
+    box = reedmere.locator("td").last.bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    expect(page.locator("h1")).to_have_text("Reedmere")
+    page.get_by_role("button", name="Back", exact=True).tap()
+    expect(reedmere.get_by_role("button")).to_be_focused()
+
+
+def check_exhausted_commons(browser, url):
+    fixture = json.loads((UI / "saves/new.json").read_text())
+    highfell = next(shire for shire in fixture["shires"] if shire["id"] == "highfell")
+    highfell["extraPlots"] = 29
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.add_init_script("localStorage.setItem('crown-and-shire-v1', " + json.dumps(json.dumps(fixture)) + ");")
+    page.goto(url)
+    row = page.locator(".land-table tbody tr.strained")
+    expect(row.locator("th, td")).to_have_text(["Highfell", "51/102", "Strained", "23"])
+    expect(page.locator(".land-table tfoot :is(th, td)")).to_have_text(["Realm", "382/599", "196 left", "214"])
+    check_widths(page, "Exhausted commons", (320, *PHONE_WIDTHS))
+    page.close()
+
+
 def run(browser, save, url, screenshots):
     context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=1,
                                   has_touch=True, is_mobile=True, reduced_motion="reduce")
@@ -211,14 +266,16 @@ def run(browser, save, url, screenshots):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     check_view(page, save, "realm", ".board-panel", screenshots)
-    expect(page.locator(".board-panel + .land-panel + .realm-business")).to_have_count(1)
-    expect(page.locator(".realm-summary")).to_contain_text("grain on-hand")
+    check_ledger(page, state)
     delta = page.locator(".treasury-delta")
     if state["turn"] and state.get("summary"):
         net = state["summary"]["tax"] - state["summary"]["upkeep"]
         expect(delta).to_have_text(f"{net:+}".replace("-", "−"))
         delta.click()
-        expect(page.locator("#popover-treasury")).to_have_text("Net silver after upkeep last season")
+        popover = page.locator("#popover-treasury")
+        expect(popover).to_be_visible()
+        expect(popover).to_have_text("Net silver after upkeep last season")
+        assert popover.locator(".popover-content").evaluate("el => el.scrollWidth <= el.clientWidth")
         delta.click()
         expect(page.locator("#popover-treasury")).to_be_hidden()
     else:
@@ -236,18 +293,17 @@ def run(browser, save, url, screenshots):
         expect(page.locator(".docket-item", has_text="Rule within 1 season")).to_have_count(2)
         for section in ("forecast", "works", "reeve"):
             tab(page, "realm")
-            group = page.locator(f'[data-action="attention-group"][data-value="{section}"]')
+            group = page.locator(f'[data-action="expand"][data-value="attention-{section}"]')
             if group.count():
                 group.click()
-                check_widths(page, "Ledger for " + section)
-                page.locator(f'.shire-ledger button[data-section="{section}"]').first.click()
-            else:
-                page.locator(f'.attention-panel button[data-section="{section}"]').click()
+                check_widths(page, "Steward’s report for " + section)
+                expect(page.locator(".land-table")).to_be_visible()
+            page.locator(f'.attention-panel button[data-section="{section}"]').first.click()
             if section == "works":
                 expect(page.locator("#works .order-icon")).to_have_count(5)
             expect(page.locator("#" + section)).to_be_focused()
     tab(page, "realm")
-    page.get_by_role("button", name="Map", exact=True).click()
+    page.get_by_role("button", name="Settings", exact=True).click()
     page.get_by_role("button", name="Watch the realm").click()
     check_widths(page, "Watch the realm")
     expect(page.locator(".watch-activity")).to_be_visible()
@@ -356,6 +412,7 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=args.chromium)
         check_undo_receipts(browser, args.url)
         check_return_report(browser, args.url)
+        check_exhausted_commons(browser, args.url)
         for fixture in ("new", "mid", "stewarded"):
             run(browser, fixture, args.url, args.screenshots)
         browser.close()
