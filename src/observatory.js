@@ -32,6 +32,13 @@ export function forecastSeason(state) {
       opening: shire.grain,
       harvest,
       imports,
+      localWeatherRisks: outcomes.flatMap((outcome, i) => reports[i].localWeatherLoss
+        ? [{ weather: outcome.weather, loss: reports[i].localWeatherLoss }] : []),
+      seedReserve: reports[0].seedReserve,
+      drained: Math.max(...reports.map(report => report.drained)),
+      dried: spread(reports.map(report => report.dried)),
+      tradeDemand: spread(reports.map(report => Math.max(0, -report.tradeBalance))),
+      tradeSurplus: spread(reports.map(report => Math.max(0, report.tradeBalance))),
       exports: spread(reports.map((report) => report.sent)),
       supply: { low: shire.grain + harvest.low + imports.low, high: shire.grain + harvest.high + imports.high },
       supplyRisk: available.high < need ? 'short' : available.low < need ? 'at-risk' : 'secure',
@@ -48,7 +55,7 @@ export function forecastSeason(state) {
     }];
   }));
 
-  return { turn: state.turn + 1, shires };
+  return { turn: state.turn + 1, wetPossible: outcomes.some(({ weather }) => ['rain', 'flood'].includes(weather)), shires };
 }
 
 function changedRange(before, after) {

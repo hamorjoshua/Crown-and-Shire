@@ -205,56 +205,93 @@ function popover(key, label, content, column = 0, columns = 1) {
     <div class="popover-content">${content}</div></div>`;
 }
 
+function forecastChip(key, mark, label, explanation, style) {
+  return `<div class="forecast-chip-anchor">
+    ${button('popover', label, `<span class="chip-face ${style}">${mark}</span>`, 'forecast-chip', popoverControl(key))}
+    ${popover(key, label, strip(explanation))}
+  </div>`;
+}
+
+function harvestChips(outlook) {
+  const chips = outlook.localWeatherRisks.map(({ weather, loss }) => {
+    const condition = { flood: 'Flooding', frost: 'Frost', dry: 'Dry weather' }[weather];
+    return forecastChip(`harvest-${weather}`, `−${loss} ${icon(WEATHER_ICONS[weather])}`, `${condition} risk, minus ${loss} grain`,
+      `${condition} would cut this shire’s harvest by ${loss} grain.`, 'risk-chip');
+  });
+  for (const [key, amount, glyph, label, detail] of [
+    ['seed', outlook.seedReserve, 'crown', 'Royal seed reserve', 'Protected seed adds this grain to the next harvest.'],
+    ['drainage', outlook.drained, 'waves', 'Drainage works', 'Working drains save this grain in rain or flood.'],
+    ['kiln', outlook.dried.high && range(outlook.dried), 'wheat', 'Grain drying kiln', 'A working kiln and granary recover grain in wet weather.'],
+  ]) {
+    if (amount) chips.push(forecastChip(`harvest-${key}`, `+${amount} ${icon(glyph)}`, `${label}, plus ${amount} grain`, detail, 'buff-chip'));
+  }
+  return chips.join('');
+}
+
+function tradeChip(outlook) {
+  const demand = outlook.tradeDemand;
+  const surplus = outlook.tradeSurplus;
+  if (!demand.high && !surplus.high) return '';
+  const label = demand.high ? 'Trade demand' : 'Exportable surplus';
+  const amount = range(demand.high ? demand : surplus);
+  const details = [];
+  if (demand.high) details.push(`The shire could seek ${range(demand)} grain to reach its trade target of 108% of household need.`);
+  if (surplus.high) details.push(`It could offer ${range(surplus)} grain above its 138% reserve and any grain held by a keeper.`);
+  return forecastChip('trade-balance', `${demand.high ? 'Δ' : 'S̸'} ${amount}`, `${label}, ${amount} grain`,
+    details.join(' '), demand.high ? 'demand-chip' : 'surplus-chip');
+}
+
+function funnel() {
+  return '<svg class="forecast-funnel" viewBox="0 0 80 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 Q33 1 33 28 H26 L40 40 L54 28 H47 Q47 1 80 0"/></svg>';
+}
+
 function forecastPanel(forecast, shire) {
   const outlook = forecast.shires[shire.id];
   const hasTrade = outlook.imports.high > 0;
-  const risk = { secure: 'Enough grain', 'at-risk': 'Could run short', short: 'Shortfall expected' }[outlook.supplyRisk];
+  const risk = outlook.supplyRisk === 'secure' ? 'Enough grain' : 'Could run short';
   const routes = shireRoutes(state, shire.id);
   const stats = [
-    ['Current grain<br>on hand', shire.grain, grainCapacity(shire)],
+    ['Grain on-hand', shire.grain, grainCapacity(shire)],
     ['Contentment', shire.contentment, 100],
     ['Households', shire.homes, householdCapacity(shire)],
   ];
   return `<section class="shire-forecast" id="forecast" tabindex="-1" aria-label="${shireInfo(shire.id).name} next season grain forecast">
     <dl class="local-stats">${stats.map(([label, value, capacity]) => `<div>
-      <dt>${label}</dt><dd>${verticalFill(value, capacity)}<strong>${number(value)}<small>/${number(capacity)}</small></strong></dd>
+      <dt>${label}</dt><dd>${verticalFill(value, capacity)}<strong>${number(value)}<small>/${number(capacity)}</small></strong></dd>${funnel()}
     </div>`).join('')}</dl>
     <div class="forecast-flow">
       <div class="forecast-equation">
-        <div class="forecast-supply">
-          <div class="supply-terms${hasTrade ? ' with-trade' : ''}">
-            <dl class="supply-opening"><dt>On-hand</dt><dd>${number(outlook.opening)}</dd></dl>
-            <div class="supply-operator" aria-hidden="true">+</div>
-            <dl><dt>Harvest</dt><dd>${range(outlook.harvest)}</dd></dl>
-            ${hasTrade ? `<div class="supply-operator" aria-hidden="true">+</div>
-              <dl class="supply-trade"><dt>Trade</dt><dd>${range(outlook.imports)}</dd></dl>` : ''}
-          </div>
-          <p class="supply-subtotal"><strong>= ${range(outlook.supply)}</strong>&nbsp;<small>(subtotal)</small></p>
-        </div>
+        <dl class="supply-opening"><dt>On-hand</dt><dd>${number(outlook.opening)}</dd></dl>
+        <span class="supply-operator" aria-hidden="true">+</span>
+        <dl class="supply-harvest"><dt>Harvest ${forecast.wetPossible ? `<span role="img" aria-label="Wet harvest possible">${icon('cloud-rain')}</span>` : ''}</dt><dd>${range(outlook.harvest)}</dd></dl>
+        ${hasTrade ? `<span class="trade-operator" aria-hidden="true">+</span>
+          <dl class="supply-trade"><dt>Trade</dt><dd>${range(outlook.imports)}</dd></dl>
+          <div class="trade-funnel">${funnel()}</div>` : ''}
+        <p class="supply-subtotal">= ${range(outlook.supply)}</p>
+        <div class="harvest-modifiers">${harvestChips(outlook)}</div>
+        <div class="trade-balance">${tradeChip(outlook)}</div>
         <span class="demand-arrow" aria-hidden="true">→</span>
-        <div class="forecast-demand">
-          <dl><dt>Needed</dt><dd>−${number(outlook.need)}</dd></dl>
+        <div class="forecast-demand"><dl><dt>Need</dt><dd>${number(outlook.need)}</dd></dl>
           <p class="forecast-risk ${outlook.supplyRisk}">${outlook.supplyRisk === 'secure' ? `${icon('check')} ` : ''}${risk}</p>
         </div>
       </div>
-      <section class="forecast-routes" aria-label="Trade routes">
-        <h3>Trade routes</h3>
-        <div class="route-crests" style="--columns:${routes.length}">
+      <div class="route-band" style="--columns:${routes.length}"><section class="forecast-routes" aria-label="Trade routes">
+        <div class="route-crests">
           ${routes.map(({ id, name, trust }, column) => {
             const imports = outlook.partners.find(partner => partner.id === id)?.imports;
             const key = `trust-${id}`;
             return `<div class="route-crest">
-              <span class="route-import">${imports?.high ? `+${range(imports)}` : ''}</span>
+              <span class="route-import">${imports?.high ? `<b>+${range(imports)}</b>` : ''}</span>
               ${button('popover', `${name} route trust`, `${arms(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
               <span class="route-name">${name}</span>
               ${popover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}
             </div>`;
           }).join('')}
         </div>
-      </section>
+        <h3>Trade routes</h3>
+      </section></div>
       <p class="forecast-spoilage">Spoilage ${outlook.spoilage.high ? '−' : ''}${range(outlook.spoilage)}</p>
-      <div class="forecast-ending"><p>${icon(SEASON_ICONS[forecast.turn % 4])} <time>${dateLabel(forecast.turn)}</time>
-        <span class="forecast-date-separator" aria-hidden="true"> · </span><span>Expected on-hand at season end</span></p>
+      <div class="forecast-ending"><p>${icon(SEASON_ICONS[forecast.turn % 4])} Expected on-hand at end of ${dateLabel(forecast.turn)}</p>
         <span><strong>${range(outlook.closing)}</strong> /${range(outlook.closingCapacity)}</span>
       </div>
     </div>
@@ -793,6 +830,7 @@ function render() {
       ${SUBVIEWS.has(tab) ? `<div class="subview-navigation">${button('return', '', `${icon('chevron-left')} Back`, 'back-button')}</div>` : ''}
       ${gameViews()}
     </main>`;
+  if (activePopover && !document.getElementById(`popover-${activePopover}`)) activePopover = undefined;
   const newEnvironment = app.querySelector('.map-environment');
   if (oldEnvironment && newEnvironment && oldEnvironment.dataset.turn === newEnvironment.dataset.turn
     && oldEnvironment.dataset.weather === newEnvironment.dataset.weather) newEnvironment.replaceWith(oldEnvironment);
@@ -1013,7 +1051,7 @@ app.addEventListener('click', (event) => {
         activePopover = value;
         popoverOpener = focusKey(target);
         render();
-        document.getElementById(`popover-${value}`).scrollIntoView({ block: 'nearest' });
+        document.getElementById(`popover-${value}`)?.scrollIntoView({ block: 'nearest' });
       }
       return;
     }

@@ -31,6 +31,43 @@ test('forecasts cover the real season and do not reveal the weather seed', () =>
   }
 });
 
+test('forecast modifiers follow the possible harvest weather, working drains, and seed grant', () => {
+  const state = newRealm(0);
+  state.turn = 3;
+  const reedmere = state.shires.find(s => s.id === 'reedmere');
+  reedmere.seedReserveUntil = 4;
+  const spring = forecastSeason(state);
+  assert.equal(spring.wetPossible, true);
+  assert.deepEqual(spring.shires.reedmere.localWeatherRisks, [{ weather: 'flood', loss: 20 }]);
+  assert.equal(spring.shires.reedmere.seedReserve, 4);
+  reedmere.built.push('drainage');
+  const drained = forecastSeason(state).shires.reedmere;
+  assert.deepEqual(drained.localWeatherRisks, []);
+  assert.equal(drained.drained, 14);
+  state.turn = 6;
+  const winter = forecastSeason(state);
+  assert.equal(winter.wetPossible, false);
+  assert.deepEqual(winter.shires.reedmere.localWeatherRisks, [{ weather: 'frost', loss: 2 }]);
+  assert.equal(winter.shires.reedmere.seedReserve, 0);
+});
+
+test('trade demand and exportable surplus leave a neutral band and respect the grain keeper', () => {
+  const state = newRealm(0);
+  state.turn = 2;
+  const shire = state.shires.find(s => s.id === 'kingsbridge');
+  const outlook = () => forecastSeason(state).shires.kingsbridge;
+  shire.grain = 20;
+  assert.deepEqual(outlook().tradeDemand, { low: 2, high: 8 });
+  shire.grain = 30;
+  const neutral = outlook();
+  assert.equal(neutral.tradeDemand.high, 0);
+  assert.equal(neutral.tradeSurplus.high, 0);
+  shire.grain = 60;
+  assert.deepEqual(outlook().tradeSurplus, { low: 20, high: 26 });
+  shire.keeperUntil = 3;
+  assert.deepEqual(outlook().tradeSurplus, { low: 12, high: 18 });
+});
+
 test('a ruling changes the outlook without applying it to the current realm', () => {
   const state = newRealm(0);
   const petition = state.petitions[0];
