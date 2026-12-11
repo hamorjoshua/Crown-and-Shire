@@ -1,4 +1,4 @@
-const plates = import.meta.glob('./art/{reeves,shires,trade,commissions,seasons,rulings,charges,works,ornaments}/*.webp', { eager: true, query: '?url', import: 'default' });
+const plates = import.meta.glob('./art/{reeve-vignettes,reeves,shires,trade,commissions,seasons,rulings,charges,works,ornaments}/*.webp', { eager: true, query: '?url', import: 'default' });
 
 function illustration(subject, className) {
   const url = plates[`./art/${subject}.webp`];

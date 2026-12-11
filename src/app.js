@@ -601,7 +601,7 @@ function selectedShirePanel(forecast) {
   const effects = shireEffects(state, shire.id);
   return `<section class="panel shire-panel">
     <header id="shire-heading" tabindex="-1">
-      <div class="shire-scene">${woodcut(`shires/${info.id}`)}<div class="reeve-oval">${woodcut(`reeves/${info.id}`)}</div></div>
+      <div class="shire-scene">${woodcut(`shires/${info.id}`)}<div class="reeve-vignette">${woodcut(`reeve-vignettes/${info.id}`)}</div></div>
       <div class="shire-caption"><span class="status ${status.toLowerCase()}"><i></i>${status}</span><h2>${info.terrain}</h2>
         <p class="reeve-byline"><small>Shire reeve</small><strong>${info.reeve} of ${info.name}</strong></p></div>
     </header>

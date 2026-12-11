@@ -257,15 +257,8 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 #shire-heading { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }
 .shire-scene { position: relative; aspect-ratio: 1184 / 364; }
 .shire-scene > .woodcut { display: block; width: 100%; height: 100%; object-fit: cover; }
-.reeve-oval {
-  position: absolute; left: 26%; top: 30%; width: 15.2%; height: 59%;
-  border-radius: 50%; background: #f4e9d1;
-}
-.reeve-oval .woodcut { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
-.reeve-oval::after {
-  content: ''; position: absolute; inset: -10% -12%; pointer-events: none;
-  background: url('./art/ornaments/reeve-frame.webp') center / 100% 100% no-repeat;
-}
+.reeve-vignette { position: absolute; left: 21%; bottom: 4%; width: 25%; height: 82%; }
+.reeve-vignette .woodcut { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
 .shire-caption { padding: var(--space-2) var(--panel-inset); }
 .shire-caption .status { margin-bottom: var(--space-1); }
 .reeve-byline { margin-top: var(--space-2); }
