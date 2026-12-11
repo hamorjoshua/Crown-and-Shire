@@ -254,11 +254,16 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 
 .shire-panel, .chronicle-panel, .reference-panel, .settings-panel { max-width: 920px; margin-inline: auto; }
 .settings-panel { max-width: 680px; }
-#shire-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-4); background: var(--surface); border-bottom: 3px double var(--line); }
-.shire-scene { position: relative; width: 190px; aspect-ratio: 1.35; }
-.shire-scene .woodcut { position: absolute; object-position: left center; }
-.shire-scene .woodcut:first-child { top: 0; left: 0; width: 89%; height: 90%; }
-.shire-scene .woodcut:last-child { right: 0; bottom: 0; width: 46%; height: 70%; object-position: right bottom; }
+#shire-heading { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }
+.shire-scene { position: relative; aspect-ratio: 1184 / 364; }
+.shire-scene > .woodcut { display: block; width: 100%; height: 100%; object-fit: cover; }
+.reeve-oval {
+  position: absolute; left: 26%; top: 32%; width: 15.2%; height: 59%;
+  overflow: hidden; border-radius: 50%; background: #f4e9d1;
+  outline: 1px solid #6b563e; box-shadow: 0 0 0 3px #e7d4ae;
+}
+.reeve-oval .woodcut { width: 100%; height: 100%; object-fit: cover; }
+.shire-caption { padding: var(--space-2) var(--panel-inset); }
 .shire-caption .status { margin-bottom: var(--space-1); }
 .reeve-byline { margin-top: var(--space-2); }
 .reeve-byline small, .reeve-byline strong { display: block; }
@@ -497,7 +502,6 @@ body { background: var(--vellum), var(--ground); }
 .panel-header { position: relative; background: var(--vellum), var(--band); border-bottom: 1px solid var(--line); }
 .panel-header .text-button, .panel-header .docket-count { color: var(--wine); }
 .docket-count { font-variant-numeric: tabular-nums; }
-#shire-heading { color: var(--ink); }
 button.primary, .watch-button.chosen, .away-toggle[aria-pressed="true"] { background: var(--wine); color: var(--surface); border-color: var(--wine); }
 button.primary:hover { background: #793722; }
 .setting-button:enabled:hover, .watch-button:hover, .small-button:hover { background: var(--band); color: var(--ink); }
@@ -624,8 +628,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 
   .dispatch h3 { font-size: 1.55rem; }
   .testimony > .woodcut { width: 29%; max-width: 112px; max-height: 117px; }
-  #shire-heading { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: var(--space-2) var(--space-3); }
-  .shire-scene { width: 100%; max-width: 190px; justify-self: center; }
 
   .directive-icon { width: 32px; height: 34px; }
 

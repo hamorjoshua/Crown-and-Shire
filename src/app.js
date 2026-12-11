@@ -600,11 +600,11 @@ function selectedShirePanel(forecast) {
   const status = shireStatus(shire);
   const effects = shireEffects(state, shire.id);
   return `<section class="panel shire-panel">
-    <div id="shire-heading" class="panel-header" tabindex="-1">
-      <div class="shire-scene">${woodcut(`shires/${info.id}`)}${woodcut(`reeves/${info.id}`)}</div>
+    <header id="shire-heading" tabindex="-1">
+      <div class="shire-scene">${woodcut(`shires/${info.id}`)}<div class="reeve-oval">${woodcut(`reeves/${info.id}`)}</div></div>
       <div class="shire-caption"><span class="status ${status.toLowerCase()}"><i></i>${status}</span><h2>${info.terrain}</h2>
         <p class="reeve-byline"><small>Shire reeve</small><strong>${info.reeve} of ${info.name}</strong></p></div>
-    </div>
+    </header>
     <div class="shire-detail">
       ${forecastPanel(forecast, shire)}
       ${localWorks(shire, info)}
