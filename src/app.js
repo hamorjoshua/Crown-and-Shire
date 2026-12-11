@@ -99,6 +99,13 @@ const shireCharges = { highfell: 'ram', greenholt: 'oak', kingsbridge: 'bridge',
   barleywick: 'sheaf', reedmere: 'reeds', thornabbey: 'abbey' };
 const policyCharges = { customary: 'scales', light: 'remitted-penny', roads: 'fingerpost', levy: 'purse' };
 
+const shireMarks = import.meta.glob('./art/shire-marks/*.svg', { eager: true, query: '?raw', import: 'default' });
+
+function routeMark(id) {
+  const mark = shireMarks[`./art/shire-marks/${shireCharges[id]}.svg`];
+  return `<span class="arms shire-mark" data-shire="${id}" aria-hidden="true">${mark}</span>`;
+}
+
 function arms(id) {
   return `<span class="arms arms-${id}" aria-hidden="true">${charge(shireCharges[id])}</span>`;
 }
@@ -160,18 +167,6 @@ const horizon = forecast => `Next season forecast · ${dateLabel(forecast.turn)}
 
 const FORECAST_LABELS = { secure: 'Enough grain expected', 'at-risk': 'Could run short', short: 'Shortfall expected' };
 
-const tradeMarks = {
-  connection: { glyph: 'arrow-right-left', label: 'Trade connection' },
-  possible: { glyph: 'possible-shipment', label: 'Possible shipment' },
-  delivered: { glyph: 'cart', label: 'Grain delivered' },
-  closed: { glyph: 'road-closed', label: 'Road closed' },
-};
-
-function tradeKey(kind) {
-  const { glyph, label } = tradeMarks[kind];
-  return `<span>${icon(glyph)} ${label}</span>`;
-}
-
 function tradeMovements() {
   return state.shires.flatMap((receiver) => (receiver.report?.partners ?? []).flatMap((partner) => {
     const from = shireInfo(partner.id) ?? SHIRES.find(({ name }) => name === partner.name);
@@ -187,7 +182,7 @@ function mapEnvironment(movements) {
   return `<div class="map-environment" data-turn="${state.turn}" data-weather="${state.weather}" aria-hidden="true">
     <div class="map-weather weather-${state.weather}"></div>
     ${movements.map(({ from, to, grain }, index) =>
-      `<div class="map-trail past-trade" style="${routeStyle(from, to)}"></div><span class="caravan" style="${routeStyle(from, to)};--stagger:${index % 4};--direction:${to.x >= from.x ? 1 : -1}">${icon(tradeMarks.delivered.glyph)}<b>${grain}</b></span>`).join('')}
+      `<div class="map-trail past-trade" style="${routeStyle(from, to)}"></div><span class="caravan" style="${routeStyle(from, to)};--stagger:${index % 4};--direction:${to.x >= from.x ? 1 : -1}">${icon('cart')}<b>${grain}</b></span>`).join('')}
   </div>`;
 }
 
@@ -195,7 +190,7 @@ function forecastPaths(forecast) {
   const shire = forecast.shires[selectedShire];
   return shire.partners.map((partner) => {
     const from = shireInfo(partner.id) ?? SHIRES.find(({ name }) => name === partner.name);
-    return from ? `<div class="map-trail future-trade" role="img" aria-label="Possible shipment from ${from.name} to ${shireInfo(selectedShire).name}" style="${routeStyle(from, shireInfo(selectedShire))}"><span class="shipment-arrow">${icon(tradeMarks.possible.glyph)}</span></div>` : '';
+    return from ? `<div class="map-trail future-trade" aria-hidden="true" style="${routeStyle(from, shireInfo(selectedShire))}"></div>` : '';
   }).join('');
 }
 
@@ -285,20 +280,18 @@ function forecastPanel(forecast, shire) {
       </div>
       <div class="route-band" style="--columns:${routes.length}"><section class="forecast-routes" aria-label="Trade routes">
         <div class="route-crests">
-          ${routes.map(({ id, name, trust, embargo }, column) => {
+          ${routes.map(({ id, name, trust }, column) => {
             const imports = outlook.partners.find(partner => partner.id === id)?.imports;
-            const mark = embargo ? tradeMarks.closed : imports?.high ? tradeMarks.possible : tradeMarks.connection;
             const key = `trust-${id}`;
             return `<div class="route-crest">
-              <span class="route-import">${imports?.high ? `<b>${embargo ? icon(tradeMarks.possible.glyph) : ''}+${range(imports)}</b>` : ''}</span>
-              ${button('popover', `${name} route trust, ${mark.label}`, `${icon(mark.glyph)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
+              <span class="route-import">${imports?.high ? `<b>+${range(imports)}</b>` : ''}</span>
+              ${button('popover', `${name} route trust`, `${routeMark(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
               <span class="route-name">${name}</span>
               ${popover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}
             </div>`;
           }).join('')}
         </div>
         <h3>Trade routes</h3>
-        <div class="route-key">${tradeKey('connection')}${hasTrade ? tradeKey('possible') : ''}${routes.some(route => route.embargo) ? tradeKey('closed') : ''}</div>
       </section></div>
       <p class="forecast-spoilage">Spoilage ${outlook.spoilage.high ? '−' : ''}${range(outlook.spoilage)}</p>
       <div class="forecast-ending"><p>${icon(SEASON_ICONS[forecast.turn % 4])} Expected on-hand at end of ${dateLabel(forecast.turn)}</p>
@@ -336,7 +329,7 @@ function realmMap(forecast, movements, group) {
       ${forecastPaths(forecast)}
       ${blocked.map((route) => {
         const style = routeStyle(shireInfo(route.id), shireInfo(selectedShire));
-        return `<div class="map-trail blocked-trade" aria-hidden="true" style="${style}"></div><span class="map-closure" aria-hidden="true" style="${style}">${icon(tradeMarks.closed.glyph)}</span>`;
+        return `<div class="map-trail blocked-trade" aria-hidden="true" style="${style}"></div><span class="map-closure" aria-hidden="true" style="${style}">${icon('minus')}</span>`;
       }).join('')}
 
       ${SHIRES.map((info) => {
@@ -346,7 +339,7 @@ function realmMap(forecast, movements, group) {
         if (shire.project) works.push(`${WORKS[shire.project.kind].name} under construction`);
         const risk = forecast.shires[info.id].risk;
         return button('shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
-          `<span class="pin-label">${arms(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
+          `<span class="pin-label">${routeMark(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
             ${works.length ? `<span class="pin-works" aria-hidden="true">${shire.built.map((kind) => icon(WORKS[kind].icon)).join('')}${shire.project ? icon('wrench') : ''}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
           `data-value="${info.id}" style="--x:${info.x}%;--y:${info.y}%" `);
@@ -360,7 +353,7 @@ function realmMap(forecast, movements, group) {
         const shire = state.shires.find(({ id }) => id === info.id);
         const status = shireStatus(shire);
         return button('shire', '',
-          `${arms(info.id)}<strong>${info.name}</strong><span>${shire.grain} grain</span><span class="status ${status.toLowerCase()}"><i></i>${status}</span>`,
+          `${routeMark(info.id)}<strong>${info.name}</strong><span>${shire.grain} grain</span><span class="status ${status.toLowerCase()}"><i></i>${status}</span>`,
           `ledger-line${selectedShire === info.id ? ' chosen' : ''}`,
           `data-value="${info.id}" `);
       }).join('')}
@@ -368,9 +361,9 @@ function realmMap(forecast, movements, group) {
     ${showingMap ? `<div class="map-key"><span class="map-weather-label">${icon(WEATHER_ICONS[state.weather])} ${weatherName(state.weather)}</span>
       ${SHIRES.some(({ id }) => forecast.shires[id].risk !== 'secure') ? '<span><b class="risk-key">!</b> Grain at risk</span>' : ''}
       ${royalRoads.length ? `<span>${icon('route')} Royal road · ${icon('wrench')} Building or worn</span>` : ''}
-      ${movements.length ? tradeKey('delivered') : ''}
-      ${forecast.shires[selectedShire].partners.length ? tradeKey('possible') : ''}
-      ${blocked.map(({ name, embargo }) => `<span class="blocked-key">${icon(tradeMarks.closed.glyph)} ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
+      ${movements.length ? '<span><i class="key-trade"></i> Grain moved this season</span>' : ''}
+      ${forecast.shires[selectedShire].partners.length ? '<span><i class="key-forecast"></i> Possible grain route</span>' : ''}
+      ${blocked.map(({ id, name, embargo }) => `<span class="blocked-key"><i class="key-blocked"></i> ${routeMark(id)} ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
     </div>` : ''}
     ${watching && latest ? `<div class="map-event">${icon(CHRONICLE_ICONS[latest.type] ?? 'book-open')} <strong>${strip(latest.title)}</strong></div>` : ''}
   </section>`;
@@ -505,7 +498,7 @@ function watchActivity(movements) {
     <div class="panel-header"><div class="panel-heading"><span class="heading-icon">${icon('eye')}</span><h2 id="activity-title">Across the Realm</h2></div>
     </div>
     ${state.summary ? `<div class="watch-totals">
-      <span>${icon(tradeMarks.delivered.glyph)} <strong>${state.summary.imported}</strong> grain traded</span>
+      <span>${icon('wheat')} <strong>${state.summary.imported}</strong> grain traded</span>
       <span>${icon('layers')} <strong>${state.summary.shortages}</strong> shires short of grain</span>
     </div>` : ''}
     <div class="chronicle-entries">
@@ -516,7 +509,7 @@ function watchActivity(movements) {
     </div>
     ${movements.length ? `<div class="watch-trade">
       <h3>Grain on the roads</h3>
-      <ul>${movements.map(({ from, to, grain }) => `<li><span>${icon(tradeMarks.delivered.glyph)} ${from.name} to ${to.name}</span><strong>${grain} grain</strong></li>`).join('')}</ul>
+      <ul>${movements.map(({ from, to, grain }) => `<li><span>${routeMark(from.id)} ${from.name} to ${routeMark(to.id)} ${to.name}</span><strong>${grain} grain</strong></li>`).join('')}</ul>
     </div>` : ''}
   </section>`;
 }
@@ -662,7 +655,7 @@ function localWorks(shire, info) {
         ${built && age >= REPAIR_AGE ? `<p class="muted">${shire.worn?.includes(kind) ? 'Out of service' : 'Ageing'} · ${seasons(age)} old.${cost < repairCost(kind) ? ' Includes Greenholt’s timber discount.' : ''}</p>` : ''}
         ${reason ? `<p class="muted">${reason}</p>` : ''}
         ${roadChoices ? `<div class="road-choices">${routes.map(({ to, eligible, effect }) =>
-          button('work', '', `<strong>Road to ${shireInfo(to).name}</strong>
+          button('work', '', `<strong>${routeMark(to)} Road to ${shireInfo(to).name}</strong>
             <small>${eligible ? strip(effect) : 'This neighbor already sponsors this route.'}</small>`, 'road-choice',
           `data-value="road" data-to="${to}" ${!eligible || unavailable ? 'disabled' : ''}`)).join('')}</div>` : ''}`;
       return shireOrder({
@@ -743,7 +736,7 @@ function realmConditions() {
       <table class="land-table"><thead><tr><th scope="col">Shire</th><th scope="col">Households</th><th scope="col">Commons left</th></tr></thead>
         <tbody>${state.shires.map(shire => {
           const capacity = householdCapacity(shire);
-          return `<tr><th scope="row">${button('shire', '', `${arms(shire.id)} <span>${shireInfo(shire.id).name}</span>`, 'register-name', `data-value="${shire.id}"`)}</th>
+          return `<tr><th scope="row">${button('shire', '', `${routeMark(shire.id)} <span>${shireInfo(shire.id).name}</span>`, 'register-name', `data-value="${shire.id}"`)}</th>
             <td>${shire.homes}/${capacity}${shire.homes >= capacity * 0.9 ? '<small>Near capacity</small>' : ''}</td>
             <td>${remainingCommons(shire)} plots${shire.fertilePlots != null ? ` <small>(${goodCommons(shire)} good)</small>` : ''}</td></tr>`;
         }).join('')}</tbody>
