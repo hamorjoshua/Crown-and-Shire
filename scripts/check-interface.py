@@ -211,8 +211,11 @@ def run(browser, save, url, screenshots):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     check_view(page, save, "realm", ".board-panel", screenshots)
-    expect(page.locator(".board-panel + .land-panel + .realm-business")).to_have_count(1)
-    expect(page.locator(".realm-summary")).to_contain_text("grain on-hand")
+    ledger = page.get_by_role("table", name="Realm ledger")
+    expect(ledger.locator("tbody tr")).to_have_count(len(state["shires"]))
+    expect(ledger.locator("thead th")).to_have_text(["Shire", "Homes", "Commons", "Grain"], use_inner_text=False)
+    expect(ledger.locator("tfoot td").last).to_have_text(str(sum(s["grain"] for s in state["shires"])))
+    assert ledger.locator("tfoot").bounding_box()["y"] + ledger.locator("tfoot").bounding_box()["height"] <= page.locator(".main-nav").bounding_box()["y"]
     delta = page.locator(".treasury-delta")
     if state["turn"] and state.get("summary"):
         net = state["summary"]["tax"] - state["summary"]["upkeep"]
@@ -228,7 +231,7 @@ def run(browser, save, url, screenshots):
     problem = page.evaluate(GEOMETRY)
     assert not problem, f"{save}/realm at 320px: {problem}"
     page.set_viewport_size({"width": 390, "height": 844})
-    assert page.locator(".attention-list button").count() <= 3
+    assert page.locator(".attention-panel .attention-list > li").count() <= 3
     page.locator(".docket-count").click()
     expect(page.locator("#docket-title")).to_be_focused()
     expect(page.locator(".docket-item")).to_have_count(len(state["petitions"]))
@@ -236,22 +239,22 @@ def run(browser, save, url, screenshots):
         expect(page.locator(".docket-item", has_text="Rule within 1 season")).to_have_count(2)
         for section in ("forecast", "works", "reeve"):
             tab(page, "realm")
-            group = page.locator(f'[data-action="attention-group"][data-value="{section}"]')
+            group = page.locator(f'[data-action="expand"][data-value="attention-{section}"]')
             if group.count():
                 group.click()
                 check_widths(page, "Ledger for " + section)
-                page.locator(f'.shire-ledger button[data-section="{section}"]').first.click()
+                page.locator(f'#body-attention-{section} button').first.click()
             else:
                 page.locator(f'.attention-panel button[data-section="{section}"]').click()
             if section == "works":
                 expect(page.locator("#works .order-icon")).to_have_count(5)
             expect(page.locator("#" + section)).to_be_focused()
     tab(page, "realm")
-    page.get_by_role("button", name="Map", exact=True).click()
-    page.get_by_role("button", name="Watch the realm").click()
-    check_widths(page, "Watch the realm")
-    expect(page.locator(".watch-activity")).to_be_visible()
-    page.get_by_role("button", name="Exit watch mode").click()
+    for row in ledger.locator("tbody tr").all():
+        name = row.locator("button").inner_text().strip()
+        row.locator("td").last.click(force=True)
+        expect(page.locator("h1")).to_have_text(name)
+        page.get_by_role("button", name="Back", exact=True).click()
 
     # Start from a fresh visit so disclosure state in the screenshots is reproducible.
     page.reload()

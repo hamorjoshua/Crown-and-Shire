@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import royalArms from './art/ornaments/royal-arms.webp?url';
 import { charge, print, woodcut } from './illustrations.js';
 import {
-  HIGH_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, goodCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
+  REPAIR_AGE, workTerms, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
   claimantRequest, petitionMemory, newRealm, number, petitionDetails, rule, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { forecastSeason, summarizeAbsence } from './observatory.js';
@@ -54,8 +54,6 @@ try {
 let selectedShire = 'reedmere';
 let selectedPetition;
 let tab = 'realm';
-let mapMode = 'map';
-let watching = false;
 let previousFrame = Date.now();
 let previousSave = Date.now();
 let awayStartedAt = document.hidden ? state.savedAt : null;
@@ -65,8 +63,6 @@ let returnPosition;
 let activePopover;
 let panelFocus = '';
 const expanded = new Map();
-let watchLock;
-let lockPending = false;
 
 const strip = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -297,23 +293,10 @@ function forecastPanel(forecast, shire) {
   </section>`;
 }
 
-function realmMap(forecast, movements, group) {
-  const showingMap = watching || mapMode === 'map';
+function realmMap(forecast, movements) {
   const royalRoads = state.shires.filter(s => s.roadTo || s.project?.to);
   const blocked = shireRoutes(state, selectedShire).filter((route) => route.embargo);
-  const latest = state.chronicle[0];
-  return `<section class="panel board-panel" aria-labelledby="board-title">
-    <div class="panel-header">
-      <div class="panel-heading"><h2 id="board-title" tabindex="-1">${group ? group.label : 'The Six Shires'}</h2></div>
-      <div class="board-controls">
-      ${!watching ? `<div class="view-switch" aria-label="Shire display">
-        ${button('map-mode', '', 'Map', mapMode === 'map' ? 'chosen' : '', `data-value="map" aria-pressed="${mapMode === 'map'}"`)}
-        ${button('map-mode', '', 'Ledger', mapMode !== 'map' ? 'chosen' : '', `data-value="ledger" aria-pressed="${mapMode !== 'map'}"`)}
-      </div>` : ''}
-      ${button('watch', watching ? 'Exit watch mode' : 'Watch the realm', `${icon('eye')}<span>${watching ? 'Exit watch' : 'Watch'}</span>`, watching ? 'watch-button chosen' : 'watch-button', `aria-pressed="${watching}"`)}
-      </div>
-    </div>
-    ${showingMap ? `<div class="realm-map season-${SEASONS[state.turn % 4].toLowerCase()}${state.speed ? '' : ' clock-paused'}" role="group" aria-label="Map of the six shires">
+  return `<section class="panel board-panel" aria-label="Realm map and ledger"><div class="realm-map season-${SEASONS[state.turn % 4].toLowerCase()}${state.speed ? '' : ' clock-paused'}" role="group" aria-label="Map of the shires">
       ${mapEnvironment(movements)}
       ${royalRoads.map(s => {
         const to = shireInfo(s.roadTo ?? s.project.to);
@@ -340,28 +323,15 @@ function realmMap(forecast, movements, group) {
           `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
           `data-value="${info.id}" style="--x:${info.x}%;--y:${info.y}%" `);
       }).join('')}
-    </div>` : group ? `<div class="shire-ledger">
-      ${group.rows.map(({ id, detail }) => button('shire', '',
-        `<strong>${shireInfo(id).name}</strong><span>${strip(detail)}</span>`, 'attention-link',
-        `data-value="${id}" data-section="${group.id}"`)).join('') || '<p class="muted">Nothing needs attention this season.</p>'}
-    </div>` : `<div class="shire-ledger">
-      ${SHIRES.map((info) => {
-        const shire = state.shires.find(({ id }) => id === info.id);
-        const status = shireStatus(shire);
-        return button('shire', '',
-          `${arms(info.id)}<strong>${info.name}</strong><span>${shire.grain} grain</span><span class="status ${status.toLowerCase()}"><i></i>${status}</span>`,
-          `ledger-line${selectedShire === info.id ? ' chosen' : ''}`,
-          `data-value="${info.id}" `);
-      }).join('')}
-    </div>`}
-    ${showingMap ? `<div class="map-key"><span class="map-weather-label">${icon(WEATHER_ICONS[state.weather])} ${weatherName(state.weather)}</span>
+    </div>
+    ${realmLedger()}
+    <div class="map-key"><span class="map-weather-label">${icon(WEATHER_ICONS[state.weather])} ${weatherName(state.weather)}</span>
       ${SHIRES.some(({ id }) => forecast.shires[id].risk !== 'secure') ? '<span><b class="risk-key">!</b> Grain at risk</span>' : ''}
       ${royalRoads.length ? `<span>${icon('route')} Royal road · ${icon('wrench')} Building or worn</span>` : ''}
       ${movements.length ? '<span><i class="key-trade"></i> Grain moved this season</span>' : ''}
       ${forecast.shires[selectedShire].partners.length ? '<span><i class="key-forecast"></i> Possible grain route</span>' : ''}
       ${blocked.map(({ id, name, embargo }) => `<span class="blocked-key"><i class="key-blocked"></i> ${arms(id)} ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
-    </div>` : ''}
-    ${watching && latest ? `<div class="map-event">${icon(CHRONICLE_ICONS[latest.type] ?? 'book-open')} <strong>${strip(latest.title)}</strong></div>` : ''}
+    </div>
   </section>`;
 }
 
@@ -487,28 +457,6 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
 }
 
 const CHRONICLE_ICONS = { weather: 'waves', trade: 'route', people: 'users-round', petition: 'scroll-text', ruling: 'scale', works: 'wrench' };
-
-function watchActivity(movements) {
-  const entries = state.summary?.events?.length ? state.summary.events : state.chronicle.filter(({ turn }) => turn === state.turn);
-  return `<section class="panel watch-activity" aria-labelledby="activity-title">
-    <div class="panel-header"><div class="panel-heading"><span class="heading-icon">${icon('eye')}</span><h2 id="activity-title">Across the Realm</h2></div>
-    </div>
-    ${state.summary ? `<div class="watch-totals">
-      <span>${icon('wheat')} <strong>${state.summary.imported}</strong> grain traded</span>
-      <span>${icon('layers')} <strong>${state.summary.shortages}</strong> shires short of grain</span>
-    </div>` : ''}
-    <div class="chronicle-entries">
-      ${entries.slice(0, 5).map((entry) => `<article class="chronicle-entry">
-        <span class="entry-icon ${entry.type}">${icon(CHRONICLE_ICONS[entry.type] ?? 'book-open')}</span>
-        <div class="entry-copy"><h3>${strip(entry.title)}</h3><p>${strip(entry.detail)}</p></div>
-      </article>`).join('')}
-    </div>
-    ${movements.length ? `<div class="watch-trade">
-      <h3>Grain on the roads</h3>
-      <ul>${movements.map(({ from, to, grain }) => `<li><span>${arms(from.id)} ${from.name} to ${arms(to.id)} ${to.name}</span><strong>${grain} grain</strong></li>`).join('')}</ul>
-    </div>` : ''}
-  </section>`;
-}
 
 function chronicle() {
   const groups = new Map();
@@ -709,8 +657,11 @@ function attention(groups) {
   const items = groups.filter(g => g.count).map(({ id, label, rows }) => {
     const direct = rows.length === 1;
     const glyph = { forecast: 'wheat', works: 'wrench', reeve: 'shield' }[id];
-    return `<li>${button(direct ? 'shire' : 'attention-group', '', `${icon(glyph)}<strong>${label}</strong>${icon('chevron-right')}`,
-      'attention-link', direct ? `data-value="${rows[0].id}" data-section="${id}"` : `data-value="${id}"`)}</li>`;
+    if (direct) return `<li>${button('shire', '', `${icon(glyph)}<strong>${label}</strong>${icon('chevron-right')}`,
+      'attention-link', `data-value="${rows[0].id}" data-section="${id}"`)}</li>`;
+    return `<li>${expandable(`attention-${id}`, label, rows.map(row =>
+      button('shire', '', `<strong>${shireInfo(row.id).name}</strong><span>${strip(row.detail)}</span>`, 'attention-link',
+        `data-value="${row.id}" data-section="${id}"`)).join(''))}</li>`;
   });
   const latest = state.chronicle[0];
   if (!items.length && !latest) return '';
@@ -721,27 +672,23 @@ function attention(groups) {
   </section>`;
 }
 
-function realmConditions() {
-  const { grain, homes } = gameStats(state);
-  return `<section class="panel land-panel" aria-labelledby="land-title">
-    <div class="panel-header"><div class="panel-heading"><h2 id="land-title">The land register</h2></div></div>
-    <div class="shire-detail land-conditions">
-      <section class="realm-summary" aria-labelledby="realm-summary-title"><h3 id="realm-summary-title">Realm-wide</h3>
-      <p class="land-totals"><span>${icon('users-round')} <strong>${number(homes)}</strong> households</span>
-        <span>${icon('wheat')} <strong>${number(grain)}</strong> grain on-hand</span></p></section>
-      <table class="land-table"><thead><tr><th scope="col">Shire</th><th scope="col">Households</th><th scope="col">Commons left</th></tr></thead>
-        <tbody>${state.shires.map(shire => {
-          const capacity = householdCapacity(shire);
-          return `<tr><th scope="row">${button('shire', '', `${arms(shire.id)} <span>${shireInfo(shire.id).name}</span>`, 'register-name', `data-value="${shire.id}"`)}</th>
-            <td>${shire.homes}/${capacity}${shire.homes >= capacity * 0.9 ? '<small>Near capacity</small>' : ''}</td>
-            <td>${remainingCommons(shire)} plots${shire.fertilePlots != null ? ` <small>(${goodCommons(shire)} good)</small>` : ''}</td></tr>`;
-        }).join('')}</tbody>
-      </table>
-      <p class="charter-note">${icon('scroll-text')} Town charters require ${HIGH_AUTHORITY} legitimacy.</p>
-      ${state.lastRoadFailure ? expandable('road-failure', `Last road failure · ${dateLabel(state.lastRoadFailure.turn)}`, `<p>${strip(state.lastRoadFailure.detail)}</p>`) : ''}
-      ${state.lastRot ? expandable('grain-rot', `Last grain rot · ${dateLabel(state.lastRot.turn)}`, `<p>${strip(state.lastRot.detail)}</p>`) : ''}
-    </div>
-  </section>`;
+function realmLedger() {
+  const { homes, grain } = gameStats(state);
+  let totalCapacity = 0;
+  let totalCommons = 0;
+  const rows = state.shires.map(shire => {
+    const capacity = householdCapacity(shire);
+    const commons = remainingCommons(shire);
+    totalCapacity += capacity;
+    totalCommons += commons;
+    return `<tr${commons === 0 ? ' class="strained-commons"' : ''}><th scope="row">
+      ${button('shire', '', `${arms(shire.id)} <span>${shireInfo(shire.id).name}</span>`, 'register-name', `data-value="${shire.id}"`)}
+      </th><td>${shire.homes}/${capacity}</td><td>${commons ? `${commons} left` : 'Strained'}</td><td>${shire.grain}</td></tr>`;
+  });
+  return `<table class="land-table" aria-label="Realm ledger"><thead><tr>
+    <th scope="col">Shire</th><th scope="col">Homes</th><th scope="col">Commons</th><th scope="col">Grain</th>
+    </tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><th scope="row">Realm</th>
+    <td>${homes}/${totalCapacity}</td><td>${totalCommons} left</td><td>${grain}</td></tr></tfoot></table>`;
 }
 
 function realmCommissions() {
@@ -776,13 +723,10 @@ function gameViews() {
   if (tab === 'realm') {
     const forecast = forecastSeason(state);
     const movements = tradeMovements();
-    if (!watching) {
-      const groups = attentionGroups(forecast);
-      const group = groups.find(g => g.id === mapMode);
-      return `<div class="realm-overview">${realmMap(forecast, movements, group)}
-        ${realmConditions()}<aside class="realm-business">${courtDispatch()}${attention(groups)}</aside></div>`;
-    }
-    return `<div class="realm-grid watch-grid">${realmMap(forecast, movements)}${watchActivity(movements)}</div>`;
+    return `<div class="realm-overview">${realmMap(forecast, movements)}
+      <aside class="realm-business">${courtDispatch()}${attention(attentionGroups(forecast))}</aside>
+      ${state.lastRoadFailure ? expandable('road-failure', `Last road failure · ${dateLabel(state.lastRoadFailure.turn)}`, `<p>${strip(state.lastRoadFailure.detail)}</p>`) : ''}
+      ${state.lastRot ? expandable('grain-rot', `Last grain rot · ${dateLabel(state.lastRot.turn)}`, `<p>${strip(state.lastRot.detail)}</p>`) : ''}</div>`;
   }
   if (tab === 'shire') return selectedShirePanel(forecastSeason(state));
   if (tab === 'council') return `<div class="council-grid">${council()}${realmCommissions()}</div>`;
@@ -826,7 +770,7 @@ function render() {
   const focused = focusKey(document.activeElement?.closest('[data-action]'));
   const oldEnvironment = app.querySelector('.map-environment');
   app.innerHTML = `${header()}
-    <main id="main"${watching ? ' class="watch-view"' : ''}>
+    <main id="main">
       ${masthead()}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${absenceNotice()}
@@ -878,10 +822,6 @@ function step(now) {
 }
 
 function changeTab(destination, opener) {
-  if (watching) {
-    watching = false;
-    syncWatchLock();
-  }
   if (destination !== tab) {
     if (opener && SUBVIEWS.has(destination)) {
       returnViews.set(destination, { tab, scroll: window.scrollY, focus: focusKey(opener) });
@@ -916,30 +856,6 @@ document.addEventListener('keydown', event => {
     dismissPopover(true);
   }
 });
-
-async function syncWatchLock() {
-  if (!watching || document.hidden) {
-    const lock = watchLock;
-    watchLock = undefined;
-    await lock?.release().catch(() => {});
-    return;
-  }
-  if (!navigator.wakeLock || watchLock || lockPending) return;
-  lockPending = true;
-  try {
-    const lock = await navigator.wakeLock.request('screen');
-    if (!watching || document.hidden) {
-      await lock.release();
-      return;
-    }
-    watchLock = lock;
-    lock.addEventListener('release', () => { if (watchLock === lock) watchLock = undefined; });
-  } catch {
-    // The realm can still be watched when the browser declines a screen wake lock.
-  } finally {
-    lockPending = false;
-  }
-}
 
 const receipts = document.getElementById('receipts');
 let expiryTimer;
@@ -1009,12 +925,6 @@ app.addEventListener('click', (event) => {
   let receiptLabel = '';
   switch (action) {
     case 'tab': changeTab(value, target); break;
-    case 'map-mode': mapMode = value; break;
-    case 'watch':
-      watching = !watching;
-      syncWatchLock();
-      if (watching) window.scrollTo(0, 0);
-      break;
     case 'shire':
       selectedShire = value;
       changeTab('shire', target);
@@ -1029,10 +939,6 @@ app.addEventListener('click', (event) => {
       changeTab('petitions');
       selectedPetition = value;
       panelFocus = 'hearing';
-      break;
-    case 'attention-group':
-      mapMode = value;
-      panelFocus = 'board-title';
       break;
     case 'petition':
       selectedPetition = value;
@@ -1171,7 +1077,6 @@ function suspend(now) {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) suspend(Date.now());
   else resume(Date.now());
-  syncWatchLock();
 });
 window.addEventListener('pagehide', () => suspend(Date.now()));
 window.addEventListener('pageshow', (event) => {

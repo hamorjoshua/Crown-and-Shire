@@ -564,10 +564,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 }
 
 @media (min-width: 1050px) {
-  .realm-overview { max-width: none; grid-template-columns: minmax(0, 1.8fr) minmax(310px, .95fr); }
-  .realm-overview > .board-panel { grid-column: 1; }
-  .realm-overview > .realm-business { grid-column: 2; grid-row: 1 / 3; grid-template-columns: 1fr; }
-  .realm-overview > .land-panel { grid-column: 1; }
   .masthead { padding-block: 24px; margin-bottom: 24px; }
 }
 @media (max-width: 990px) {
@@ -675,4 +671,28 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
 @media (display-mode: standalone) and (max-width: 760px) and (orientation: portrait) {
   body::before { height: calc(env(safe-area-inset-top) + 12px); }
   .site-header { padding-top: calc(env(safe-area-inset-top) + 28px); }
+}
+
+/* Keep the illustrated map and the ledger on the same page. */
+.realm-overview .realm-map { aspect-ratio: 2.25; }
+.realm-overview .land-table { margin: 0; font-variant-numeric: tabular-nums; }
+.land-table :is(th, td) { white-space: nowrap; text-align: right; }
+.land-table tr > :first-child { text-align: left; padding-left: 8px; }
+.land-table tr > :last-child { padding-right: 8px; }
+.land-table tbody tr { position: relative; }
+.land-table tbody :is(th, td) { padding-block: 0; }
+.land-table .register-name::after { content: ''; position: absolute; inset: 0; }
+.land-table tbody tr:hover, .land-table tbody tr:focus-within { background: var(--band); }
+.land-table tbody tr.strained-commons { background: #efdbce; }
+.land-table tfoot { font-weight: 750; border-top: 2px solid var(--frame); background: var(--band); }
+.land-table tfoot :is(th, td) { padding-block: 6px; }
+@media (max-width: 800px) {
+  .realm-overview .realm-map { min-height: 205px; }
+  main:has(.realm-overview) .masthead { margin-bottom: 6px; padding-top: 5px; }
+  main:has(.realm-overview) .season-frame { height: 44px; }
+}
+@media (max-width: 540px) {
+  body:has(.realm-overview) .header-inner { min-height: 48px; }
+  main:has(.realm-overview) .masthead { row-gap: 4px; }
+  main:has(.realm-overview) .clock { padding-block: 4px; }
 }
