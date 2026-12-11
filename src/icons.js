@@ -1,3 +1,5 @@
+import possibleShipment from './art/devices/possible-shipment.svg?raw';
+import roadClosed from './art/devices/road-closed.svg?raw';
 import seasonalSprout from 'lucide-static/icons/sprout.svg?raw';
 import seasonalSun from 'lucide-static/icons/sun.svg?raw';
 import seasonalWheat from './art/calendar/wheat.svg?raw';
@@ -40,6 +42,8 @@ import wheat from './art/devices/wheat.svg?raw';
 import wrench from './art/devices/wrench.svg?raw';
 
 const icons = {
+  'possible-shipment': possibleShipment,
+  'road-closed': roadClosed,
   'season-sprout': seasonalSprout,
   'season-sun': seasonalSun,
   'season-wheat': seasonalWheat,

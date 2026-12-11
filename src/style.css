@@ -132,6 +132,8 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
   pointer-events: none; border-top: 2px solid #ffe4a4b3; }
 .past-trade { opacity: .85; }
 .future-trade { border-top: 2px dashed #d6f4ee; z-index: 1; margin-top: 4px; }
+.shipment-arrow { position: absolute; top: -1px; left: 62%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 22px; height: 18px; border: 1px solid currentColor; border-radius: 3px; background: var(--surface); color: #354e56; }
+.shipment-arrow svg { width: 16px; height: 16px; }
 .blocked-trade { border-top: 3px dotted #bd5740; z-index: 1; margin-top: 4px; }
 .map-closure { position: absolute; left: calc((var(--sx) + var(--dx) * .5) * 1%); top: calc((var(--sy) + var(--dy) * .5) * 1%); translate: -50% -50%; z-index: 1; width: 20px; height: 20px; display: grid; place-items: center; pointer-events: none; color: #fff3d8; background: #923e31; border: 1px solid #fae2ae; border-radius: 50%; }
 .map-closure svg { width: 11px; height: 11px; stroke-width: 2.4; }
@@ -152,9 +154,6 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .map-key, .map-event, .watch-totals { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; padding: var(--space-3) var(--panel-inset); border-top: 1px solid var(--line); background: #f5efdf; color: #655c47; font-size: .76rem; }
 .map-key span, .watch-totals span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .map-weather-label { font-weight: 730; }
-.map-key i { width: 17px; border-top: 2px solid #987034; }
-.map-key .key-forecast { border-top: 2px dashed #487e78; }
-.map-key .key-blocked { border-top: 2px dotted #963f30; }
 .map-key svg, .map-event svg, .watch-totals svg { width: 15px; height: 15px; }
 .map-event { background: #e6e8d9; color: #394c3f; }
 .shire-ledger, .settings-list, .shire-detail { padding: var(--panel-inset); }
@@ -359,7 +358,10 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
   display: flex; align-items: center; justify-content: center; gap: 4px;
   padding: 0; border: 0; background: none;
 }
-.trust-trigger .arms { width: clamp(22px, 6vw, 36px); height: clamp(25px, 7vw, 38px); }
+.trust-trigger > svg { width: 23px; height: 23px; color: var(--umber); }
+.route-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 8px; margin: 3px auto; color: var(--muted); font-size: .68rem; }
+.route-key span { display: inline-flex; align-items: center; gap: 3px; }
+.route-key svg { width: 15px; height: 15px; }
 .trust-trigger .vertical-fill { width: 6px; height: clamp(22px, 6vw, 29px); }
 .route-name { white-space: nowrap; font-size: clamp(.63rem, 2.46vw, .85rem); line-height: 1.1; overflow-wrap: anywhere; }
 .forecast-spoilage, .forecast-ending { padding-top: 6px; font-size: clamp(.72rem, 2.85vw, .91rem); }
