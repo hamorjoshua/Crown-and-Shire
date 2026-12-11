@@ -126,12 +126,17 @@ function header() {
 
 function masthead() {
   const { silver, legitimacy } = gameStats(state);
+  const net = state.turn > 0 && state.summary ? state.summary.tax - state.summary.upkeep : null;
+  const delta = net == null ? '' : `${net < 0 ? '−' : '+'}${number(Math.abs(net))}`;
   const titles = { realm: 'The Realm', petitions: 'Royal Court', council: 'The Council', chronicle: 'The Chronicle',
     shire: shireInfo(selectedShire).name, settings: 'Settings', reference: 'Rules of the Realm' };
   return `<section class="masthead" aria-label="Realm status">
     <div class="page-title"><span class="season-frame">${print(`seasons/${SEASONS[state.turn % 4].toLowerCase()}`)}</span>
       <div><p class="dateline">${dateLabel(state.turn)}</p><h1>${titles[tab]}</h1></div></div>
-    <dl class="crown-accounts"><div><dt>${icon('coins')} Treasury</dt><dd>${number(silver)} <small>silver</small></dd></div>
+    <dl class="crown-accounts"><div><dt>${icon('coins')} Treasury</dt><dd>${number(silver)} <small>silver</small>${delta ? ` <div class="treasury-change">
+        ${button('popover', `${delta} silver last season`, delta, 'treasury-delta', popoverControl('treasury'))}
+        ${popover('treasury', 'Treasury change', 'Net silver after upkeep last season')}
+      </div>` : ''}</dd></div>
       <div><dt>${icon('shield')} Legitimacy</dt><dd>${legitimacy}<small> / 100</small></dd></div></dl>
     <div class="clock"><span class="pace-label">${state.speed ? 'Season pace' : 'Paused'}</span>
       <div class="clock-controls" role="group" aria-label="Season controls">
@@ -142,10 +147,6 @@ function masthead() {
       </div><div class="clock-progress" aria-hidden="true"><div></div></div>
     </div>
   </section>`;
-}
-
-function how(section = '') {
-  return button('reference', '', 'How this works', 'text-button', `data-value="${section}"`);
 }
 
 function expandable(key, label, content, openByDefault = false, heading = false) {
@@ -198,8 +199,8 @@ function popoverControl(key) {
   return `data-value="${key}" aria-expanded="${activePopover === key}" aria-controls="popover-${key}"`;
 }
 
-function shirePopover(key, label, content, column, columns) {
-  return `<div class="shire-popover" id="popover-${key}" role="group" aria-label="${strip(label)}"
+function popover(key, label, content, column = 0, columns = 1) {
+  return `<div class="popover" id="popover-${key}" role="group" aria-label="${strip(label)}"
     style="--pointer:${(column + 0.5) / columns * 100}%"${activePopover === key ? '' : ' hidden'}>
     <div class="popover-content">${content}</div></div>`;
 }
@@ -244,9 +245,9 @@ function forecastPanel(forecast, shire) {
             const key = `trust-${id}`;
             return `<div class="route-crest">
               <span class="route-import">${imports?.high ? `+${range(imports)}` : ''}</span>
-              ${button('shire-popover', `${name} route trust`, `${arms(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
+              ${button('popover', `${name} route trust`, `${arms(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
               <span class="route-name">${name}</span>
-              ${shirePopover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}
+              ${popover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}
             </div>`;
           }).join('')}
         </div>
@@ -378,7 +379,7 @@ function petitionPanel(forecast) {
   const active = docket.find(entry => entry.petition.id === selectedPetition) ?? docket[0];
   return `<div class="petition-grid">
     <section class="panel docket-panel" aria-labelledby="docket-title">
-      <div class="panel-header"><div class="panel-heading"><h2 id="docket-title" tabindex="-1">The Docket</h2></div>${how('petitions')}</div>
+      <div class="panel-header"><div class="panel-heading"><h2 id="docket-title" tabindex="-1">The Docket</h2></div></div>
       <div class="settings-list">${docket.length ? docket.map(({ petition, detail, remaining }) =>
         button('petition', '', `${arms(petition.shire)}<span><strong>${strip(detail.title)}</strong><small>Rule within ${seasons(remaining)}</small></span>${icon('chevron-right')}`,
           'docket-item', `data-value="${strip(petition.id)}" aria-controls="hearing" aria-pressed="${active.petition === petition}"`)).join('')
@@ -528,9 +529,9 @@ const ROYAL_ACTION_LABELS = { visit: 'Royal visit', keeper: 'Grain keeper', inqu
 
 function shireOrder({ key, label, fullName, art, control, details }, column, columns) {
   return `<div class="shire-order">
-    ${button('shire-popover', `${fullName} details`, `${art}<span>${strip(label)}</span>`, 'order-icon', popoverControl(key))}
+    ${button('popover', `${fullName} details`, `${art}<span>${strip(label)}</span>`, 'order-icon', popoverControl(key))}
     ${control}
-    ${shirePopover(key, fullName, details, column, columns)}
+    ${popover(key, fullName, details, column, columns)}
   </div>`;
 }
 
@@ -562,7 +563,7 @@ function selectedShirePanel(forecast) {
     <div id="shire-heading" class="panel-header" tabindex="-1">
       <div class="shire-scene">${woodcut(`shires/${info.id}`)}${woodcut(`reeves/${info.id}`)}</div>
       <div class="shire-caption"><span class="status ${status.toLowerCase()}"><i></i>${status}</span><h2>${info.terrain}</h2>
-        <p class="reeve-byline"><small>Shire reeve</small><strong>${info.reeve} of ${info.name}</strong></p></div>${how()}
+        <p class="reeve-byline"><small>Shire reeve</small><strong>${info.reeve} of ${info.name}</strong></p></div>
     </div>
     <div class="shire-detail">
       ${forecastPanel(forecast, shire)}
@@ -615,7 +616,7 @@ function localWorks(shire, info) {
           `data-value="road" data-to="${to}" ${!eligible || unavailable ? 'disabled' : ''}`)).join('')}</div>` : ''}`;
       return shireOrder({
         key, label: WORK_LABELS[kind], fullName: name, art: print(`works/${kind}`),
-        control: button(roadChoices ? 'shire-popover' : repairable ? 'repair' : 'work', controlLabel, status, 'order-price',
+        control: button(roadChoices ? 'popover' : repairable ? 'repair' : 'work', controlLabel, status, 'order-price',
           `${roadChoices ? popoverControl(key) : `data-value="${kind}"`} ${building || built && !repairable || reason ? 'disabled' : ''}`),
         details: detail,
       }, column, eligibleWorks.length);
@@ -682,13 +683,12 @@ function attention(groups) {
 
 function realmConditions() {
   const { grain, homes } = gameStats(state);
-  const netDues = state.summary && state.summary.tax - state.summary.upkeep;
   return `<section class="panel land-panel" aria-labelledby="land-title">
-    <div class="panel-header"><div class="panel-heading"><h2 id="land-title">The land register</h2></div>${how('land')}</div>
+    <div class="panel-header"><div class="panel-heading"><h2 id="land-title">The land register</h2></div></div>
     <div class="shire-detail land-conditions">
+      <section class="realm-summary" aria-labelledby="realm-summary-title"><h3 id="realm-summary-title">Realm-wide</h3>
       <p class="land-totals"><span>${icon('users-round')} <strong>${number(homes)}</strong> households</span>
-        <span>${icon('wheat')} <strong>${number(grain)}</strong> grain in store</span>
-        ${netDues != null ? `<span>${icon('coins')} <strong>${netDues >= 0 ? '+' : '−'}${number(Math.abs(netDues))}</strong> silver after upkeep last season</span>` : ''}</p>
+        <span>${icon('wheat')} <strong>${number(grain)}</strong> grain on-hand</span></p></section>
       <table class="land-table"><thead><tr><th scope="col">Shire</th><th scope="col">Households</th><th scope="col">Commons left</th></tr></thead>
         <tbody>${state.shires.map(shire => {
           const capacity = householdCapacity(shire);
@@ -707,7 +707,7 @@ function realmConditions() {
 function realmCommissions() {
   const projects = state.shires.filter(({ project }) => project);
   return `<section class="panel" aria-labelledby="commissions-title">
-    <div class="panel-header"><div class="panel-heading"><h2 id="commissions-title">Realm Commissions</h2></div>${how('works')}</div>
+    <div class="panel-header"><div class="panel-heading"><h2 id="commissions-title">Realm Commissions</h2></div></div>
     <div class="settings-list">
       ${projects.length ? `<ul class="attention-list">${projects.map(({ id, project }) => `<li>${button('shire', '',
         `${print(`works/${project.kind}`)}<strong>${shireInfo(id).name} · ${WORKS[project.kind].name}</strong><span>Completes in ${seasons(project.completes - state.turn)}</span>`,
@@ -740,7 +740,7 @@ function gameViews() {
       const groups = attentionGroups(forecast);
       const group = groups.find(g => g.id === mapMode);
       return `<div class="realm-overview">${realmMap(forecast, movements, group)}
-        <aside class="realm-business">${courtDispatch()}${attention(groups)}</aside>${realmConditions()}</div>`;
+        ${realmConditions()}<aside class="realm-business">${courtDispatch()}${attention(groups)}</aside></div>`;
     }
     return `<div class="realm-grid watch-grid">${realmMap(forecast, movements)}${watchActivity(movements)}</div>`;
   }
@@ -770,7 +770,7 @@ function awayToggle() {
 
 function settings() {
   return `<section class="panel settings-panel">
-    <div class="panel-header"><div class="panel-heading"><h2>Game preferences</h2></div>${how('away')}</div>
+    <div class="panel-header"><div class="panel-heading"><h2>Game preferences</h2></div></div>
     <div class="settings-list">
       <div class="setting-row">${awayToggle()}</div>
       <div class="setting-row">${button('sound', 'Court sounds', `Court sounds <strong>${soundEnabled() ? 'On' : 'Off'}</strong>`, 'away-toggle', `aria-pressed="${soundEnabled()}"`)}</div>
@@ -852,7 +852,7 @@ function changeTab(destination, opener) {
   }
 }
 
-function dismissShirePopover(restoreFocus = false) {
+function dismissPopover(restoreFocus = false) {
   if (!activePopover) return;
   const id = `popover-${activePopover}`;
   document.getElementById(id).hidden = true;
@@ -867,12 +867,12 @@ function dismissShirePopover(restoreFocus = false) {
 
 let popoverOpener;
 document.addEventListener('click', event => {
-  if (!event.target.closest('.shire-popover, [data-action="shire-popover"]')) dismissShirePopover();
+  if (!event.target.closest('.popover, [data-action="popover"]')) dismissPopover();
 }, true);
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && activePopover) {
     event.preventDefault();
-    dismissShirePopover(true);
+    dismissPopover(true);
   }
 });
 
@@ -1006,9 +1006,9 @@ app.addEventListener('click', (event) => {
       returnViews.delete(tab);
       changeTab(returnPosition?.tab ?? 'realm');
       break;
-    case 'shire-popover': {
+    case 'popover': {
       if (activePopover === value) {
-        dismissShirePopover();
+        dismissPopover();
       } else {
         activePopover = value;
         popoverOpener = focusKey(target);
