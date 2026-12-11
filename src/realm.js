@@ -669,8 +669,11 @@ function describeHarvest(state, shire) {
   const dried = wetHarvest && inService(shire, 'kiln') && inService(shire, 'granary') ? Math.floor(standingCrop / 2) : 0;
   const harvest = standingCrop + seedReserve + dried;
   const weatherLoss = Math.max(0, Math.round(yieldBeforeWeather) + seedReserve + fieldCrop(shire, plots, season, 'mild') - fodder - harvest);
-  return { harvest, dried, fieldHarvest, fodder, workedPlots, weatherLoss, seedReserve };
+  return { harvest, dried, drained, localWeatherLoss: losses, fieldHarvest, fodder, workedPlots, weatherLoss, seedReserve };
 }
+
+const tradeTarget = shire => Math.ceil(needs(shire) * 1.08);
+const tradeReserve = (shire, turn) => Math.ceil(needs(shire) * 1.38) + (inForce(shire.keeperUntil, turn) ? 8 : 0);
 
 function settleTrade(state) {
   const used = new Map();
@@ -681,7 +684,7 @@ function settleTrade(state) {
     const key = routeKey(buyer.id, seller.id);
     const capacity = routeCapacity(state, buyer, seller, key, state.turn, state.weather === 'frost' ? 3 : 0);
     const moved = Math.max(0, Math.min(order.amount, capacity, seller.grain - needs(seller),
-      Math.ceil(needs(buyer) * 1.08) - buyer.grain));
+      tradeTarget(buyer) - buyer.grain));
     if (moved) {
       moveGrain(buyer, seller, moved);
       remember(state, buyer, 'grainDelivery', `Under the Crown’s order, ${shireInfo(seller.id).name} sent us ${moved} grain.`, { amount: moved, from: seller.id, hearing: order.hearing });
@@ -691,13 +694,17 @@ function settleTrade(state) {
       moved ? `${reeveTitle(seller.id)} supplies ${moved} of the ${order.amount} grain awarded to ${reeveTitle(buyer.id)}.` : `No grain reached ${shireInfo(buyer.id).name} under the order against ${shireInfo(seller.id).name}.`, buyer.id);
   }
   delete state.pendingJudgments;
+  for (const shire of state.shires) {
+    const deficit = Math.max(0, tradeTarget(shire) - shire.grain);
+    shire.report.tradeBalance = deficit ? -deficit : Math.max(0, shire.grain - tradeReserve(shire, state.turn));
+  }
   for (const buyer of [...state.shires].sort((a, b) => a.grain / needs(a) - b.grain / needs(b))) {
-    const target = Math.ceil(needs(buyer) * 1.08);
+    const target = tradeTarget(buyer);
     const neighbors = shireInfo(buyer.id).neighbors.map((id) => getShire(state, id));
     neighbors.sort((a, b) => (b.grain - needs(b)) - (a.grain - needs(a)));
     for (const seller of neighbors) {
       if (buyer.grain >= target) break;
-      const reserve = Math.ceil(needs(seller) * 1.38) + (inForce(seller.keeperUntil, state.turn) ? 8 : 0);
+      const reserve = tradeReserve(seller, state.turn);
       const key = routeKey(buyer.id, seller.id);
       const winter = state.weather === 'frost' ? 3 : 0;
       const reserved = used.get(key) ?? 0;
