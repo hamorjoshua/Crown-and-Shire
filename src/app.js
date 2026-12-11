@@ -3,7 +3,7 @@ import '@fontsource-variable/fraunces';
 import './style.css';
 import { courtSound, setSound, soundEnabled } from './sound.js';
 import { icon } from './icons.js';
-import royalArms from './art/ornaments/royal-arms.svg?url';
+import royalArms from './art/ornaments/royal-arms.webp?url';
 import { charge, print, woodcut } from './illustrations.js';
 import {
   HIGH_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, goodCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
@@ -21,7 +21,7 @@ const TABS = [
   ['council', 'Council', 'landmark'], ['chronicle', 'Chronicle', 'book-open'],
 ];
 
-const SEASON_ICONS = ['sprout', 'sun', 'wheat', 'snowflake'];
+const SEASON_ICONS = ['season-sprout', 'season-sun', 'season-wheat', 'season-snowflake'];
 const WEATHER_ICONS = { mild: 'sun', rain: 'cloud-rain', dry: 'sun', frost: 'snowflake', flood: 'waves' };
 
 const app = document.querySelector('#app');
@@ -101,10 +101,6 @@ const policyCharges = { customary: 'scales', light: 'remitted-penny', roads: 'fi
 
 function arms(id) {
   return `<span class="arms arms-${id}" aria-hidden="true">${charge(shireCharges[id])}</span>`;
-}
-
-function mapArms(id) {
-  return `<span class="arms arms-${id}" aria-hidden="true">${icon(shireInfo(id)?.icon ?? 'crown')}</span>`;
 }
 
 function header() {
@@ -336,7 +332,7 @@ function realmMap(forecast, movements, group) {
         if (shire.project) works.push(`${WORKS[shire.project.kind].name} under construction`);
         const risk = forecast.shires[info.id].risk;
         return button('shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
-          `<span class="pin-label">${mapArms(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
+          `<span class="pin-label">${arms(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
             ${works.length ? `<span class="pin-works" aria-hidden="true">${shire.built.map((kind) => icon(WORKS[kind].icon)).join('')}${shire.project ? icon('wrench') : ''}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
           `data-value="${info.id}" style="--x:${info.x}%;--y:${info.y}%" `);
@@ -562,7 +558,11 @@ function reevePanel(shire) {
   </section>`;
 }
 
-const ROYAL_ACTION_LABELS = { visit: 'Royal visit', keeper: 'Grain keeper', inquiry: 'Storage inquiry' };
+const royalOrders = {
+  visit: { label: 'Royal visit', plate: 'ornaments/royal-arms' },
+  keeper: { label: 'Grain keeper', plate: 'rulings/sheaf' },
+  inquiry: { label: 'Storage inquiry', plate: 'rulings/charter' },
+};
 
 function shireOrder({ key, label, fullName, art, control, details }, column, columns) {
   return `<div class="shire-order">
@@ -580,9 +580,9 @@ function initiativePanel() {
     ${remaining ? `<p class="order-cooldown">Next order in ${seasons(remaining)}</p>` : ''}
     <div class="order-row" style="--columns:${actions.length}">${actions.map(([kind, action], column) => {
       const reason = remaining ? `Next order in ${seasons(remaining)}.` : action.cost > state.silver ? 'The treasury is short of silver.' : '';
-      const label = ROYAL_ACTION_LABELS[kind];
+      const { label, plate } = royalOrders[kind];
       return shireOrder({
-        key: `royal-${kind}`, label, fullName: label, art: icon(action.icon),
+        key: `royal-${kind}`, label, fullName: label, art: print(plate),
         control: button('royal-action', `${label}, ${action.cost} silver`, `${action.cost}s`, 'order-price',
           `data-value="${kind}" data-shire="${selectedShire}" ${reason ? 'disabled' : ''}`),
         details: `<p>${strip(action.text)}</p>${reason ? `<p class="muted">${reason}</p>` : ''}`,

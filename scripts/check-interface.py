@@ -24,15 +24,6 @@ GEOMETRY = """() => {
       const region = child.getBoundingClientRect();
       if (region.left < box.left + 23 || region.right > box.right - 23) return 'Tight heading inset: ' + header.textContent.trim();
     }
-    for (const [side, horizontal, vertical] of [['::before', 'left', 'top'], ['::after', 'right', 'bottom']]) {
-      const corner = getComputedStyle(header, side);
-      const inset = parseFloat(corner[horizontal]);
-      if (inset < 4 || parseFloat(corner[vertical]) < 4) return 'Corner too close to frame: ' + header.textContent.trim();
-      const clearance = inset + parseFloat(corner.width) + 8;
-      if (children.some(child => Math.abs(box[horizontal] - child.getBoundingClientRect()[horizontal]) < clearance - 1)) {
-        return 'Corner too close to heading content: ' + header.textContent.trim();
-      }
-    }
   }
   for (const button of document.querySelectorAll('button')) {
     if (!button.getClientRects().length) continue;
@@ -70,7 +61,7 @@ GEOMETRY = """() => {
 
 
 def check_widths(page, name, widths=range(360, 431)):
-    page.locator("img.woodcut, img.block-print").evaluate_all("plates => Promise.all(plates.map(plate => plate.decode()))")
+    page.locator("img.woodcut, img.block-print, img.charge, img.royal-arms").evaluate_all("plates => Promise.all(plates.map(plate => plate.decode()))")
     for width in widths:
         page.set_viewport_size({"width": width, "height": 844})
         problem = page.evaluate(GEOMETRY)
@@ -317,8 +308,8 @@ def run(browser, save, url, screenshots):
     tab(page, "council")
     check_view(page, save, "council", ".council-panel", screenshots)
     for mark in page.locator(".policy-choice .charge").all():
-        # The production build can inline SVG as a quoted data URL in the mask.
-        assert mark.evaluate("el => getComputedStyle(el).maskImage") != "none"
+        mark.evaluate("img => img.decode()")
+        assert mark.evaluate("img => img.naturalWidth > 0")
     # Council changes to two columns at 801px. Check the picker in its narrower panel.
     for width in (800, 801, 990, 1024, 1440):
         page.set_viewport_size({"width": width, "height": 844})
