@@ -101,13 +101,9 @@ const policyCharges = { customary: 'scales', light: 'remitted-penny', roads: 'fi
 
 const shireMarks = import.meta.glob('./art/shire-marks/*.svg', { eager: true, query: '?raw', import: 'default' });
 
-function routeMark(id) {
+function arms(id) {
   const mark = shireMarks[`./art/shire-marks/${shireCharges[id]}.svg`];
   return `<span class="arms shire-mark" data-shire="${id}" aria-hidden="true">${mark}</span>`;
-}
-
-function arms(id) {
-  return `<span class="arms arms-${id}" aria-hidden="true">${charge(shireCharges[id])}</span>`;
 }
 
 function header() {
@@ -285,7 +281,7 @@ function forecastPanel(forecast, shire) {
             const key = `trust-${id}`;
             return `<div class="route-crest">
               <span class="route-import">${imports?.high ? `<b>+${range(imports)}</b>` : ''}</span>
-              ${button('popover', `${name} route trust`, `${routeMark(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
+              ${button('popover', `${name} route trust`, `${arms(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
               <span class="route-name">${name}</span>
               ${popover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}
             </div>`;
@@ -339,7 +335,7 @@ function realmMap(forecast, movements, group) {
         if (shire.project) works.push(`${WORKS[shire.project.kind].name} under construction`);
         const risk = forecast.shires[info.id].risk;
         return button('shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
-          `<span class="pin-label">${routeMark(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
+          `<span class="pin-label">${arms(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
             ${works.length ? `<span class="pin-works" aria-hidden="true">${shire.built.map((kind) => icon(WORKS[kind].icon)).join('')}${shire.project ? icon('wrench') : ''}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
           `data-value="${info.id}" style="--x:${info.x}%;--y:${info.y}%" `);
@@ -353,7 +349,7 @@ function realmMap(forecast, movements, group) {
         const shire = state.shires.find(({ id }) => id === info.id);
         const status = shireStatus(shire);
         return button('shire', '',
-          `${routeMark(info.id)}<strong>${info.name}</strong><span>${shire.grain} grain</span><span class="status ${status.toLowerCase()}"><i></i>${status}</span>`,
+          `${arms(info.id)}<strong>${info.name}</strong><span>${shire.grain} grain</span><span class="status ${status.toLowerCase()}"><i></i>${status}</span>`,
           `ledger-line${selectedShire === info.id ? ' chosen' : ''}`,
           `data-value="${info.id}" `);
       }).join('')}
@@ -363,7 +359,7 @@ function realmMap(forecast, movements, group) {
       ${royalRoads.length ? `<span>${icon('route')} Royal road · ${icon('wrench')} Building or worn</span>` : ''}
       ${movements.length ? '<span><i class="key-trade"></i> Grain moved this season</span>' : ''}
       ${forecast.shires[selectedShire].partners.length ? '<span><i class="key-forecast"></i> Possible grain route</span>' : ''}
-      ${blocked.map(({ id, name, embargo }) => `<span class="blocked-key"><i class="key-blocked"></i> ${routeMark(id)} ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
+      ${blocked.map(({ id, name, embargo }) => `<span class="blocked-key"><i class="key-blocked"></i> ${arms(id)} ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
     </div>` : ''}
     ${watching && latest ? `<div class="map-event">${icon(CHRONICLE_ICONS[latest.type] ?? 'book-open')} <strong>${strip(latest.title)}</strong></div>` : ''}
   </section>`;
@@ -509,7 +505,7 @@ function watchActivity(movements) {
     </div>
     ${movements.length ? `<div class="watch-trade">
       <h3>Grain on the roads</h3>
-      <ul>${movements.map(({ from, to, grain }) => `<li><span>${routeMark(from.id)} ${from.name} to ${routeMark(to.id)} ${to.name}</span><strong>${grain} grain</strong></li>`).join('')}</ul>
+      <ul>${movements.map(({ from, to, grain }) => `<li><span>${arms(from.id)} ${from.name} to ${arms(to.id)} ${to.name}</span><strong>${grain} grain</strong></li>`).join('')}</ul>
     </div>` : ''}
   </section>`;
 }
@@ -655,7 +651,7 @@ function localWorks(shire, info) {
         ${built && age >= REPAIR_AGE ? `<p class="muted">${shire.worn?.includes(kind) ? 'Out of service' : 'Ageing'} · ${seasons(age)} old.${cost < repairCost(kind) ? ' Includes Greenholt’s timber discount.' : ''}</p>` : ''}
         ${reason ? `<p class="muted">${reason}</p>` : ''}
         ${roadChoices ? `<div class="road-choices">${routes.map(({ to, eligible, effect }) =>
-          button('work', '', `<strong>${routeMark(to)} Road to ${shireInfo(to).name}</strong>
+          button('work', '', `<strong>${arms(to)} Road to ${shireInfo(to).name}</strong>
             <small>${eligible ? strip(effect) : 'This neighbor already sponsors this route.'}</small>`, 'road-choice',
           `data-value="road" data-to="${to}" ${!eligible || unavailable ? 'disabled' : ''}`)).join('')}</div>` : ''}`;
       return shireOrder({
@@ -736,7 +732,7 @@ function realmConditions() {
       <table class="land-table"><thead><tr><th scope="col">Shire</th><th scope="col">Households</th><th scope="col">Commons left</th></tr></thead>
         <tbody>${state.shires.map(shire => {
           const capacity = householdCapacity(shire);
-          return `<tr><th scope="row">${button('shire', '', `${routeMark(shire.id)} <span>${shireInfo(shire.id).name}</span>`, 'register-name', `data-value="${shire.id}"`)}</th>
+          return `<tr><th scope="row">${button('shire', '', `${arms(shire.id)} <span>${shireInfo(shire.id).name}</span>`, 'register-name', `data-value="${shire.id}"`)}</th>
             <td>${shire.homes}/${capacity}${shire.homes >= capacity * 0.9 ? '<small>Near capacity</small>' : ''}</td>
             <td>${remainingCommons(shire)} plots${shire.fertilePlots != null ? ` <small>(${goodCommons(shire)} good)</small>` : ''}</td></tr>`;
         }).join('')}</tbody>

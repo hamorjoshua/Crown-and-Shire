@@ -106,9 +106,8 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .map-pin[data-value="thornabbey"] { left: min(var(--x), calc(100% - 3.7rem - var(--space-3))); }
 .pin-label { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--ink); background: #fff7e8; border: 1px solid #c1a467; border-radius: 2px; padding: 3px 8px 3px 4px; outline: 1px solid #746245; font: 510 clamp(.75rem, 1.15vw, 1rem)/1.15 var(--serif); white-space: nowrap; }
 .shire-mark { vertical-align: middle; }
-.shire-mark svg { width: 90%; height: 90%; }
+.shire-mark svg { width: 100%; height: 100%; }
 .watch-trade .shire-mark, .road-choice .shire-mark, .blocked-key .shire-mark { width: 18px; height: 18px; }
-.map-pin.chosen { --mark-cut: var(--wine); }
 .pin-label .arms { width: 18px; height: 21px; }
 .map-pin.chosen .pin-label { color: var(--surface); background: var(--wine); border-color: #edd29a; }
 .map-pin:hover .pin-label, .map-pin:focus-visible .pin-label { outline: 2px solid #f5de9d; }
