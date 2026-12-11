@@ -69,7 +69,7 @@ const AWAY_SILVER_PER_SEASON = 36;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const needs = (shire) => Math.ceil(shire.homes * 0.46);
 const ORDINARY_STORAGE = 125;
-const grainCapacity = (shire) => ORDINARY_STORAGE + (inService(shire, 'granary') ? 80 : 0);
+export const grainCapacity = (shire) => ORDINARY_STORAGE + (inService(shire, 'granary') ? 80 : 0);
 const getShire = (state, id) => state.shires.find((shire) => shire.id === id);
 const inForce = (until, turn) => (until ?? -1) >= turn;
 export const shireInfo = (id) => SHIRES.find((shire) => shire.id === id);

@@ -244,7 +244,7 @@ def run(browser, save, url, screenshots):
             else:
                 page.locator(f'.attention-panel button[data-section="{section}"]').click()
             if section == "works":
-                expect(page.locator("#works > .disclosure > button")).to_have_attribute("aria-expanded", "true")
+                expect(page.locator("#works .order-icon")).to_have_count(5)
             expect(page.locator("#" + section)).to_be_focused()
     tab(page, "realm")
     page.get_by_role("button", name="Map", exact=True).click()
@@ -257,10 +257,12 @@ def run(browser, save, url, screenshots):
     page.reload()
     page.locator('.map-pin[data-value="reedmere"]').click()
     check_view(page, save, "shire", ".shire-panel", screenshots)
-    works_toggle = page.locator('button[data-value="works-reedmere"]')
-    works_toggle.click()
+    details = page.locator('#works .order-icon[data-value="work-road"]')
+    details.click()
+    expect(page.locator("#popover-work-road")).to_be_visible()
     check_view(page, save, "shire-works", ".shire-panel", screenshots)
-    works_toggle.click()
+    details.click()
+    expect(page.locator("#popover-work-road")).to_be_hidden()
     if save == "mid":
         expect(page.locator('.shire-detail button[aria-expanded="true"]:visible')).to_have_count(0)
         expect(page.locator("#reeve li:visible")).to_have_count(3)
@@ -268,13 +270,27 @@ def run(browser, save, url, screenshots):
         assert page.locator("#reeve li:visible").count() > 3
 
     for shire in state["shires"]:
-        page.locator('button[data-value="shire-picker"]').click()
-        page.locator(f'.shire-picker button[data-value="{shire["id"]}"]').click()
-        for prefix in ("actions", "works", "work", "ledger", "routes", "older"):
-            closed = page.locator(f'button[data-value^="{prefix}-{shire["id"]}"][aria-expanded="false"]:visible')
-            while closed.count():
-                closed.first.click()
-        check_widths(page, f'{save}/{shire["id"]} expanded records and works')
+        page.get_by_role("button", name="Back", exact=True).click()
+        page.locator(f'.map-pin[data-value="{shire["id"]}"]').click()
+        expect(page.locator("#works .order-icon")).to_have_count(5)
+        expect(page.locator(".royal-orders .order-icon")).to_have_count(3)
+        expect(page.locator(".trust-trigger")).to_have_count(5 if shire["id"] == "kingsbridge" else 3)
+        expect(page.get_by_role("button", name="Choose a shire", exact=True)).to_have_count(0)
+        expect(page.get_by_role("button", name="Grain ledger", exact=True)).to_have_count(0)
+        check_widths(page, f'{save}/{shire["id"]} order rows')
+        trust = page.locator(".trust-trigger").first
+        trust.click()
+        open_popup = page.locator(".shire-popover:visible")
+        assert open_popup.inner_text().strip() in {f"{level}/5 trust" for level in range(6)}
+        page.keyboard.press("Escape")
+        expect(trust).to_be_focused()
+        expect(open_popup).to_have_count(0)
+        for order in page.locator(".order-icon").all():
+            order.click()
+            expect(open_popup).to_be_visible()
+            check_widths(page, order.get_attribute("aria-label"), PHONE_WIDTHS)
+            order.click()
+            expect(open_popup).to_have_count(0)
 
     tab(page, "petitions")
     for entry in page.locator(".docket-item").all():
@@ -303,6 +319,13 @@ def run(browser, save, url, screenshots):
     page.locator('.shire-picker button[data-value="greenholt"]').click()
     expect(page.locator("h1")).to_have_text("Greenholt")
     expect(page.locator("#works")).to_be_focused()
+    page.get_by_role("button", name="Settings", exact=True).click()
+    expect(page.locator("h1")).to_have_text("Settings")
+    page.get_by_role("button", name="How this works", exact=True).click()
+    expect(page.locator("h1")).to_have_text("Rules of the Realm")
+    for title in ("Settings", "Greenholt", "The Council"):
+        page.get_by_role("button", name="Back", exact=True).click()
+        expect(page.locator("h1")).to_have_text(title)
     tab(page, "chronicle")
     check_view(page, save, "chronicle", ".chronicle-panel", screenshots)
     closed = page.locator('.chronicle-panel button[data-value^="chronicle-"][aria-expanded="false"]')

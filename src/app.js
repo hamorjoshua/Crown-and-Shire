@@ -6,8 +6,8 @@ import { icon } from './icons.js';
 import royalArms from './art/ornaments/royal-arms.svg?url';
 import { charge, print, woodcut } from './illustrations.js';
 import {
-  HIGH_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, goodCommons, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
-  claimantRequest, neighborVerdict, petitionMemory, newRealm, number, petitionDetails, rule, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
+  HIGH_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, goodCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
+  claimantRequest, petitionMemory, newRealm, number, petitionDetails, rule, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { forecastSeason, summarizeAbsence } from './observatory.js';
 import { chronicleEntries, reeveRecord } from './records.js';
@@ -59,7 +59,10 @@ let watching = false;
 let previousFrame = Date.now();
 let previousSave = Date.now();
 let awayStartedAt = document.hidden ? state.savedAt : null;
-let previousView = 'realm';
+const SUBVIEWS = new Set(['shire', 'settings', 'reference']);
+const returnViews = new Map();
+let returnPosition;
+let activePopover;
 let panelFocus = '';
 const expanded = new Map();
 let watchLock;
@@ -187,20 +190,73 @@ function forecastPaths(forecast) {
   }).join('');
 }
 
-function forecastPanel(forecast, id = selectedShire) {
-  const shire = forecast.shires[id];
-  const amounts = [
-    ['Already stored', number(shire.opening)], ['Harvest', range(shire.harvest)],
-    ['Trade in', range(shire.imports)], ['Needed', number(shire.need)],
+function verticalFill(value, capacity) {
+  return `<span class="vertical-fill" aria-hidden="true" style="--fill:${Math.min(100, value / capacity * 100)}%"></span>`;
+}
+
+function popoverControl(key) {
+  return `data-value="${key}" aria-expanded="${activePopover === key}" aria-controls="popover-${key}"`;
+}
+
+function shirePopover(key, label, content, column, columns) {
+  return `<div class="shire-popover" id="popover-${key}" role="group" aria-label="${strip(label)}"
+    style="--pointer:${(column + 0.5) / columns * 100}%"${activePopover === key ? '' : ' hidden'}>
+    <div class="popover-content">${content}</div></div>`;
+}
+
+function forecastPanel(forecast, shire) {
+  const outlook = forecast.shires[shire.id];
+  const hasTrade = outlook.imports.high > 0;
+  const risk = { secure: 'Enough grain', 'at-risk': 'Could run short', short: 'Shortfall expected' }[outlook.supplyRisk];
+  const routes = shireRoutes(state, shire.id);
+  const stats = [
+    ['Current grain<br>on hand', shire.grain, grainCapacity(shire)],
+    ['Contentment', shire.contentment, 100],
+    ['Households', shire.homes, householdCapacity(shire)],
   ];
-  const suppliers = shire.partners.map(({ name }) => name);
-  return `<section class="forecast-strip" id="forecast" tabindex="-1" aria-label="${shireInfo(id).name} grain forecast">
-    <div class="forecast-top"><h3>${icon(SEASON_ICONS[forecast.turn % 4])} ${horizon(forecast)}</h3>
-      <span class="forecast-risk ${shire.risk}">${FORECAST_LABELS[shire.risk]}</span>
+  return `<section class="shire-forecast" id="forecast" tabindex="-1" aria-label="${shireInfo(shire.id).name} next season grain forecast">
+    <dl class="local-stats">${stats.map(([label, value, capacity]) => `<div>
+      <dt>${label}</dt><dd>${verticalFill(value, capacity)}<strong>${number(value)}<small>/${number(capacity)}</small></strong></dd>
+    </div>`).join('')}</dl>
+    <div class="forecast-flow">
+      <div class="forecast-equation">
+        <div class="forecast-supply">
+          <div class="supply-terms${hasTrade ? ' with-trade' : ''}">
+            <dl class="supply-opening"><dt>On-hand</dt><dd>${number(outlook.opening)}</dd></dl>
+            <div class="supply-operator" aria-hidden="true">+</div>
+            <dl><dt>Harvest</dt><dd>${range(outlook.harvest)}</dd></dl>
+            ${hasTrade ? `<div class="supply-operator" aria-hidden="true">+</div>
+              <dl class="supply-trade"><dt>Trade</dt><dd>${range(outlook.imports)}</dd></dl>` : ''}
+          </div>
+          <p class="supply-subtotal"><strong>= ${range(outlook.supply)}</strong>&nbsp;<small>(subtotal)</small></p>
+        </div>
+        <span class="demand-arrow" aria-hidden="true">→</span>
+        <div class="forecast-demand">
+          <dl><dt>Needed</dt><dd>−${number(outlook.need)}</dd></dl>
+          <p class="forecast-risk ${outlook.supplyRisk}">${outlook.supplyRisk === 'secure' ? `${icon('check')} ` : ''}${risk}</p>
+        </div>
+      </div>
+      <section class="forecast-routes" aria-label="Trade routes">
+        <h3>Trade routes</h3>
+        <div class="route-crests" style="--columns:${routes.length}">
+          ${routes.map(({ id, name, trust }, column) => {
+            const imports = outlook.partners.find(partner => partner.id === id)?.imports;
+            const key = `trust-${id}`;
+            return `<div class="route-crest">
+              <span class="route-import">${imports?.high ? `+${range(imports)}` : ''}</span>
+              ${button('shire-popover', `${name} route trust`, `${arms(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
+              <span class="route-name">${name}</span>
+              ${shirePopover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}
+            </div>`;
+          }).join('')}
+        </div>
+      </section>
+      <p class="forecast-spoilage">Spoilage ${outlook.spoilage.high ? '−' : ''}${range(outlook.spoilage)}</p>
+      <div class="forecast-ending"><p>${icon(SEASON_ICONS[forecast.turn % 4])} <time>${dateLabel(forecast.turn)}</time>
+        <span class="forecast-date-separator" aria-hidden="true"> · </span><span>Expected on-hand at season end</span></p>
+        <span><strong>${range(outlook.closing)}</strong> /${range(outlook.closingCapacity)}</span>
+      </div>
     </div>
-    <dl class="forecast-numbers">${amounts.map(([label, amount]) => `<div><dt>${label}</dt><dd>${amount}</dd></div>`).join('')}</dl>
-    ${shire.shortage.high ? `<p class="forecast-consequence">Projected shortage of ${range(shire.shortage)} grain.</p>` : ''}
-    ${suppliers.length ? `<p class="forecast-sources">Potential imports from ${strip(suppliers.join(', '))}</p>` : ''}
   </section>`;
 }
 
@@ -347,10 +403,6 @@ function testimony(petition, detail, words) {
   </div>`;
 }
 
-function actionMark(glyph) {
-  return `<span class="directive-icon" aria-hidden="true">${icon(glyph)}</span>`;
-}
-
 const rulingShields = { relief: 'sheaf', requisition: 'cart', allot: 'plough', town: 'key',
   uphold: 'gate', buyout: 'purse', confirm: 'charter', settle: 'settlement', decline: 'oak-sprig' };
 
@@ -460,13 +512,6 @@ function council() {
   </section>`;
 }
 
-function shirePicker() {
-  return expandable('shire-picker', 'Choose a shire', `<div class="shire-picker" role="group" aria-label="Choose a shire">
-    ${SHIRES.map(({ id, name }) => button('shire', '', name, 'setting-button',
-      `data-value="${id}" ${tab === 'shire' && id === selectedShire ? 'aria-current="true"' : ''}`)).join('')}
-  </div>`);
-}
-
 function reevePanel(shire) {
   const info = shireInfo(shire.id);
   const entries = reeveRecord(state, shire);
@@ -479,25 +524,40 @@ function reevePanel(shire) {
   </section>`;
 }
 
+const ROYAL_ACTION_LABELS = { visit: 'Royal visit', keeper: 'Grain keeper', inquiry: 'Storage inquiry' };
+
+function shireOrder({ key, label, fullName, art, control, details }, column, columns) {
+  return `<div class="shire-order">
+    ${button('shire-popover', `${fullName} details`, `${art}<span>${strip(label)}</span>`, 'order-icon', popoverControl(key))}
+    ${control}
+    ${shirePopover(key, fullName, details, column, columns)}
+  </div>`;
+}
+
 function initiativePanel() {
   const remaining = Math.max(0, (state.nextRoyalAction ?? 0) - state.turn);
-  return expandable(`actions-${selectedShire}`, 'Royal actions', `
-    ${remaining ? `<p class="muted">Next order in ${seasons(remaining)}.</p>` : ''}
-    ${Object.entries(ROYAL_ACTIONS).map(([key, action]) => {
+  const actions = Object.entries(ROYAL_ACTIONS);
+  return `<section class="shire-orders royal-orders" aria-labelledby="royal-orders-title">
+    <h3 id="royal-orders-title">Royal actions</h3>
+    ${remaining ? `<p class="order-cooldown">Next order in ${seasons(remaining)}</p>` : ''}
+    <div class="order-row" style="--columns:${actions.length}">${actions.map(([kind, action], column) => {
       const reason = remaining ? `Next order in ${seasons(remaining)}.` : action.cost > state.silver ? 'The treasury is short of silver.' : '';
-      return button('royal-action', '',
-        `${actionMark(action.icon)}<span class="directive-content"><strong>${action.name}</strong><small>${action.text}</small>${reason ? `<small>${reason}</small>` : ''}</span><span class="directive-cost">${action.cost} silver</span>`,
-        'directive', `data-value="${key}" data-shire="${selectedShire}" ${reason ? 'disabled' : ''}`);
-    }).join('')}`);
+      const label = ROYAL_ACTION_LABELS[kind];
+      return shireOrder({
+        key: `royal-${kind}`, label, fullName: label, art: icon(action.icon),
+        control: button('royal-action', `${label}, ${action.cost} silver`, `${action.cost}s`, 'order-price',
+          `data-value="${kind}" data-shire="${selectedShire}" ${reason ? 'disabled' : ''}`),
+        details: `<p>${strip(action.text)}</p>${reason ? `<p class="muted">${reason}</p>` : ''}`,
+      }, column, actions.length);
+    }).join('')}</div>
+  </section>`;
 }
 
 function selectedShirePanel(forecast) {
   const shire = state.shires.find(({ id }) => id === selectedShire);
   const info = shireInfo(selectedShire);
-  const report = shire.report;
   const status = shireStatus(shire);
   const effects = shireEffects(state, shire.id);
-  const quantities = [['Opening stores', report?.opening], ['Harvest', report?.harvest], ['Traded in', report?.bought], ['Traded out', report?.sent], ...(report?.recovered ? [['Court repayment received', report.recovered]] : []), ...(report?.repaid ? [['Court repayment sent', report.repaid]] : []), ['Households ate', report?.eaten], ['Storage loss', report?.loss], ...(report?.grainDues ? [['Surplus remitted as dues', report.grainDues]] : []), ['Closing stores', report?.closing]];
   return `<section class="panel shire-panel">
     <div id="shire-heading" class="panel-header" tabindex="-1">
       <div class="shire-scene">${woodcut(`shires/${info.id}`)}${woodcut(`reeves/${info.id}`)}</div>
@@ -505,82 +565,62 @@ function selectedShirePanel(forecast) {
         <p class="reeve-byline"><small>Shire reeve</small><strong>${info.reeve} of ${info.name}</strong></p></div>${how()}
     </div>
     <div class="shire-detail">
-      ${shirePicker()}
-      <div class="local-stats"><div><span>Grain on hand</span><strong>${shire.grain}</strong></div><div><span>Households</span><strong>${shire.homes}</strong></div><div><span>Contentment</span><strong>${shire.contentment}<small>/100</small></strong></div></div>
-      ${forecastPanel(forecast, shire.id)}
-      <section id="works" tabindex="-1">${expandable(`works-${shire.id}`, 'Commission local works', localWorks(shire, info))}</section>
+      ${forecastPanel(forecast, shire)}
+      ${localWorks(shire, info)}
       ${initiativePanel()}
       ${reevePanel(shire)}
-      ${expandable(`ledger-${shire.id}`, 'Grain ledger', `
-      ${report ? `<div class="grain-ledger">${quantities.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
-        <p class="muted">${shire.extraPlots ? `The harvest includes ${report.fieldHarvest ?? 0} grain from ${report.workedPlots ?? 0} worked expansion plots. ${report.fodder ? `Winter fodder claimed ${report.fodder} grain. ` : ''}` : ''}${report.shortage ? `${report.shortage} grain short this season.` : 'Local households had enough grain this season.'} ${report.fairDue ? `The abbey retained ${report.fairDue} grain in fair dues before delivery. ` : ''}${report.fairRevenue ? `Fair receipts added ${report.fairRevenue} silver to the abbey’s dues. ` : ''}${report.marketDues ? `Stall dues added ${report.marketDues} silver before local tax reductions. ` : ''}${report.dried ? `The kiln recovered ${report.dried} grain from the wet harvest. ` : ''}${report.roadRevenue ? `Royal road receipts added ${report.roadRevenue} silver. ` : ''}${report.partners.map((partner) => `${strip(partner.name)} sent ${partner.grain}.`).join(' ')}</p>` : '<p class="muted">The ledger opens after the first season.</p>'}`)}
       ${effects.length ? `<h3>Agreements and disputes</h3>
         <ul class="shire-effects">${effects.map(({ label, detail, expires }) =>
           `<li><strong>${strip(label)}</strong>${expires != null ? `<span>Through ${dateLabel(expires)}</span>` : ''}<p>${strip(detail)}</p></li>`).join('')}</ul>` : ''}
-      ${expandable(`routes-${shire.id}`, 'Trade routes', `<p class="muted">Trade friction ${shire.friction}/12</p>
-      <div class="route-list">${shireRoutes(state, info.id).map(route => {
-        const verdict = neighborVerdict(shire, route.id);
-        const standing = verdict ? ` · Last judgment ${strip(verdict.outcome)} (${dateLabel(verdict.turn)})` : '';
-        const road = route.embargo ? `Closed · ${route.embargo} seasons` :
-          `${route.safePassage ? 'Safe passage · ' : ''}Trust ${route.trust}/5 · Up to ${route.capacity} grain/season`;
-        return `<div><strong>${route.name}</strong><span>${shire.roadTo === route.id || state.shires.find(s => s.id === route.id)?.roadTo === shire.id ? 'Royal road · ' : ''}${road}${standing}</span></div>`;
-      }).join('')}</div>`)}
     </div>
   </section>`;
 }
 
-const WORK_SUMMARIES = {
-  timber: 'Supplies repair timber.',
-  court: 'Covers eligible mediation fees.',
-  fair: 'Collects grain and silver from ordinary exports.',
-  road: 'Increases capacity and earns road receipts.',
-  terraces: 'Improves marginal fields.',
-  kiln: 'Recovers grain from wet harvests.',
-  granary: 'Increases storage and reduces spoilage.',
-  market: 'Adds capacity on established routes and collects stall dues.',
-  drainage: 'Protects worked fields in wet seasons.',
-};
+const WORK_LABELS = { timber: 'Timber yard', court: 'Court', fair: 'Grain fair', terraces: 'Terraces',
+  kiln: 'Drying kiln', granary: 'Granary', market: 'Market', drainage: 'Drainage', road: 'Road' };
 
 function localWorks(shire, info) {
   const project = shire.project;
-  return `
-    ${project ? `<p class="work-progress">${icon('wrench')} ${WORKS[project.kind].name} completes in ${seasons(project.completes - state.turn)}.</p>` : ''}
-    <div class="works-options">${Object.entries(WORKS).filter(([, work]) => !work.sites || work.sites.includes(shire.id)).map(([kind, work]) => {
+  const eligibleWorks = Object.keys(WORK_LABELS).filter(kind => !WORKS[kind].sites || WORKS[kind].sites.includes(shire.id));
+  return `<section class="shire-orders" id="works" tabindex="-1" aria-labelledby="works-title">
+    <h3 id="works-title">Commission local works</h3>
+    <div class="order-row" style="--columns:${eligibleWorks.length}">${eligibleWorks.map((kind, column) => {
+      const work = WORKS[kind];
+      const key = `work-${kind}`;
       const built = shire.built.includes(kind);
       const building = project?.kind === kind;
-      const destination = shire.roadTo ?? (building ? project.to : null);
+      const destination = kind === 'road' ? shire.roadTo ?? (building ? project.to : null) : null;
       const terms = workTerms(state, shire, kind, destination);
       const age = built ? workAge(shire, kind, state.turn) : 0;
-      const repairable = age >= REPAIR_AGE;
+      const repairable = !building && age >= REPAIR_AGE;
       const cost = repairable ? repairCost(kind, state, shire.id) : work.cost;
-      const projectReason = project ? 'Works slot occupied.' : '';
-      const silverReason = cost > state.silver ? 'The treasury is short of silver.' : '';
       const roadChoices = kind === 'road' && !destination;
-      const reason = repairable ? projectReason || silverReason
-        : built ? 'Already built.' : building ? 'Under construction.' : projectReason ||
-          (!terms.eligible && kind === 'kiln' ? 'Needs a working granary.' : '') || silverReason;
-      const name = kind === 'road' && destination ? `Road to ${shireInfo(destination).name}` : work.name;
-      const workDetails = [work.description, roadChoices ? '' : terms.effect].filter(Boolean).join(' ');
-      return `<article class="work-item">
-        <div class="work-main">${print(`works/${kind}`)}<div><strong>${name}</strong>
-          <p>${WORK_SUMMARIES[kind]}${built || building ? '' : ` ${seasons(work.duration)} to build.`}</p>
-          ${repairable ? `<p>${shire.worn?.includes(kind) ? 'Out of service' : 'Ageing'} · ${seasons(age)} old.${cost < repairCost(kind) ? ' Includes Greenholt’s timber discount.' : ''}</p>` : ''}
-          ${reason ? `<p class="work-reason">${reason}</p>` : ''}
-        </div>
-        ${roadChoices ? '' : button(repairable ? 'repair' : 'work', '',
-          repairable ? `Repair · ${cost} silver` : built ? 'Built' : building ? 'Building' : `Build · ${cost} silver`,
-          'setting-button', `data-value="${kind}" aria-label="${repairable ? 'Repair' : built ? 'Built' : building ? 'Building' : 'Build'} ${name}${built && !repairable || building ? '' : `, ${cost} silver`}" ${reason ? 'disabled' : ''}`)}
-        </div>
-        ${expandable(`work-${shire.id}-${kind}`, roadChoices ? 'Choose a road destination' : `Details · ${name}`, `<p>${strip(workDetails)}</p>
-          ${roadChoices ? info.neighbors.map(to => {
-            const route = workTerms(state, shire, kind, to);
-            const blocked = !route.eligible ? 'This neighbor already sponsors this route.' : projectReason || silverReason;
-            return button('work', '', `<span class="directive-icon">${charge('bridge')}</span><span class="directive-content"><strong>Road to ${shireInfo(to).name}</strong>
-              ${route.eligible ? `<small>${strip(route.effect)}</small>` : ''}${blocked ? `<small>${blocked}</small>` : ''}</span><span class="directive-cost">${work.cost} silver</span>`, 'directive',
-              `data-value="road" data-to="${to}" ${blocked ? 'disabled' : ''}`);
-          }).join('') : ''}`)}
-      </article>`;
-    }).join('')}</div>`;
+      const routes = roadChoices ? info.neighbors.map(to => ({ to, ...workTerms(state, shire, kind, to) })) : [];
+      const unavailable = project ? 'Works slot occupied.' : cost > state.silver ? 'The treasury is short of silver.' : '';
+      const reason = building || built && !repairable ? '' : unavailable ||
+        (roadChoices && routes.every(route => !route.eligible) ? 'All routes already have a sponsor.'
+          : kind === 'kiln' && !repairable && !terms.eligible ? 'Needs a working granary.' : '');
+      const name = destination ? `Road to ${shireInfo(destination).name}` : work.name;
+      const left = building ? project.completes - state.turn : 0;
+      const status = building ? `${left}s left` : repairable ? `Repair ${cost}s` : built ? 'Built' : `${cost}s`;
+      const controlLabel = building ? `${name}, ${seasons(left)} left` : repairable ? `Repair ${name}, ${cost} silver`
+        : built ? `${name}, built` : roadChoices ? `Choose a road destination, ${cost} silver` : `Build ${name}, ${cost} silver`;
+      const description = terms.text ?? `${work.description} ${seasons(work.duration)} to build. Costs 1 silver in local dues each season in service.`;
+      const detail = `<p>${strip(description)}</p>
+        ${built && age >= REPAIR_AGE ? `<p class="muted">${shire.worn?.includes(kind) ? 'Out of service' : 'Ageing'} · ${seasons(age)} old.${cost < repairCost(kind) ? ' Includes Greenholt’s timber discount.' : ''}</p>` : ''}
+        ${reason ? `<p class="muted">${reason}</p>` : ''}
+        ${roadChoices ? `<div class="road-choices">${routes.map(({ to, eligible, effect }) =>
+          button('work', '', `<strong>Road to ${shireInfo(to).name}</strong>
+            <small>${eligible ? strip(effect) : 'This neighbor already sponsors this route.'}</small>`, 'road-choice',
+          `data-value="road" data-to="${to}" ${!eligible || unavailable ? 'disabled' : ''}`)).join('')}</div>` : ''}`;
+      return shireOrder({
+        key, label: WORK_LABELS[kind], fullName: name, art: print(`works/${kind}`),
+        control: button(roadChoices ? 'shire-popover' : repairable ? 'repair' : 'work', controlLabel, status, 'order-price',
+          `${roadChoices ? popoverControl(key) : `data-value="${kind}"`} ${building || built && !repairable || reason ? 'disabled' : ''}`),
+        details: detail,
+      }, column, eligibleWorks.length);
+    }).join('')}</div>
+  </section>`;
 }
 
 function attentionGroups(forecast) {
@@ -681,8 +721,7 @@ function realmCommissions() {
 
 function referenceView() {
   return `<section class="panel reference-panel" aria-labelledby="reference-title">
-    <div class="panel-header"><div class="panel-heading"><h2 id="reference-title">Contents</h2></div>
-      ${button('return', '', 'Back to game', 'text-button')}</div>
+    <div class="panel-header"><div class="panel-heading"><h2 id="reference-title">Contents</h2></div></div>
     <nav class="reference-index" aria-label="Reference sections">
       ${Object.entries(REFERENCE).map(([id, { title }]) => button('reference', '', title, 'text-button', `data-value="${id}"`)).join('')}
     </nav>
@@ -741,7 +780,7 @@ function settings() {
 }
 
 const focusKey = control => control && [control.tagName, ...['action', 'value', 'petition', 'to', 'section']
-  .map(key => control.dataset[key])].join('|');
+  .map(key => control.dataset[key]), control.classList.contains('order-price')].join('|');
 
 function render() {
   const focused = focusKey(document.activeElement?.closest('[data-action]'));
@@ -751,19 +790,26 @@ function render() {
       ${masthead()}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${absenceNotice()}
+      ${SUBVIEWS.has(tab) ? `<div class="subview-navigation">${button('return', '', `${icon('chevron-left')} Back`, 'back-button')}</div>` : ''}
       ${gameViews()}
     </main>`;
   const newEnvironment = app.querySelector('.map-environment');
   if (oldEnvironment && newEnvironment && oldEnvironment.dataset.turn === newEnvironment.dataset.turn
     && oldEnvironment.dataset.weather === newEnvironment.dataset.weather) newEnvironment.replaceWith(oldEnvironment);
-  if (panelFocus) {
+  const restoreFocus = key => [...app.querySelectorAll('[data-action]')].find(control => focusKey(control) === key)
+    ?.focus({ preventScroll: true });
+  if (returnPosition) {
+    window.scrollTo(0, returnPosition.scroll);
+    restoreFocus(returnPosition.focus);
+    returnPosition = undefined;
+  } else if (panelFocus) {
     const panel = document.getElementById(panelFocus);
     panel?.focus({ preventScroll: true });
     if (panelFocus === 'shire-heading') window.scrollTo(0, 0);
     else panel?.scrollIntoView({ block: 'start' });
     panelFocus = '';
   } else if (focused) {
-    [...app.querySelectorAll('[data-action]')].find(control => focusKey(control) === focused)?.focus({ preventScroll: true });
+    restoreFocus(focused);
   }
   progress();
 }
@@ -790,16 +836,45 @@ function step(now) {
   }
 }
 
-function changeTab(destination) {
+function changeTab(destination, opener) {
   if (watching) {
     watching = false;
     syncWatchLock();
   }
   if (destination !== tab) {
+    if (opener && SUBVIEWS.has(destination)) {
+      returnViews.set(destination, { tab, scroll: window.scrollY, focus: focusKey(opener) });
+    }
+    if (opener && !SUBVIEWS.has(destination)) returnViews.clear();
     tab = destination;
+    activePopover = undefined;
     window.scrollTo(0, 0);
   }
 }
+
+function dismissShirePopover(restoreFocus = false) {
+  if (!activePopover) return;
+  const id = `popover-${activePopover}`;
+  document.getElementById(id).hidden = true;
+  const controls = app.querySelectorAll(`[aria-controls="${id}"]`);
+  for (const control of controls) control.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) {
+    const focused = [...controls].find(control => focusKey(control) === popoverOpener);
+    (focused?.disabled ? controls[0] : focused ?? controls[0])?.focus();
+  }
+  activePopover = undefined;
+}
+
+let popoverOpener;
+document.addEventListener('click', event => {
+  if (!event.target.closest('.shire-popover, [data-action="shire-popover"]')) dismissShirePopover();
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && activePopover) {
+    event.preventDefault();
+    dismissShirePopover(true);
+  }
+});
 
 async function syncWatchLock() {
   if (!watching || document.hidden) {
@@ -892,7 +967,7 @@ app.addEventListener('click', (event) => {
   let message = '';
   let receiptLabel = '';
   switch (action) {
-    case 'tab': changeTab(value); break;
+    case 'tab': changeTab(value, target); break;
     case 'map-mode': mapMode = value; break;
     case 'watch':
       watching = !watching;
@@ -901,10 +976,8 @@ app.addEventListener('click', (event) => {
       break;
     case 'shire':
       selectedShire = value;
-      changeTab('shire');
+      changeTab('shire', target);
       panelFocus = target.dataset.section || 'shire-heading';
-      if (panelFocus === 'works') expanded.set(`works-${value}`, true);
-      expanded.delete('shire-picker');
       message = `${shireInfo(value).name} selected.`;
       break;
     case 'case-list':
@@ -925,13 +998,25 @@ app.addEventListener('click', (event) => {
       panelFocus = 'hearing';
       break;
     case 'reference':
-      if (tab !== 'reference') previousView = tab;
-      changeTab('reference');
+      changeTab('reference', target);
       if (value) panelFocus = `reference-${value}`;
       break;
     case 'return':
-      changeTab(previousView);
+      returnPosition = returnViews.get(tab);
+      returnViews.delete(tab);
+      changeTab(returnPosition?.tab ?? 'realm');
       break;
+    case 'shire-popover': {
+      if (activePopover === value) {
+        dismissShirePopover();
+      } else {
+        activePopover = value;
+        popoverOpener = focusKey(target);
+        render();
+        document.getElementById(`popover-${value}`).scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
     case 'expand':
       expanded.set(value, target.getAttribute('aria-expanded') !== 'true');
       render();
@@ -993,6 +1078,7 @@ app.addEventListener('click', (event) => {
     case 'work': {
       const next = carryOut(state, order);
       if (next !== state) {
+        activePopover = undefined;
         const work = value === 'road' ? `Road to ${shireInfo(order.to).name}` : WORKS[value].name;
         message = `${shireInfo(selectedShire).name} · ${work} commissioned.`;
       }
