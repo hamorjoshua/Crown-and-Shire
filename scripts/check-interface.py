@@ -87,10 +87,7 @@ def check_view(page, save, name, selector, screenshots):
     page.evaluate("document.fonts.ready")
     check_widths(page, f"{save}/{name}")
     assert 0 <= page.locator(selector).bounding_box()["y"] < 844
-    for card in page.locator(".panel").all():
-        links = card.get_by_role("button", name="How this works", exact=True)
-        assert links.count() <= 1 and links.count() == card.locator(".panel-header").get_by_role(
-            "button", name="How this works", exact=True).count()
+    expect(page.get_by_role("button", name="How this works", exact=True)).to_have_count(0)
     if screenshots:
         path = UI / "after" / save / f"{name}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -223,6 +220,18 @@ def run(browser, save, url, screenshots):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     check_view(page, save, "realm", ".board-panel", screenshots)
+    expect(page.locator(".board-panel + .land-panel + .realm-business")).to_have_count(1)
+    expect(page.locator(".realm-summary")).to_contain_text("grain on-hand")
+    delta = page.locator(".treasury-delta")
+    if state["turn"] and state.get("summary"):
+        net = state["summary"]["tax"] - state["summary"]["upkeep"]
+        expect(delta).to_have_text(f"{net:+}".replace("-", "−"))
+        delta.click()
+        expect(page.locator("#popover-treasury")).to_have_text("Net silver after upkeep last season")
+        delta.click()
+        expect(page.locator("#popover-treasury")).to_be_hidden()
+    else:
+        expect(delta).to_have_count(0)
     assert page.locator(".map-pin").count() == 6
     page.set_viewport_size({"width": 320, "height": 568})
     problem = page.evaluate(GEOMETRY)
@@ -280,7 +289,7 @@ def run(browser, save, url, screenshots):
         check_widths(page, f'{save}/{shire["id"]} order rows')
         trust = page.locator(".trust-trigger").first
         trust.click()
-        open_popup = page.locator(".shire-popover:visible")
+        open_popup = page.locator(".popover:visible")
         assert open_popup.inner_text().strip() in {f"{level}/5 trust" for level in range(6)}
         page.keyboard.press("Escape")
         expect(trust).to_be_focused()
@@ -321,7 +330,7 @@ def run(browser, save, url, screenshots):
     expect(page.locator("#works")).to_be_focused()
     page.get_by_role("button", name="Settings", exact=True).click()
     expect(page.locator("h1")).to_have_text("Settings")
-    page.get_by_role("button", name="How this works", exact=True).click()
+    page.get_by_role("button", name="Rules", exact=True).click()
     expect(page.locator("h1")).to_have_text("Rules of the Realm")
     for title in ("Settings", "Greenholt", "The Council"):
         page.get_by_role("button", name="Back", exact=True).click()

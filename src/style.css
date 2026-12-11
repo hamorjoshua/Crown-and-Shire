@@ -108,8 +108,9 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .text-button, .register-name { display: inline-flex; gap: var(--space-2); align-items: center; justify-content: center; border: 0; padding: var(--space-1); background: transparent; color: #6b5435; font-size: .82rem; font-weight: 680; }
 .text-button:hover, .register-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .realm-overview, .watch-grid, .petition-grid, .council-grid { display: grid; gap: var(--space-4); align-items: start; }
-.realm-overview, .watch-grid { grid-template-columns: minmax(0, 1.95fr) minmax(290px, 1fr); }
-.realm-business { display: grid; gap: var(--space-4); }
+.watch-grid { grid-template-columns: minmax(0, 1.95fr) minmax(290px, 1fr); }
+.realm-overview { max-width: 920px; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
+.realm-business { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-4); }
 .board-panel { overflow: hidden; }
 .board-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .view-switch button { padding-inline: var(--space-3); }
@@ -207,16 +208,23 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .attention-link svg { width: 16px; height: 16px; color: #7a6e4e; }
 .attention-list li + li, .shire-ledger .attention-link + .attention-link { border-top: 1px solid var(--hairline); }
 .attention-link:hover { background: #eae3d2; }
-.land-panel { grid-column: 1 / -1; }
+.realm-summary { padding: 9px 12px; border: 1px solid #aa9976; background: #f2ebd9; }
+.shire-detail .realm-summary h3 { margin-bottom: 4px; color: #635239; line-height: 1.3; font-family: inherit; font-weight: 650; font-size: .8rem; }
+.realm-summary .land-totals { flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+.land-totals > span { white-space: nowrap; }
+.treasury-change { position: relative; display: inline-block; vertical-align: middle; }
+.treasury-delta { border: 0; background: transparent; color: var(--gold); padding: 0 3px; line-height: 1; font-weight: 650; font-family: inherit; font-size: .83rem; text-decoration: underline dotted; text-underline-offset: 3px; }
+.treasury-change .popover { width: 168px; inset-inline: auto; left: 50%; transform: translateX(-50%); font: 400 .82rem/1.4 system-ui, sans-serif; }
+
 .land-totals, .charter-note { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: .82rem; color: var(--muted); }
 .land-totals > span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .land-totals svg, .charter-note svg { height: 15px; width: 15px; color: #8a7042; }
 .land-totals strong { color: var(--ink); }
 .land-table { width: 100%; border-collapse: collapse; margin: var(--space-3) 0; text-align: left; font-size: .87rem; }
 .land-table td, .land-table th { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--hairline); }
-.land-table .register-name { justify-content: start; padding-inline: 0; color: var(--ink); font: 520 1rem/1.1 var(--serif); text-align: left; }
+.land-table .register-name { white-space: nowrap; justify-content: start; padding-inline: 0; color: var(--ink); font: 520 1rem/1.1 var(--serif); text-align: left; }
 .land-table small { display: inline-block; color: var(--muted); font-size: .73rem; margin-left: var(--space-1); }
-.land-table thead th { color: #675b44; background: #f1ead9; padding-block: var(--space-2); }
+.land-table thead th { white-space: nowrap; color: #675b44; background: #f1ead9; padding-block: var(--space-2); }
 .land-table td { font-variant-numeric: tabular-nums; }
 .watch-trade { padding: var(--panel-inset); border-top: 1px solid var(--line); }
 .watch-trade h3, .reference-section h3, .shire-detail h3 { font: 520 1.2rem/1.22 var(--serif); letter-spacing: -.025em; }
@@ -257,7 +265,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 
 .shire-panel, .chronicle-panel, .reference-panel, .settings-panel { max-width: 920px; margin-inline: auto; }
 .settings-panel { max-width: 680px; }
-#shire-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2) var(--space-4); background: #e3e3ce; border-bottom: 3px double var(--line); }
+#shire-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-4); background: #e3e3ce; border-bottom: 3px double var(--line); }
 .shire-scene { position: relative; width: 190px; aspect-ratio: 1.35; }
 .shire-scene .woodcut { position: absolute; object-position: left center; }
 .shire-scene .woodcut:first-child { top: 0; left: 0; width: 89%; height: 90%; }
@@ -377,17 +385,17 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 }
 .order-price:enabled:hover { background: #37594a; }
 .order-price:disabled { background: #e2e2d1; color: #555b4b; }
-.shire-popover {
+.popover {
   position: absolute; z-index: 4; inset-inline: 0; top: 100%; margin-top: 7px; text-align: left;
   color: var(--ink); background: #fbf6e8; border: 1px solid #627a63; border-radius: 4px;
   box-shadow: 0 4px 14px #252b2440;
 }
-.shire-order .shire-popover { top: calc(100% - 44px); }
-.shire-popover::before {
+.shire-order .popover { top: calc(100% - 44px); }
+.popover::before {
   position: absolute; bottom: 100%; left: var(--pointer); width: 13px; height: 7px;
   content: ''; background: #627a63; transform: translateX(-50%); clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
-.route-crest .shire-popover { background: none; border: 0; box-shadow: none; pointer-events: none; }
+.route-crest .popover { background: none; border: 0; box-shadow: none; pointer-events: none; }
 .route-crest .popover-content {
   position: relative; inset-inline-start: clamp(0px, calc(var(--pointer) - 56px), calc(100% - 112px)); width: 112px;
   text-align: center; background: #fbf6e8; border: 1px solid #627a63; border-radius: 4px;
@@ -486,7 +494,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .clock-button:enabled:hover, .view-switch button:hover { outline: 1px solid var(--gold); outline-offset: -3px; }
 .panel { border: 1px solid var(--frame); }
 .panel-header { position: relative; background: var(--band); color: #fff1d0; border-bottom: 3px double var(--frame); }
-.attention-panel > .panel-header { background: var(--green-wash), url('./art/ornaments/seed-palmette.webp') center / 92px 67px repeat, var(--band); }
+.land-panel > .panel-header, .attention-panel > .panel-header { background: var(--green-wash), url('./art/ornaments/seed-palmette.webp') center / 92px 67px repeat, var(--band); }
 .board-panel > .panel-header { background: var(--green-wash), url('./art/ornaments/lily-bud.webp') center / auto 70px repeat, var(--band); }
 .council-panel > .panel-header { background: var(--green-wash), url('./art/ornaments/lyre-leaf.webp') center / 124px 57px repeat, var(--band); }
 .panel-header::before, .panel-header::after { position: absolute; content: ''; width: 11px; height: 11px; pointer-events: none; background: url('./art/ornaments/corner.svg') center / contain no-repeat; }
@@ -498,7 +506,6 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .docket-panel .panel-header { background: var(--oxblood-wash), url('./art/ornaments/lily-scroll.webp') center / 106px 74px repeat, #673e38; }
 .docket-count { font-variant-numeric: tabular-nums; }
 #shire-heading { color: var(--ink); }
-#shire-heading .text-button { color: #654e30; }
 button.primary, .setting-button, .watch-button, .small-button, .away-toggle {
   border: 1px solid #95835d; border-radius: 0; color: #f9eac7;
   background: #365448; box-shadow: inset 0 0 0 2px #365448, inset 0 0 0 3px #849077;
@@ -579,7 +586,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .header-inner, main { padding-inline: var(--space-5); }
   .header-inner { gap: var(--space-3); }
   .nav-button { padding-inline: var(--space-2); }
-  .realm-overview, .watch-grid { grid-template-columns: minmax(0, 1.65fr) minmax(255px, 1fr); }
+  .watch-grid { grid-template-columns: minmax(0, 1.65fr) minmax(255px, 1fr); }
   .realm-map { aspect-ratio: 1.38; }
   .masthead { gap: var(--space-3); }
   .clock { padding-left: var(--space-3); }
@@ -614,7 +621,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .clock-button { font-size: .76rem; }
   .clock-button[aria-pressed="true"] { color: #fff0c8; background: #4a6253; }
   .clock-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; }
-  .realm-overview, .watch-grid, .petition-grid, .council-grid { grid-template-columns: minmax(0, 1fr); }
+  .realm-business, .watch-grid, .petition-grid, .council-grid { grid-template-columns: minmax(0, 1fr); }
   .realm-map { aspect-ratio: 1.4; }
   .watch-grid .realm-map { aspect-ratio: 1.2; }
   .panel h2 { font-size: 1.22rem; }
@@ -626,14 +633,17 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .dispatch h3 { font-size: 1.55rem; }
   .testimony > .woodcut { width: 29%; max-width: 112px; max-height: 117px; }
   #shire-heading { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: var(--space-2) var(--space-3); }
-  .shire-scene { grid-row: 1 / 3; width: 100%; max-width: 190px; justify-self: center; }
-  #shire-heading .text-button { justify-self: start; }
+  .shire-scene { width: 100%; max-width: 190px; justify-self: center; }
 
   .directive-icon { width: 32px; height: 34px; }
 
   .docket-jump { display: inline-flex; }
   .petition-cause p { font-size: 1rem; }
-  .land-table .register-name { flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+  .land-table .register-name { gap: 4px; font-size: clamp(.79rem, 3.5vw, 1rem); }
+  .land-table td, .land-table th { padding-inline: clamp(2px, 1vw, 8px); }
+  .land-table thead th { font-size: clamp(.57rem, 2.6vw, .67rem); letter-spacing: .06em; }
+  .land-table .arms { width: clamp(20px, 6vw, 28px); height: clamp(24px, 7vw, 32px); }
+  .realm-summary { padding-inline: 8px; }
   .land-table small { display: block; margin: 0; }
   .setting-row > .heading-icon { width: 28px; height: 28px; }
   .petition-grid .petition-panel { grid-row: 1; }
@@ -651,13 +661,14 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .map-pin[data-value="kingsbridge"] { left: calc(var(--x) - var(--space-4)); }
 }
 @media (max-width: 375px) {
+  .land-conditions { padding-inline: 10px; }
   .header-inner, main { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
   .pin-label { font-size: .71rem; }
 }
 @media (max-width: 350px) {
   .header-inner::after { display: none; }
   .pin-label { flex-direction: column; gap: 1px; padding: 2px 5px; }
-  .land-table td, .land-table th { padding-inline: var(--space-1); }
+  .land-table td, .land-table th { padding-inline: 2px; }
   .land-table tr > :first-child { padding-inline-start: 0; }
   .land-table tr > :last-child { padding-inline-end: 0; }
 }
