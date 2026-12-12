@@ -882,7 +882,13 @@ function attention(groups) {
 }
 
 function grainWarning(risk) {
-  return risk === 'secure' ? '' : `<span class="caution ${risk}" aria-hidden="true"></span>`;
+  if (risk === 'secure') return '';
+  return `<svg class="caution ${risk}" viewBox="0 0 18 18" aria-hidden="true">
+    <path d="M8 2.36Q9 .6 10 2.36L17.04 15Q17.64 16.4 16.1 16.4H1.9Q.36 16.4 .96 15Z"
+      stroke="currentColor" stroke-linejoin="round" stroke-width="1.4"/>
+    <path class="warning-mark" d="M7.6 5.55h2.8l-.36 5.42H7.96Z"/>
+    <circle class="warning-mark" cx="9" cy="13.48" r="1.27"/>
+  </svg>`;
 }
 
 function realmLedger(forecast) {
@@ -900,14 +906,14 @@ function realmLedger(forecast) {
       <th scope="row">${button('shire', '', `${shireMiniature(shire.id)}<span>${shireInfo(shire.id).name}</span>`,
         'register-name', `data-value="${shire.id}"`)}</th>
       <td class="commons">${commons === 0 ? 'Strained' : commons}</td>
-      <td class="stock" aria-label="${shire.grain} grain on hand. ${FORECAST_LABELS[risk]} next season."><span class="grain-count">${shire.grain}${grainWarning(risk)}</span></td>
       <td>${shire.homes}<span class="of">/${capacity}</span></td>
+      <td class="stock" aria-label="${shire.grain} grain on hand. ${FORECAST_LABELS[risk]} next season."><span class="grain-count">${shire.grain}${grainWarning(risk)}</span></td>
     </tr>`;
   });
   return `<table class="land-table" aria-label="Realm ledger">
-    <thead><tr><th scope="col">Shire</th><th scope="col" class="commons">Commons left</th><th scope="col">Grain</th><th scope="col">Homes</th></tr></thead>
+    <thead><tr><th scope="col">Shire</th><th scope="col" class="commons">Commons left</th><th scope="col">Homes</th><th scope="col">Grain</th></tr></thead>
     <tbody>${rows.join('')}</tbody>
-    <tfoot><tr><th scope="row">Realm</th><td class="commons">${totalCommons}</td><td><span class="grain-count">${number(grain)}</span></td><td>${homes}<span class="of">/${totalCapacity}</span></td></tr></tfoot>
+    <tfoot><tr><th scope="row">Realm</th><td class="commons">${totalCommons}</td><td>${homes}<span class="of">/${totalCapacity}</span></td><td>${number(grain)}</td></tr></tfoot>
   </table>`;
 }
 

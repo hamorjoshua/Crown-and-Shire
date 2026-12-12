@@ -287,7 +287,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 }
 .land-table :is(th, td) { padding: 0 var(--space-2); }
 .land-table tr > :first-child { text-align: left; padding-left: var(--panel-inset); }
-.land-table tr > :last-child { padding-inline: clamp(8px, 2.5vw, 16px) var(--panel-inset); }
+.land-table tr > :last-child { padding-inline: clamp(8px, 2.5vw, 16px) calc(17px + var(--panel-inset)); }
 .land-table thead { background: #ebe3cd; color: var(--forest); border-block: 1px solid #c8b796; }
 .land-table thead th { height: 28px; font-size: clamp(9px, 2.46vw, 11px); letter-spacing: .045em; }
 .land-table tbody tr { position: relative; border-bottom: 1px solid var(--hairline); }
@@ -304,14 +304,12 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .land-table .commons { text-align: right; }
 .land-table tr > .commons + * { padding-left: clamp(7px, 8vw - 18px, 20px); }
 .land-table .of { color: #695f4e; font-weight: 450; font-size: .92em; }
-/* Reserve the same trailing space for every grain value, including rows without a warning. */
-.grain-count { display: inline-block; position: relative; margin-right: 17px; }
-.caution {
-  display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%;
-  font: 800 10px/1 sans-serif; border: 1px solid var(--wine); background: var(--wine); color: var(--surface);
-}
-.caution::before { content: '!'; }
-.caution.at-risk { background: #fff4d6; border-color: #966321; color: #875303; }
+/* The heading, count and total share a right edge. Warnings hang in the last cell’s padding. */
+.grain-count { display: inline-block; position: relative; pointer-events: none; }
+.caution { color: #993e2d; fill: currentColor; }
+.caution .warning-mark { fill: #fffaf0; }
+.caution.at-risk { color: #8b530e; fill: #fff4da; }
+.caution.at-risk .warning-mark { fill: currentColor; }
 .grain-count .caution { position: absolute; left: calc(100% + 3px); top: 50%; translate: 0 -50%; }
 .risk-note {
   display: flex; align-items: center; justify-content: space-around; flex-wrap: wrap; gap: 5px;
@@ -1033,7 +1031,17 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .treasury-change .popover { margin-top: 12px; }
   .realm-overview .realm-map { --reserved-height: calc(524px + var(--mobile-nav-height)); }
   .land-table { --panel-inset: clamp(7px, 2.8vw, 14px); font-size: clamp(.78rem, 3.6vw, .95rem); }
-  .land-table :is(th, td) { padding-inline: .8vw; }
+  .land-table thead th {
+    font-size: clamp(10px, 2.72vw, 11.8px); font-weight: 675; line-height: 1.12;
+    letter-spacing: -.01em; text-transform: none;
+  }
+  .land-table td { font-size: clamp(13px, 3.96vw, 17px); }
+  .land-table tr > :first-child { width: 1%; padding-right: 2px; }
+  .land-table tr > .commons { width: 1%; padding-inline: 1px 0; }
+  .land-table tr > .commons + * { padding-inline: 6px 0; }
+  .land-table tr > :last-child { width: 20%; padding-left: 6px; }
+  .land-table .of { font-size: .91em; }
+  .register-name .block-print { width: clamp(22px, 7.45vw, 32px); height: 33px; }
   .land-table .register-name { font-size: clamp(.78rem, 3.72vw, 1rem); letter-spacing: -.02em; }
   .directive, .policy-choice { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   .directive-cost, .policy-status { grid-column: 2; justify-self: start; }
@@ -1062,8 +1070,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .pin-label { font-size: 11px; padding-right: 4px; gap: 2px; }
   .map-pin { padding-inline: 2px; }
   .land-table .register-name { gap: 3px; }
-  .land-table thead th { letter-spacing: 0; }
-  .land-table :is(th, td) { padding-inline: 2px; }
 }
 @media (max-width: 380px) {
   .page-title { gap: 5px; }
@@ -1072,7 +1078,14 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .crown-accounts dt { font-size: 11.25px; }
 }
 @media (max-width: 375px) {
+  .land-table tr > .commons + * { padding-left: 3px; }
+  .land-table tr > :last-child { padding-inline: 3px 24px; }
   .header-inner, main { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
+}
+@media (max-width: 370px) {
+  .register-name .block-print { width: 18px; }
+  .land-table thead th { font-size: 9.75px; }
+  .land-table td { font-size: 12.5px; }
 }
 @media (max-width: 365px) {
   .shire-strip-button { min-width: 72px; font-size: 11px; }
@@ -1081,12 +1094,9 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .clock-advance { min-width: 65px; margin-left: 5px; padding-inline: 4px; font-size: 12px; }
 }
 @media (max-width: 360px) {
-  .register-name .block-print { width: 18px; }
   .pin-label { font-size: 10.5px; }
   .map-pin[data-value="thornabbey"] { left: calc(100% - 61px); }
   .map-pin[data-value="kingsbridge"] { left: calc(var(--x) - 18px); }
-  .land-table thead th { font-size: 8.7px; }
-  .land-table :is(th, td) { padding-inline: 1px; }
   .map-key i { width: 12px; }
   .risk-note { justify-content: center; column-gap: 10px; }
   .risk-note strong { flex-basis: 100%; text-align: center; }
