@@ -373,8 +373,18 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
   .supply-operator { left: calc((anchor(--opening-figure right) + anchor(--harvest-figure left)) / 2); }
   .trade-operator { left: calc((anchor(--harvest-figure right) + anchor(--trade-figure left)) / 2); }
 }
-/* The arrow keeps its own size, centred on the figures' line. */
-.demand-arrow { grid-area: 1 / 6; font-size: 1.1rem; line-height: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25); }
+/* Supply flows into need: the arrow flares out of the forecast box in its colour, sharing its outline, and its
+   head overlaps the need box. It is centred on the figures' line. */
+.demand-arrow {
+  --line: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25); --height: clamp(30px, 9vw, 46px); --reach: clamp(10px, 2.8vw, 14px);
+  grid-area: 1 / 6; position: relative; line-height: var(--line);
+}
+.demand-arrow svg {
+  position: absolute; z-index: 1; left: -1px; right: calc(-1 * var(--reach));
+  top: calc(9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--height)) / 2); width: calc(100% + 1px + var(--reach)); height: var(--height);
+  overflow: visible; fill: #e4e8d4; stroke: var(--forecast-line); stroke-width: 1px;
+}
+.demand-arrow path { vector-effect: non-scaling-stroke; }
 .forecast-demand { grid-area: 1 / 7 / 3; border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
 .forecast-risk { padding: 3px; color: #365039; font-size: clamp(.62rem, 2.5vw, .82rem); line-height: 1.15; }
 .forecast-risk svg { width: 12px; height: 12px; }
