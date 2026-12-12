@@ -320,10 +320,12 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
   background: var(--parchment); align-content: center;
 }
 .local-stats > div:first-child { margin-inline: -1%; }
-.local-stats > div:nth-child(2) { grid-column: 3; margin-inline: 4%; }
+.local-stats > div:nth-child(2) { grid-column: 3; margin-inline: 2%; }
 .local-stats > div:last-child { grid-column: 7; margin-inline: -3%; }
 .nowrap { white-space: nowrap; }
 .local-stats dt, .forecast-equation dt { font-size: clamp(.63rem, 2.65vw, .88rem); line-height: 1.22; }
+/* A long label may use most of the side padding, so it stays centred rather than overflowing to one side. */
+.local-stats dt { margin-inline: -4px; }
 .local-stats dd { display: flex; justify-content: center; align-items: center; gap: 3px; margin-top: 5px; }
 .local-stats strong { font: 650 clamp(.98rem, 4.6vw, 1.75rem)/1 var(--serif); }
 .local-stats small { font-size: .55em; }
@@ -344,11 +346,12 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .flow-arrow .line { fill: none; }
 /* Down from each stat into the forecast: across the 22px gap, the flow box's border and padding. */
 .local-stats .flow-arrow {
-  position: absolute; left: 50%; translate: -50% 0; top: calc(100% - 1px); fill: var(--parchment);
-  width: var(--arrow-width); height: calc(1px + 22px + 1px + var(--inset) + var(--sum-drop) + var(--arrow-reach));
+  /* Its top edge is drawn half a pixel down, on the middle of the stat box's 1px bottom border. */
+  position: absolute; left: 50%; translate: -50% 0; top: 100%; fill: var(--parchment);
+  width: var(--arrow-width); height: calc(22px + 1px + var(--inset) + var(--sum-drop) + var(--arrow-reach));
 }
 /* Households points into the need box, which is not lowered. */
-.local-stats > div:last-child .flow-arrow { height: calc(1px + 22px + 1px + var(--inset) + var(--arrow-reach)); }
+.local-stats > div:last-child .flow-arrow { height: calc(22px + 1px + var(--inset) + var(--arrow-reach)); }
 .forecast-flow { border: 1px solid var(--forecast-line); padding: var(--inset); background: var(--parchment); }
 .forecast-equation {
   --route-gap: 16px;
