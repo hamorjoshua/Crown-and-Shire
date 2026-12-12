@@ -587,6 +587,16 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* The need note and the subtotal note sit at the panel's right edge, so they open leftward. */
 .forecast-demand .popover { left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
 .forecast-demand dl { position: relative; }
+/* The need note hangs from the mark it explains, its pointer under the mark's centre. */
+@supports (anchor-name: --a) {
+  .forecast-demand .need-mark { anchor-name: --need-mark; }
+  .forecast-demand dd .popover {
+    position-anchor: --need-mark; top: calc(anchor(bottom) + 3px); margin-top: 7px;
+    right: calc(anchor(center) - 14px); left: auto;
+    /* 13px from the right border edge, the pointer measured inside the 1px border. */
+    --pointer: calc(100% - 13px) !important;
+  }
+}
 .need-trigger { min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font: inherit; line-height: inherit; }
 /* The whole need line, label and figure, opens the note. */
 .need-trigger::after { content: ''; position: absolute; inset: -6px 0 0; }
