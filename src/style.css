@@ -565,7 +565,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .route-crest { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
 .route-crest > .trust-trigger { align-self: center; }
 .route-import { min-height: 1.3em; font-size: .69rem; }
-.route-import b { padding: 1px 5px; border-radius: 8px; background: #eee4c6; color: #47432e; }
+/* Imports in a deeper tan than the routes box, exports in the surplus green, so both read as pills. */
+.route-import b { padding: 1px 5px; border-radius: 8px; background: #e3c998; color: #47432e; }
 .route-import .route-export { background: #bedaac; color: #284936; }
 /* The mark hangs to the right of the need figure, so the figure stays centred. */
 .need-figure { position: relative; }
