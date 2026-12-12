@@ -571,13 +571,16 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .route-crests { grid-template-rows: auto 44px auto; }
 .route-crest { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
 .route-crest > .trust-trigger { align-self: center; }
-.route-import { min-height: 1.3em; font-size: .69rem; }
+.route-import { font-size: .69rem; }
+/* The pill row has a fixed height with the pill centred in it, so no browser's baseline rules for buttons
+   can add space above the pills. */
+.route-crest > .route-import { align-self: start; display: flex; align-items: center; justify-content: center; height: 1.4em; line-height: 1.15; }
 /* Imports in a deeper tan than the routes box, exports in the surplus green, so both read as pills. */
 .route-import b { padding: 1px 5px; border-radius: 8px; background: #e3c998; color: #47432e; }
 .route-import .route-export { background: #bedaac; color: #284936; }
 /* Each pill opens a note beneath it; its target reaches a little past the pill without adding height. */
-.route-pill-anchor { position: relative; display: inline-block; }
-.route-pill { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font: inherit; line-height: inherit; }
+.route-pill-anchor { position: relative; display: flex; }
+.route-pill { position: relative; display: flex; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font: inherit; line-height: inherit; -webkit-appearance: none; appearance: none; }
 .route-pill::after { content: ''; position: absolute; inset: -6px -4px; }
 .route-pill-anchor .popover, .forecast-demand .popover {
   z-index: 5; inset-inline: auto; left: 50%; transform: translateX(-50%); width: max-content; max-width: 170px;
