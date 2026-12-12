@@ -378,6 +378,15 @@ function arrangeRoutes(routes) {
   return orders(routes).reduce((best, order) => better(cost(order), cost(best)) ? order : best);
 }
 
+// A rough cartographer's ribbon for the forecast box's name, to stand until it has drawn art: a band with its
+// two swallow-tailed ends tucked behind and below it, each turned under at a darker fold.
+const FORECAST_RIBBON = `<svg class="ribbon" viewBox="0 0 150 34" aria-hidden="true">
+  <path class="ribbon-tail" d="M0 10H26V32H0L8 21Z"/><path class="ribbon-tail" d="M150 10H124V32H150L142 21Z"/>
+  <path class="ribbon-fold" d="M18 24H26V32Z"/><path class="ribbon-fold" d="M132 24H124V32Z"/>
+  <rect class="ribbon-band" x="18" y="2" width="114" height="22"/>
+  <rect class="ribbon-rule" x="20.5" y="4.5" width="109" height="17"/>
+</svg>`;
+
 function forecastPanel(forecast, shire) {
   const outlook = forecast.shires[shire.id];
   const hasTrade = outlook.imports.high > 0;
@@ -429,7 +438,7 @@ function forecastPanel(forecast, shire) {
       <div class="forecast-ending">${outlook.spoilage.high && !exporting ? `<span class="forecast-spoilage">${spoilageChip(outlook.spoilage)}</span>` : ''}<span class="ending-date">End of ${dateLabel(forecast.turn)}</span>
         <span class="ending-figure">${forecastChip('ending', `${range(outlook.closing)}<span class="ending-capacity">/${range(outlook.closingCapacity)}</span>`, 'Expected On-hand', 'Expected On-hand', 'ending-chip')}</span>
       </div>
-      <span class="forecast-label" aria-hidden="true">Forecast</span>
+      <span class="forecast-label" aria-hidden="true">${FORECAST_RIBBON}<span>Forecast</span></span>
     </div>
   </section>`;
 }
