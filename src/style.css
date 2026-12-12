@@ -395,6 +395,28 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 .forecast-equation:has(.trade-operator) .trade-balance .chip-face {
   background: #f2e3c4; border: 1px solid var(--forecast-line); border-radius: 0;
 }
+.trade-head, .trade-flare { display: none; }
+/* Where anchors work, the box is the arrow's shaft: its sides run on into the arrowhead above and the flare
+   below, each exactly as wide as the box, and the box drops its top and bottom borders. */
+@supports (anchor-name: --a) {
+  .forecast-equation:has(.trade-operator):has(.trade-balance .forecast-chip) {
+    anchor-scope: --opening-figure, --harvest-figure, --trade-figure, --trade-chip;
+    .trade-balance .chip-face { anchor-name: --trade-chip; border-block: 0; padding-block: 5px; }
+    .trade-funnel { display: none; }
+    .trade-head, .trade-flare {
+      display: block; position: absolute; z-index: 2; pointer-events: none;
+      /* Inset half a pixel so each 1px outline lands on the box's own side border. */
+      left: calc(anchor(--trade-chip left) + .5px); right: calc(anchor(--trade-chip right) + .5px);
+      fill: #f2e3c4; stroke: var(--forecast-line); stroke-width: 1px;
+    }
+    .trade-head svg, .trade-flare svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .trade-head path, .trade-flare path { vector-effect: non-scaling-stroke; }
+    .trade-head { top: calc(anchor(--trade-figure bottom) + 3px); bottom: calc(anchor(--trade-chip top) - 1px); }
+    .trade-flare { top: calc(anchor(--trade-chip bottom) - 1px); bottom: calc(-1 * var(--route-gap) - 1px); }
+    .trade-flare path:not(.fill) { fill: none; }
+    .trade-flare .fill { stroke: none; }
+  }
+}
 .forecast-chip-anchor { position: relative; display: grid; justify-content: center; }
 .forecast-chip { width: max-content; border: 0; background: transparent; padding: 0; }
 .chip-face { display: inline-flex; align-items: center; gap: 3px; padding: 4px; white-space: nowrap; border-radius: 8px; font: 650 clamp(.62rem, 2.6vw,.83rem)/1.15 var(--serif); }
