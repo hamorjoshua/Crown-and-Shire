@@ -138,7 +138,7 @@ function masthead() {
       </div>` : ''}</dd></div>
       <div><dt>${icon('shield')} Legitimacy</dt><dd><span class="account-figure">${legitimacy}<small> / 100</small></span></dd></div></dl>
     <div class="clock">
-      ${SUBVIEWS.has(tab) ? button('return', 'Back', `${icon('chevron-left')}<span>Back</span>`, 'back-button') : ''}
+      ${button('return', 'Back', `${icon('chevron-left')}<span>Back</span>`, 'back-button', SUBVIEWS.has(tab) ? '' : 'disabled')}
       <div class="clock-controls" role="group" aria-label="Season controls">
         ${button('pause', state.speed ? 'Pause seasons' : 'Resume seasons',
           `<span class="pace-label">${state.speed ? 'Playing' : 'Paused'}</span>${icon(state.speed ? 'pause' : 'play')}`, 'clock-button')}
@@ -927,10 +927,11 @@ function referenceView() {
   </section>`;
 }
 
-// Every shire's charge in a row above the map: each opens that shire.
+// Every shire's charge in a row under the masthead, on every page: each opens that shire.
 function shireStrip() {
   return `<nav class="shire-strip" aria-label="Shires">${SHIRES.map(({ id, name }) =>
-    button('shire', name, charge(shireCharges[id]), 'shire-strip-button', `data-value="${id}"`)).join('')}</nav>`;
+    button('shire', name, charge(shireCharges[id]), 'shire-strip-button',
+      `data-value="${id}"${tab === 'shire' && id === selectedShire ? ' aria-current="page"' : ''}`)).join('')}</nav>`;
 }
 
 function gameViews() {
@@ -938,7 +939,7 @@ function gameViews() {
     const forecast = forecastSeason(state);
     const movements = tradeMovements();
     if (!watching) {
-      return `<div class="realm-overview"><div class="realm-main">${shireStrip()}${realmMap(forecast, movements)}</div>
+      return `<div class="realm-overview"><div class="realm-main">${realmMap(forecast, movements)}</div>
         <aside class="realm-business">
           ${courtDispatch()}
           ${attention(attentionGroups(forecast))}
@@ -996,6 +997,7 @@ function render() {
   app.innerHTML = `${header()}
     <main id="main">
       ${masthead()}
+      ${shireStrip()}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${gameViews()}
     </main>

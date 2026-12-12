@@ -123,7 +123,9 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
    202px to separate the 44px pin targets at 22% and 44% of its height. */
 /* The row of shire charges above the map: each crest a 44px target, spread evenly across the map's width. */
 .realm-main { display: grid; gap: var(--space-2); min-width: 0; }
-.shire-strip { display: flex; justify-content: space-evenly; }
+.shire-strip { display: flex; justify-content: space-evenly; margin-bottom: var(--space-2); }
+/* On a shire's own page its charge is underlined. */
+.shire-strip-button[aria-current] { box-shadow: inset 0 -2px var(--wine); border-radius: 0; padding-bottom: 4px; }
 .shire-strip-button { display: grid; place-items: center; border: 0; background: none; padding: 0; border-radius: 3px; }
 .shire-strip-button .charge { width: 30px; height: 30px; transition: translate .15s; }
 .shire-strip-button:hover .charge { translate: 0 -2px; }
@@ -311,7 +313,9 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
   display: inline-flex; align-items: center; gap: 2px; padding: 0;
   border: 0; background: none; color: var(--wine); font-weight: 650; font-size: .9rem;
 }
-.back-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.back-button:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Always in its place; greyed out where there is nowhere to go back to. */
+.back-button:disabled { color: var(--muted); opacity: .45; cursor: default; }
 .shire-panel .shire-detail { padding-inline: clamp(8px, 2.8vw, 24px); }
 .shire-forecast, .shire-orders { --forecast-ink: var(--ink); }
 .shire-forecast {
