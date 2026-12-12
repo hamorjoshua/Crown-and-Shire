@@ -51,6 +51,8 @@ try {
 }
 
 let selectedShire = 'reedmere';
+// The shire last picked on the realm map, marked in the ledger beneath it; opening a shire's page clears it.
+let mapShire;
 let selectedPetition;
 let tab = 'realm';
 let watching = false;
@@ -460,11 +462,11 @@ function realmMap(forecast, movements) {
         const works = shire.built.map((kind) => WORKS[kind].name);
         if (shire.project) works.push(`${WORKS[shire.project.kind].name} under construction`);
         const risk = forecast.shires[info.id].risk;
-        return button('shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
+        return button('map-shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
           `<span class="pin-label">${arms(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
             ${works.length ? `<span class="pin-works" aria-hidden="true">${shire.built.map((kind) => icon(WORKS[kind].icon)).join('')}${shire.project ? icon('wrench') : ''}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
-          `data-value="${info.id}" style="--x:${info.x}%;--y:${info.y}%" `);
+          `data-value="${info.id}" aria-pressed="${info.id === selectedShire}" style="--x:${info.x}%;--y:${info.y}%" `);
       }).join('')}
     </div>
     ${watching ? '' : realmLedger()}
@@ -881,7 +883,8 @@ function realmLedger() {
     const commons = remainingCommons(shire);
     totalCapacity += capacity;
     totalCommons += commons;
-    return `<tr${commons === 0 ? ' class="strained"' : ''}>
+    const classes = [commons === 0 && 'strained', shire.id === mapShire && 'map-chosen'].filter(Boolean).join(' ');
+    return `<tr${classes ? ` class="${classes}"` : ''}>
       <th scope="row">${button('shire', '', `${arms(shire.id)}<span>${shireInfo(shire.id).name}</span>`,
         'register-name', `data-value="${shire.id}"`)}</th>
       <td>${shire.homes}/${capacity}</td>
@@ -1190,8 +1193,15 @@ app.addEventListener('click', (event) => {
       syncWatchLock();
       window.scrollTo(0, 0);
       break;
+    case 'map-shire':
+      // On the map a shire is only picked out: its routes are drawn and its ledger row marked.
+      selectedShire = value;
+      mapShire = value;
+      message = `${shireInfo(value).name} shown on the map.`;
+      break;
     case 'shire':
       selectedShire = value;
+      mapShire = undefined;
       changeTab('shire', target);
       panelFocus = target.dataset.section || 'shire-heading';
       message = `${shireInfo(value).name} selected.`;
