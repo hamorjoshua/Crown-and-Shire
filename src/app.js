@@ -241,11 +241,15 @@ function tradeChip(outlook) {
 // all at fixed pixel sizes. Only the length changes, so arrows of any length look alike.
 // dir names the way the arrow points; CSS places each one from its source box's edge to its tip.
 function flowArrow(dir, className = '') {
-  return `<svg class="flow-arrow ${className}" data-dir="${dir}" aria-hidden="true"><path class="fill"/><path class="line"/></svg>`;
+  return `<svg class="flow-arrow ${className}" data-dir="${dir}" aria-hidden="true"><path class="shade" filter="url(#arrow-lift)"/><path class="fill"/><path class="line"/></svg>`;
 }
 
 const ARROW = { shaft: 3.5, flare: 9, head: 8, headLength: 9 };
 
+// The fill runs this far back into the source box, past the svg's edge, so the box's border cannot show
+// through the joint when the browser puts the box and the arrow on different device pixels. Only the
+// .shade path, which stops at the edge, casts the shadow, so the extension casts none.
+const SEAM = 1.5;
 function drawArrow(svg) {
   const { width, height } = svg.getBoundingClientRect();
   if (!width || !height) return;
@@ -268,7 +272,8 @@ function drawArrow(svg) {
     + ` L${point(along - headLength, right)} L${point(flare, right)} Q${point(.5, right)} ${point(.5, right + flare)}`;
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.querySelector('.line').setAttribute('d', line);
-  svg.querySelector('.fill').setAttribute('d', `${line} L${point(0, right + flare)} L${point(0, left - flare)} Z`);
+  svg.querySelector('.shade').setAttribute('d', `${line} L${point(0, right + flare)} L${point(0, left - flare)} Z`);
+  svg.querySelector('.fill').setAttribute('d', `${line} L${point(-SEAM, right + flare)} L${point(-SEAM, left - flare)} Z`);
 }
 
 // Down out of the box above, splitting at a curve: one branch turns left into the box beside, level with
@@ -291,7 +296,8 @@ function drawElbow(svg, width, height) {
     + ` L${n(x + shaft)} ${n(height - headLength)} L${n(x + shaft)} ${n(flare)} Q${n(x + shaft)} .5 ${n(x + shaft + flare)} .5`;
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.querySelector('.line').setAttribute('d', line);
-  svg.querySelector('.fill').setAttribute('d', `${line} L${n(x + shaft + flare)} 0 L${n(x - shaft - flare)} 0 Z`);
+  svg.querySelector('.shade').setAttribute('d', `${line} L${n(x + shaft + flare)} 0 L${n(x - shaft - flare)} 0 Z`);
+  svg.querySelector('.fill').setAttribute('d', `${line} L${n(x + shaft + flare)} ${-SEAM} L${n(x - shaft - flare)} ${-SEAM} Z`);
 }
 
 const arrowObserver = new ResizeObserver(entries => entries.forEach(({ target }) => drawArrow(target)));

@@ -349,7 +349,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
   --sum-drop: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25 / 2 + 5px + (8px + clamp(.6rem, 2.7vw, .94rem) * 1.2) / 2);
 }
 svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke: var(--forecast-line); stroke-width: 1px; }
-.flow-arrow .fill { stroke: none; }
+.flow-arrow .fill, .flow-arrow .shade { stroke: none; }
 .flow-arrow .line { fill: none; }
 /* Down from each stat into the forecast: across the 22px gap, the flow box's border and padding. */
 .local-stats .flow-arrow {
@@ -1005,16 +1005,14 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
    float above everything. */
 .shire-detail {
   --lift: 0 1px 2px rgb(70 55 30 / .16);
-  --lift-drop: drop-shadow(0 1px 1px rgb(70 55 30 / .18));
 }
 .local-stats > div, .forecast-equation::before, .forecast-demand, .forecast-routes,
 .demand-chip, .surplus-chip, .vertical-fill { box-shadow: var(--lift); }
-svg.flow-arrow { filter: var(--lift-drop); }
-/* Each arrow's shadow is cut off at the end where it leaves its box, so its blur cannot spill back over that box
-   as a faint seam. */
-svg.flow-arrow[data-dir="right"] { clip-path: inset(-6px -6px -6px 0); }
-svg.flow-arrow[data-dir="down"], svg.flow-arrow[data-dir="left-elbow"] { clip-path: inset(0 -6px -6px -6px); }
-svg.flow-arrow[data-dir="up"] { clip-path: inset(-6px -6px 0 -6px); }
+/* Each arrow's shadow (cast by its .shade path through #arrow-lift) is cut off at the end where it leaves its box,
+   so its blur cannot spill back over that box as a faint seam; the fill, unshadowed, runs on past it (SEAM). */
+svg.flow-arrow[data-dir="right"] .shade { clip-path: inset(-6px -6px -6px 0); }
+svg.flow-arrow[data-dir="down"] .shade, svg.flow-arrow[data-dir="left-elbow"] .shade { clip-path: inset(0 -6px -6px -6px); }
+svg.flow-arrow[data-dir="up"] .shade { clip-path: inset(-6px -6px 0 -6px); }
 @supports (anchor-name: --a) {
   .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
     .chip-face { box-shadow: none; }

@@ -16,6 +16,12 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- The forecast arrows' shadow, cast by each arrow's .shade path only (see drawArrow). -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="arrow-lift" x="-50%" y="-20%" width="200%" height="140%">
+        <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="rgb(70 55 30)" flood-opacity=".18" />
+      </filter>
+    </svg>
     <aside id="receipts" aria-label="Recent decisions" hidden></aside>
     <div id="announcement" class="sr-only" role="status"></div>
     <script type="module" src="/src/app.js"></script>
