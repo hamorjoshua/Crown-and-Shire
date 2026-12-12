@@ -466,7 +466,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-equation .trade-balance:has(.surplus-chip) .popover { left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
 }
 /* With a surplus, the routes end flush with the green box, leaving room for the surplus arrow to come in. */
-.forecast-flow:has(.export-arrow) .forecast-routes { margin-left: max(0px, var(--green-end) - var(--route-width)); }
+/* Its right edge is where the green box ends when the shire trades, even when this green box is shorter. */
+.forecast-flow:has(.export-arrow) .forecast-routes { margin-left: max(0px, 75% - var(--route-width)); }
 /* With trade, the balance becomes a box on the trade arrow, in the row beneath the forecast box, centred on
    the trade figure as the arrow is. Box and arrow share one outline: the box's border
    is drawn beneath the arrow, so the arrow's fill hides it where the arrow passes, and the box's fill and
