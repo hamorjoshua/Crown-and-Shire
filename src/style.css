@@ -378,8 +378,17 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .shire-forecast, .shire-orders { --forecast-ink: var(--ink); }
 .shire-forecast {
   --tracks: 21% 4% 25% 6% 19% 5% 20%;
-  --forecast-line: #bdbba6;
-  --parchment: #f7f3e7;
+  /* Each arrow uses the paper and outline of the box it leaves. */
+  --forecast-line: #a99066;
+  --parchment: #fffbef;
+  --supply: #e4e8ce;
+  --supply-line: #808854;
+  --trade: #dce6e7;
+  --trade-line: #638290;
+  --trade-ink: #253f51;
+  --surplus: #d1e3cf;
+  --surplus-line: #627e56;
+  --surplus-ink: #29482a;
   --inset: clamp(5px, 1.7vw, 14px);
   max-width: 680px; margin-inline: auto;
 }
@@ -396,16 +405,19 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .local-stats > div:nth-child(2) { grid-column: 3; margin-inline: 2%; }
 .local-stats > div:last-child { grid-column: 7; margin-inline: -3%; }
 .nowrap { white-space: nowrap; }
-.local-stats dt, .forecast-equation dt { font-size: clamp(.63rem, 2.65vw, .88rem); line-height: 1.22; }
+.local-stats dt, .forecast-equation dt {
+  font-size: clamp(.63rem, 2.65vw, .88rem); line-height: 1.22; font-weight: 600; letter-spacing: -.012em;
+}
+.forecast-equation dt, .supply-operator, .trade-operator { color: #415334; }
 /* A long label may use all but 1px of the side padding, so it stays centred, and breaks at its soft hyphen only
    when it would otherwise touch the border. */
-.local-stats dt { margin-inline: -5px; }
+.local-stats dt { margin-inline: -5px; color: #564a37; }
 .local-stats dd { display: flex; justify-content: center; align-items: center; gap: 3px; margin-top: 5px; }
 .local-stats strong { font: 650 clamp(.98rem, 4.6vw, 1.75rem)/1 var(--serif); }
-.local-stats small { font-size: .55em; }
+.local-stats small { font-size: .55em; font-weight: 480; color: #71634e; }
 .vertical-fill {
-  display: inline-block; flex: none; width: 7px; height: 24px; border: 1px solid #637567;
-  background: linear-gradient(to top, #5b6b3c var(--fill), #f8f5e8 var(--fill));
+  display: inline-block; flex: none; width: 7px; height: 24px; border: 1px solid #758060;
+  background: linear-gradient(to top, #54683f var(--fill), #fffcf3 var(--fill));
 }
 /* Forecast arrows (drawn by drawArrow): each starts on its source box's border, in that box's colour, and its
    head overlaps the box it points into by --arrow-reach. --arrow-width is the flare's full span. */
@@ -416,7 +428,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
   --sum-drop: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25 / 2 + 5px + (8px + clamp(.6rem, 2.7vw, .94rem) * 1.2) / 2);
 }
 svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke: var(--forecast-line); stroke-width: 1px; }
-.flow-arrow .fill, .flow-arrow .shade { stroke: none; }
+.flow-arrow .fill { stroke: none; }
 .flow-arrow .line { fill: none; }
 /* Down from each stat into the forecast: across the 22px gap, the flow box's border and padding. */
 .local-stats .flow-arrow {
@@ -426,13 +438,13 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 }
 /* Households points into the need box, which is not lowered. */
 .local-stats > div:last-child .flow-arrow { height: calc(22px + 1px + var(--inset) + var(--arrow-reach)); }
-.forecast-flow { border: 1px solid var(--forecast-line); padding: var(--inset); background: var(--parchment); }
+.forecast-flow { border: 1px solid #c3b494; padding: var(--inset); background: #f8f2e3; }
 /* The box's name sits on its bottom rule, centred, hanging mostly below it so the closing row above keeps its room. */
 .forecast-flow { position: relative; margin-bottom: 18px; }
 .forecast-label {
   position: absolute; left: 50%; bottom: 0; translate: -50% 70%; z-index: 2;
-  padding: 3px 10px; border: 1px solid var(--forecast-line); background: var(--parchment);
-  color: #5a513d; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2; white-space: nowrap;
+  padding: 3px 10px; border: 1px solid #b8a583; background: #f1e7d1;
+  color: #5c4930; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2; white-space: nowrap;
 }
 .forecast-equation {
   --route-gap: 16px;
@@ -447,7 +459,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-flow:not(:has(.trade-operator)) { --green-end: calc(50% + 8px); }
 .forecast-equation::before {
   content: ''; grid-area: 1 / 1 / 3 / 6; align-self: stretch;
-  background: #e4e8d4; border: 1px solid var(--forecast-line); z-index: -1;
+  background: var(--supply); border: 1px solid var(--supply-line); z-index: -1;
 }
 .forecast-equation:not(:has(.trade-operator))::before { grid-column: 1 / 4; margin-right: -8px; }
 .supply-opening, .supply-harvest, .supply-trade, .forecast-demand { padding-top: 9px; }
@@ -491,7 +503,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   grid-area: 1 / 6; position: relative; line-height: var(--line);
 }
 .demand-arrow svg {
-  position: absolute; z-index: 1; left: -1px; fill: #e4e8d4;
+  position: absolute; z-index: 1; left: -1px; fill: var(--supply); stroke: var(--supply-line);
   top: calc(9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--arrow-width)) / 2);
   width: calc(100% + 1px + var(--arrow-reach)); height: var(--arrow-width);
 }
@@ -512,15 +524,24 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-equation:not(:has(.trade-operator)) .demand-arrow svg { position: static; width: 100%; height: 100%; }
   .forecast-equation:not(:has(.trade-operator)) .demand-arrow { grid-column: auto; }
 }
-.forecast-demand { grid-area: 1 / 7 / 4; margin-top: calc(-1 * var(--sum-drop)); border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
+/* The same risk mark drives the need box and its outgoing arrow. */
+.forecast-equation:has(.need-short) { --need: #f4d6c8; --need-line: #b65d42; --need-ink: #852f1d; }
+.forecast-equation:has(.need-at-risk) { --need: #f7dfa8; --need-line: #b4822d; --need-ink: #754407; }
+.forecast-equation:has(.need-secure) { --need: #d4e6d2; --need-line: #5e845b; --need-ink: #294c29; }
+.forecast-demand {
+  grid-area: 1 / 7 / 4; margin-top: calc(-1 * var(--sum-drop)); padding-bottom: 6px;
+  border: 1px solid var(--need-line); background: var(--need);
+}
+.forecast-demand dt, .need-trigger { color: var(--need-ink); }
 /* The supply total sits under the need it is measured against. */
 .supply-subtotal {
   display: inline-block; margin: 4px 2px 0;
-  padding: 4px; background: #fbf6e6; white-space: nowrap;
+  padding: 4px; background: #fffaf0; white-space: nowrap; border-radius: 2px; box-shadow: inset 0 0 0 1px #88623940;
   font: 650 clamp(.6rem, 2.7vw, .94rem)/1.2 var(--serif);
 }
 .harvest-modifiers { grid-area: 2 / 3; display: grid; gap: 4px; padding-block: 4px 8px; }
-.trade-balance { grid-area: 2 / 4; }
+.trade-balance { grid-area: 2 / 4; --forecast-line: var(--trade-line); }
+.surplus-chip, .forecast-spoilage { --forecast-line: var(--surplus-line); }
 /* With no harvest notes the green box closes 6px under the figures. */
 .forecast-equation:not(:has(.harvest-modifiers .forecast-chip)) { grid-template-rows: auto 6px 1fr; }
 /* A demand the shire cannot meet by trade has no arrow to ride: it is a bordered box centred in the gap between
@@ -541,7 +562,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-demand { anchor-name: --need-box; }
   .surplus-chip { anchor-name: --surplus-face, --export-face; border: 1px solid var(--forecast-line); }
   .surplus-arrow {
-    display: block; position: absolute; z-index: 1; width: var(--arrow-width); fill: #ebc8ba;
+    display: block; position: absolute; z-index: 1; width: var(--arrow-width); fill: var(--need); --forecast-line: var(--need-line);
     left: anchor(--need-box center); translate: -50% 0;
     top: calc(anchor(--need-box bottom) - 1px); bottom: anchor(--surplus-face top);
   }
@@ -559,7 +580,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-flow:has(.export-arrow) .forecast-routes { anchor-name: --routes-box; }
   .forecast-flow:has(.export-arrow) .route-ribbon:first-child .trust-trigger { anchor-name: --route-ribbon; }
   .export-arrow {
-    display: block; position: absolute; z-index: 3; fill: #bedaac;
+    display: block; position: absolute; z-index: 3; fill: var(--surplus); --forecast-line: var(--surplus-line);
     top: calc(anchor(--export-face bottom) - 1px);
     left: calc(anchor(--routes-box right) - var(--arrow-reach));
     right: calc(anchor(--export-face center) - var(--arrow-width) / 2);
@@ -582,7 +603,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   }
   .forecast-flow:has(.export-arrow) .spoilage-chip {
     position: relative; z-index: 4; anchor-name: --spoilage-face; border-radius: 0;
-    border: 1px solid transparent; background: #bedaac padding-box; color: #284936;
+    border: 1px solid transparent; background: var(--surplus) padding-box; color: var(--surplus-ink);
   }
   .forecast-flow:has(.export-arrow) .forecast-spoilage .popover { z-index: 5; left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
   .forecast-flow:has(.export-arrow) .forecast-spoilage::before {
@@ -621,7 +642,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .trade-balance:has(.demand-chip) { grid-area: 3 / 5 / 4 / 6; margin: 10px 0 0; }
 }
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) .chip-face {
-  position: relative; z-index: 2; background: #f2e3c4; border: 1px solid var(--forecast-line); border-radius: 0;
+  position: relative; z-index: 2; border: 1px solid var(--forecast-line); border-radius: 0;
 }
 @supports (anchor-name: --a) {
   .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
@@ -638,15 +659,15 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-chip-anchor { position: relative; display: grid; justify-content: center; }
 /* Chips are as tall as they look (still a 24px target), so they add no hidden height to the forecast. */
 .forecast-chip { width: max-content; min-width: 0; min-height: 24px; border: 0; background: transparent; padding: 0; }
-.chip-face { display: inline-flex; align-items: center; gap: 3px; padding: 4px; white-space: nowrap; border-radius: 8px; font: 650 clamp(.62rem, 2.6vw,.83rem)/1.15 var(--serif); }
+.chip-face { display: inline-flex; align-items: center; gap: 3px; padding: 4px; white-space: nowrap; border-radius: 3px; font: 650 clamp(.62rem, 2.6vw,.83rem)/1.15 var(--serif); }
 .chip-face svg { width: 13px; height: 13px; stroke-width: 2; }
-.risk-chip { background: #e5c9b6; color: #583625; }
-.buff-chip, .surplus-chip { color: #284936; background: #bedaac; }
-.demand-chip { color: #5b462a; background: #ead4b7; }
+.risk-chip { background: #edd6c6; color: #813d28; }
+.buff-chip, .surplus-chip { color: var(--surplus-ink); background: var(--surplus); }
+.demand-chip { color: var(--trade-ink); background: var(--trade); }
 .demand-chip, .surplus-chip { border-radius: 0; }
 .forecast-chip-anchor .popover { z-index: 2; inset-inline: auto; left: 50%; transform: translateX(-50%); width: 170px; }
 /* Up from the routes' top border to just under the trade figure. */
-.trade-funnel { position: absolute; z-index: 1; left: 63.6%; translate: -50% 0; width: var(--arrow-width); top: calc(var(--sum-drop) + 12px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + clamp(.93rem, 3.8vw, 1.46rem) * 1.25); bottom: calc(-1 * var(--route-gap) - 1px); fill: #f2e3c4; }
+.trade-funnel { position: absolute; z-index: 1; left: 63.6%; translate: -50% 0; width: var(--arrow-width); top: calc(var(--sum-drop) + 12px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + clamp(.93rem, 3.8vw, 1.46rem) * 1.25); bottom: calc(-1 * var(--route-gap) - 1px); fill: var(--trade); --forecast-line: var(--trade-line); }
 .trade-funnel svg { width: 100%; height: 100%; }
 .route-band {
   --route-width: min(100%, calc(var(--columns) * clamp(53px, 15vw, 77px) + 8px));
@@ -659,7 +680,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   width: var(--route-width); margin-left: clamp(0px, 63.6% - var(--route-width) / 2, 100% - var(--route-width));
   /* Each ribbon is centred in its column with its trust bar hanging 10px to its right, so the right padding is
      10px more than the left, and the row of ribbons and bars sits evenly in the box. */
-  background: #f2e3c4; border: 1px solid var(--forecast-line); padding: 5px 12px 5px 2px;
+  background: var(--trade); border: 1px solid var(--trade-line); padding: 5px 12px 5px 2px;
 }
 .route-ribbons, .order-row { position: relative; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
 /* Each route spans the three shared rows (import figure, ribbon, name), so every name sits on one baseline
@@ -674,9 +695,9 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .route-import { font-size: .69rem; }
 /* Each pill is centred in that set row. */
 .route-ribbon > .route-import { align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 0; line-height: 1.15; }
-/* Imports in a deeper tan than the routes box, exports in the surplus green, so both read as pills. */
-.route-import b { padding: 1px 5px; border-radius: 8px; background: #e3c998; color: #47432e; }
-.route-import .route-export { background: #bedaac; color: #284936; }
+/* Imports follow the blue trade arrow, exports the green surplus arrow. */
+.route-import b { padding: 1px 5px; border-radius: 3px; background: #36596b; color: #fffaf0; }
+.route-import .route-export { background: #456247; }
 /* Each pill opens a note beneath it; its target reaches a little past the pill without adding height. */
 .route-pill-anchor { position: relative; display: flex; }
 .route-pill { position: relative; display: flex; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font: inherit; line-height: inherit; -webkit-appearance: none; appearance: none; }
@@ -708,19 +729,19 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* The mark hangs to the right of the need figure, so the figure stays centred. */
 .need-figure { position: relative; }
 .need-mark { position: absolute; left: calc(100% + 3px); top: 50%; translate: 0 -50%; font: 700 .8em/1 system-ui, sans-serif; }
-.need-secure { color: #3d6b45; }
-.need-short { color: #9a3b2a; }
-.need-at-risk { color: #8a6416; }
 .trust-trigger {
   /* Left padding matches the trust bar and its gap, so the ribbon itself is centred under its import figure. */
   display: flex; align-items: center; justify-content: center; gap: 4px;
   padding: 0 0 0 10px; border: 0; background: none;
 }
 .trust-trigger .shire-mark { width: clamp(22px, 6vw, 36px); height: clamp(25px, 7vw, 38px); }
-.trust-trigger .vertical-fill { width: 6px; height: clamp(22px, 6vw, 29px); }
-.route-name { white-space: nowrap; font-size: clamp(.63rem, 2.46vw, .85rem); line-height: 1.1; overflow-wrap: anywhere; }
+.trust-trigger .vertical-fill {
+  width: 6px; height: clamp(22px, 6vw, 29px); border-color: #5a7885;
+  background: linear-gradient(to top, #426579 var(--fill), #faf9ef var(--fill));
+}
+.route-name { font-weight: 500; letter-spacing: -.012em; color: var(--trade-ink); white-space: nowrap; font-size: clamp(.63rem, 2.46vw, .85rem); line-height: 1.1; overflow-wrap: anywhere; }
 /* Five names share a narrow row, so on small screens they run a touch smaller and tighter. */
-[style*="--columns:5"] .route-name { font-size: clamp(.56rem, 2.3vw, .85rem); letter-spacing: -.01em; }
+[style*="--columns:5"] .route-name { font-size: clamp(.56rem, 2.3vw, .85rem); }
 .forecast-ending { padding-top: 6px; font-size: clamp(.72rem, 2.85vw, .91rem); }
 /* Without a surplus arrow to ride, spoilage opens the season's closing row, at its left end. */
 .forecast-ending .forecast-spoilage { margin-right: auto; }
@@ -733,11 +754,11 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   border-top: 1px solid var(--line); margin-top: 6px;
 }
 .forecast-ending > span { white-space: nowrap; }
-.ending-date { color: var(--muted); }
+.ending-date { color: #5c5040; font-weight: 500; }
 .ending-figure { display: inline-flex; align-items: center; gap: 3px; }
 .ending-figure .forecast-chip-anchor { justify-content: end; }
-.ending-capacity { font-size: .85em; font-weight: 500; color: var(--muted); }
-.ending-chip { padding: 2px 8px; gap: 0; border-radius: 999px; background: #eee8d5; color: inherit; font-family: inherit; font-size: 1em; font-weight: 700; line-height: 1.25; }
+.ending-capacity { font-size: .85em; font-weight: 500; color: #66573e; }
+.ending-chip { padding: 2px 8px; gap: 0; border-radius: 3px; background: #e8ddc4; color: #392c1b; font-family: inherit; font-size: 1em; font-weight: 700; line-height: 1.25; }
 .ending-figure .popover { left: auto; right: 0; transform: none; width: max-content; max-width: 170px; z-index: 5; --pointer: calc(100% - 20px) !important; }
 .shire-orders { padding-block: 12px; text-align: center; }
 .shire-orders h3 { margin-bottom: 5px; }
@@ -1156,27 +1177,6 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
   .site-header { padding-top: calc(env(safe-area-inset-top) + 28px); }
 }
 
-/* A soft warm shadow lifts what is outlined (boxes, bordered chips, bars, arrows) off the page; unbordered
-   pills and figures stay flat. Where a box shares its outline with an arrow, the shadow goes on the outline
-   drawn beneath the arrow, so the arrow's fill covers it where the two meet. Notes cast a deeper one, as they
-   float above everything. */
-.shire-detail {
-  --lift: 0 1px 2px rgb(70 55 30 / .16);
-}
-.local-stats > div, .forecast-equation::before, .forecast-demand, .forecast-routes,
-.demand-chip, .surplus-chip, .vertical-fill { box-shadow: var(--lift); }
-/* Each arrow's shadow (cast by its .shade path through #arrow-lift) is cut off at the end where it leaves its box,
-   so its blur cannot spill back over that box as a faint seam; the fill, unshadowed, runs on past it (SEAM). */
-svg.flow-arrow[data-dir="right"] .shade { clip-path: inset(-6px -6px -6px 0); }
-svg.flow-arrow[data-dir="down"] .shade, svg.flow-arrow[data-dir="left-elbow"] .shade { clip-path: inset(0 -6px -6px -6px); }
-svg.flow-arrow[data-dir="up"] .shade { clip-path: inset(-6px -6px 0 -6px); }
-@supports (anchor-name: --a) {
-  .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
-    .chip-face { box-shadow: none; }
-    .forecast-chip::before { box-shadow: var(--lift); }
-  }
-  .forecast-flow:has(.export-arrow) .forecast-spoilage::before { box-shadow: var(--lift); }
-}
 .popover:not(.route-ribbon > .popover), .route-ribbon > .popover .popover-content { box-shadow: 0 3px 10px rgb(50 40 20 / .2); }
 
 /* Shire header: status over the banner; land and reeve cards under the forecast */
