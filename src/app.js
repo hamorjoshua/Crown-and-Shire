@@ -21,7 +21,6 @@ const TABS = [
   ['council', 'Council', 'landmark'], ['chronicle', 'Chronicle', 'book-open'],
 ];
 
-const SEASON_ICONS = ['season-sprout', 'season-sun', 'season-wheat', 'season-snowflake'];
 const WEATHER_ICONS = { mild: 'sun', rain: 'cloud-rain', dry: 'sun', frost: 'snowflake', flood: 'waves' };
 
 const app = document.querySelector('#app');
@@ -390,8 +389,8 @@ function forecastPanel(forecast, shire) {
       </section></div>
       ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="export-arrow">${flowArrow('left-elbow')}</div>` : ''}
       ${outlook.spoilage.high ? `<div class="forecast-spoilage">${spoilageChip(outlook.spoilage)}</div>` : ''}
-      <div class="forecast-ending"><p>${icon(SEASON_ICONS[forecast.turn % 4])} Expected on-hand at end of ${dateLabel(forecast.turn)}</p>
-        <span class="ending-figure"><strong>${range(outlook.closing)}</strong> <span class="ending-capacity">/${range(outlook.closingCapacity)}</span></span>
+      <div class="forecast-ending"><span class="ending-date">End of ${dateLabel(forecast.turn)}</span>
+        <span class="ending-figure">${forecastChip('ending', range(outlook.closing), 'Expected On-hand', 'Expected On-hand', 'ending-chip')}<span class="ending-capacity">/${range(outlook.closingCapacity)}</span></span>
       </div>
     </div>
   </section>`;

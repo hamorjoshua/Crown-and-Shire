@@ -478,7 +478,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-flow:has(.export-arrow) .ending-figure {
     display: flex; flex: none; flex-direction: column; align-items: center; width: 20%; line-height: 1.15;
   }
-  .forecast-flow:has(.export-arrow) .ending-figure strong { anchor-name: --ending-figure; }
+  .forecast-flow:has(.export-arrow) .ending-chip { anchor-name: --ending-figure; }
+  .forecast-flow:has(.export-arrow) .ending-figure .forecast-chip-anchor { justify-content: center; }
   .forecast-flow:has(.export-arrow) .forecast-ending { margin-top: 12px; }
   .forecast-flow:has(.export-arrow) .ending-capacity { font-size: .85em; color: var(--muted); }
   /* Spoilage is taken on the way down, so it is a box on the arrow in its colour, sharing its outline the way
@@ -597,13 +598,17 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-spoilage .forecast-chip-anchor { justify-content: start; }
 .forecast-spoilage .popover { left: 0; transform: none; --pointer: 20px !important; }
 .spoilage-chip { color: #5d5a4b; background: #eee8d5; border-radius: 3px; }
+/* The closing figure is a pill, named by the date before it; the pill explains itself on a tap. */
 .forecast-ending {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 5px;
+  display: flex; justify-content: flex-end; align-items: center; gap: 6px;
   border-top: 1px solid var(--line); margin-top: 6px;
 }
-.forecast-ending p { line-height: 1.25; }
 .forecast-ending > span { white-space: nowrap; }
-.forecast-ending svg { width: 13px; height: 13px; }
+.ending-date { color: var(--muted); }
+.ending-figure { display: inline-flex; align-items: center; gap: 3px; }
+.ending-figure .forecast-chip-anchor { justify-content: end; }
+.ending-chip { padding: 2px 9px; border-radius: 999px; background: #eee8d5; color: inherit; font-family: inherit; font-size: 1em; font-weight: 700; line-height: 1.25; }
+.forecast-ending .popover { left: auto; right: 0; transform: none; width: max-content; max-width: 170px; z-index: 5; --pointer: calc(100% - 20px) !important; }
 .shire-orders { padding-block: 12px; text-align: center; }
 .shire-orders h3 { margin-bottom: 5px; }
 .royal-orders { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: var(--space-3); }
