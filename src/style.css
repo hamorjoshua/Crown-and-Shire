@@ -120,7 +120,8 @@ h1 { font: 500 min(12cqi, 3.4rem)/1.07 var(--serif); letter-spacing: -.055em; ma
 .clock-button:hover::before { background: var(--band); }
 .clock-button[aria-pressed="true"] { color: var(--surface); }
 .clock-button[aria-pressed="true"]::before { background: var(--umber); border-color: var(--umber); }
-.clock-progress { position: absolute; inset: auto 0 0; height: 2px; background: var(--line); }
+/* A one-pixel track keeps the two-pixel season fill distinct. */
+.clock-progress { position: absolute; inset: auto 0 0; height: 2px; background: linear-gradient(transparent 1px, var(--hairline) 1px); }
 .clock-progress > div { height: 100%; background: #9e5932; transition: width .2s linear; }
 
 .panel { min-width: 0; border: 1px solid var(--line); border-radius: 0; background: var(--surface); }
@@ -961,7 +962,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .crown-accounts dt { font-size: 12.25px; }
   .crown-accounts dd { font-size: 1.02rem; margin: 0; }
   .crown-accounts dd small { font-size: .72rem; }
-  .clock { min-width: 0; grid-column: 1 / -1; gap: var(--space-1); padding: 0; border: 0; border-top: 1px solid var(--line); }
+  .clock { min-width: 0; grid-column: 1 / -1; gap: var(--space-1); padding: 0; border: 0; border-top: 1px solid var(--hairline); }
   .back-button { margin-right: auto; }
   .realm-business, .watch-grid, .petition-grid, .council-grid { grid-template-columns: minmax(0, 1fr); }
   .realm-map { aspect-ratio: 1.4; }
