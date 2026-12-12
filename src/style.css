@@ -12,7 +12,7 @@
   --hairline: #e2d7c3;
   --forest: #495639;
   --wine: #983e28;
-  --vellum: url('./art/vellum.webp');
+  --paper-grain: url('./art/vellum.webp') 0 0 / 108px 108px repeat;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -794,7 +794,12 @@ html:has(.away-layer) { overflow: hidden; }
 .commission-picker .setting-button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-content: start; text-align: left; background: #e9e6d1; font: 540 1rem/1.15 var(--serif); }
 .commission-picker .block-print { width: clamp(52px, 6.5vw, 80px); height: 62px; }
 /* Flat bookcloth navigation and warm paper for the working pages. */
-body { background: var(--vellum), var(--ground); }
+/* A wash close to each stock's average colour softens the grain without
+   lightening the page. Leave more fibre visible on correspondence. */
+body, .panel-header, .dispatch, .petition-paper {
+  background: linear-gradient(var(--paper-wash), var(--paper-wash)), var(--paper-grain) var(--paper-stock);
+}
+body { --paper-stock: var(--ground); --paper-wash: rgb(243 237 224 / .44); }
 .site-header { background: var(--surface); color: var(--ink); border-top: 3px solid var(--umber); border-bottom: 1px solid var(--frame); }
 .header-inner::after { height: 1px; background: var(--line); }
 .wordmark { color: var(--ink); }
@@ -807,7 +812,11 @@ body { background: var(--vellum), var(--ground); }
 .tool:hover, .tool[aria-current] { color: var(--wine); background: var(--band); }
 .dateline { color: var(--wine); }
 .panel { border-color: var(--line); }
-.panel-header { position: relative; background: var(--vellum), var(--band); border-bottom: 1px solid var(--line); }
+.panel-header {
+  --paper-stock: var(--band);
+  --paper-wash: rgb(233 223 202 / .44);
+  position: relative; border-bottom: 1px solid var(--line);
+}
 .panel-header .text-button, .panel-header .docket-count { color: var(--wine); }
 .docket-count { font-variant-numeric: tabular-nums; }
 button.primary, .watch-button.chosen, .away-toggle[aria-pressed="true"] { background: var(--wine); color: var(--surface); border-color: var(--wine); }
@@ -820,7 +829,7 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #805221
 .status i { border-radius: 0; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
 .status.thriving { background: #e0e8d2; border-color: #91a081; }
 .status.strained { background: #f2e0d4; border-color: #b7927c; }
-.dispatch, .petition-paper { background: var(--vellum), var(--surface); }
+.dispatch, .petition-paper { --paper-stock: var(--surface); --paper-wash: rgb(249 244 233 / .30); }
 .petition-paper { border-bottom: 4px double #a78a61; }
 .petition-subject { color: #783f31; }
 .dispatch-order { border-top: 3px double #c2ad87; }
