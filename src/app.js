@@ -929,10 +929,9 @@ function referenceView() {
   </section>`;
 }
 
-// Every shire's charge in a row under the masthead, on every page: each opens that shire.
 function shireStrip() {
   return `<nav class="shire-strip" aria-label="Shires">${SHIRES.map(({ id, name }) =>
-    button('shire', name, charge(shireCharges[id]), 'shire-strip-button',
+    button('shire', name, `${print(`shire-index/${id}`)}<span>${name}</span>`, 'shire-strip-button',
       `data-value="${id}"${tab === 'shire' && id === selectedShire ? ' aria-current="page"' : ''}`)).join('')}</nav>`;
 }
 
@@ -995,6 +994,8 @@ const focusKey = control => control && [control.tagName, ...['action', 'value', 
 
 function render() {
   const focused = focusKey(document.activeElement?.closest('[data-action]'));
+  const previousStrip = app.querySelector('.shire-strip');
+  const stripScroll = previousStrip?.scrollLeft ?? 0;
   const oldEnvironment = app.querySelector('.map-environment');
   app.innerHTML = `${header()}
     <main id="main">
@@ -1004,6 +1005,16 @@ function render() {
       ${gameViews()}
     </main>
     ${absenceNotice()}`;
+  // Preserve a narrow screen's scroll position across seasons. Reveal a newly opened shire
+  // even when the player reached it from a link elsewhere on the page.
+  const stripNav = app.querySelector('.shire-strip');
+  const current = stripNav.querySelector('[aria-current]');
+  if (current && current.dataset.value !== previousStrip?.querySelector('[aria-current]')?.dataset.value) {
+    const left = current.offsetLeft;
+    stripNav.scrollLeft = Math.min(left, Math.max(stripScroll, left + current.offsetWidth - stripNav.clientWidth));
+  } else if (stripScroll) {
+    stripNav.scrollLeft = stripScroll;
+  }
   // While the away report is open, the rest of the page is out of reach, and focus starts on its button.
   const report = app.querySelector('.away-layer');
   for (const part of app.children) if (part !== report) part.inert = Boolean(report);

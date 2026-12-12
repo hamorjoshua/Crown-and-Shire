@@ -22,6 +22,7 @@
   --panel-inset: var(--space-4);
   --heading-inset: var(--space-5);
   --mobile-tab-height: 64px;
+  --shire-strip-height: 58px;
   /* The tab bar sits down into the home-indicator area, keeping 16px clear of the bottom edge on Face ID iPhones. */
   --nav-bottom: max(var(--space-1), calc(env(safe-area-inset-bottom) - 18px));
   --mobile-nav-height: calc(var(--mobile-tab-height) + 3px + var(--nav-bottom));
@@ -136,20 +137,28 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .watch-grid { grid-template-columns: minmax(0, 1.95fr) minmax(290px, 1fr); }
 .realm-overview { max-width: 920px; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
 .realm-business { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-4); }
+.realm-main { display: grid; gap: var(--space-2); min-width: 0; }
+.shire-strip {
+  position: relative; display: flex; max-width: 720px; height: var(--shire-strip-height); margin: 0 auto var(--space-2);
+  overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-inline: contain;
+}
+.shire-strip-button {
+  position: relative; flex: 1 0 auto; display: grid; place-items: center; align-content: center; gap: 1px;
+  padding: 4px 4px 5px; border: 0; border-radius: 0; background: none; scroll-snap-align: center;
+  color: #402e21; font: 500 clamp(10px, 2.57vw, 12px)/1.18 var(--serif); letter-spacing: -.028em; white-space: nowrap;
+}
+.shire-strip-button .block-print { width: 35px; height: 35px; }
+.shire-strip-button:focus-visible { outline-offset: -3px; }
+.shire-strip-button[aria-current] { color: var(--wine); background: linear-gradient(0deg, #c4904722, transparent); }
+.shire-strip-button[aria-current]::after {
+  content: ''; position: absolute; bottom: 0; inset-inline: 8%; height: 2px; background: currentColor;
+}
 /* Reserve space for both headers and the ledger. The map needs at least
    202px to separate the 44px pin targets at 22% and 44% of its height. */
-/* The row of shire charges above the map: each crest a 44px target, spread evenly across the map's width. */
-.realm-main { display: grid; gap: var(--space-2); min-width: 0; }
-.shire-strip { display: flex; justify-content: space-evenly; margin-bottom: var(--space-2); }
-/* On a shire's own page its charge is underlined. */
-.shire-strip-button[aria-current] { box-shadow: inset 0 -2px var(--wine); border-radius: 0; padding-bottom: 4px; }
-.shire-strip-button { display: grid; place-items: center; border: 0; background: none; padding: 0; border-radius: 3px; }
-.shire-strip-button .charge { width: 30px; height: 30px; transition: translate .15s; }
-.shire-strip-button:hover .charge { translate: 0 -2px; }
 .realm-overview .realm-map {
   --reserved-height: 530px;
   /* The shire row's height is reserved too, so the map and ledger still fit the screen. */
-  max-height: max(202px, calc(100svh - var(--reserved-height) - 44px - var(--space-2) - env(safe-area-inset-top)));
+  max-height: max(202px, calc(100svh - var(--reserved-height) - var(--shire-strip-height) - var(--space-2) - env(safe-area-inset-top)));
   background-size: cover;
 }
 .attention-list .disclosure { border-top: none; }
@@ -1013,6 +1022,9 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .clock-toggle { width: 74px; margin-right: 2px; }
   .clock-advance { min-width: 72px; margin-left: 7px; padding-inline: 5px; }
 }
+@media (max-width: 400px) {
+  .shire-strip-button { padding-inline: 3px; }
+}
 @media (max-width: 380px) {
   .page-title { gap: 5px; }
   .dateline { font-size: 9.5px; }
@@ -1024,6 +1036,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .pin-label { font-size: .71rem; }
 }
 @media (max-width: 365px) {
+  .shire-strip-button { min-width: 72px; font-size: 11px; }
   .back-button span { display: none; }
   .clock-toggle { width: 62px; gap: 2px; font-size: 12px; }
   .clock-advance { min-width: 65px; margin-left: 5px; padding-inline: 4px; font-size: 12px; }
