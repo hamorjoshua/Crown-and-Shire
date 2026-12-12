@@ -315,7 +315,8 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .local-stats, .forecast-equation { display: grid; grid-template-columns: var(--tracks); text-align: center; }
 .local-stats { margin: 0 calc(1px + var(--inset)) 22px; }
 .local-stats > div {
-  position: relative; z-index: 1; padding: 7px 1px; border: 1px solid var(--forecast-line);
+  /* Above the forecast row (z-index 2), so the arrows' heads overlap it. */
+  position: relative; z-index: 3; padding: 7px 1px; border: 1px solid var(--forecast-line);
   background: var(--parchment); align-content: center;
 }
 .local-stats > div:first-child { margin-inline: -3%; }
@@ -329,10 +330,16 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
   display: inline-block; flex: none; width: 7px; height: 24px; border: 1px solid #637567;
   background: linear-gradient(to top, #5b6b3c var(--fill), #f8f5e8 var(--fill));
 }
-svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--forecast-line); stroke-width: 1px; }
-.forecast-funnel path { vector-effect: non-scaling-stroke; }
-.local-stats .forecast-funnel {
-  position: absolute; left: -1px; top: 100%; width: calc(100% + 2px); height: calc(26px + var(--inset)); pointer-events: none;
+/* Forecast arrows (drawn by drawArrow): each starts on its source box's border, in that box's colour, and its
+   head overlaps the box it points into by --arrow-reach. --arrow-width is the flare's full span. */
+.shire-forecast { --arrow-width: 26px; --arrow-reach: 8px; }
+svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke: var(--forecast-line); stroke-width: 1px; }
+.flow-arrow .fill { stroke: none; }
+.flow-arrow .line { fill: none; }
+/* Down from each stat into the forecast: across the 22px gap, the flow box's border and padding. */
+.local-stats .flow-arrow {
+  position: absolute; left: 50%; translate: -50% 0; top: calc(100% - 1px); fill: var(--parchment);
+  width: var(--arrow-width); height: calc(1px + 22px + 1px + var(--inset) + var(--arrow-reach));
 }
 .forecast-flow { border: 1px solid var(--forecast-line); padding: var(--inset); background: var(--parchment); }
 .forecast-equation {
@@ -376,15 +383,14 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 /* Supply flows into need: the arrow flares out of the forecast box in its colour, sharing its outline, and its
    head overlaps the need box. It is centred on the figures' line. */
 .demand-arrow {
-  --line: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25); --height: clamp(30px, 9vw, 46px); --reach: clamp(10px, 2.8vw, 14px);
+  --line: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25);
   grid-area: 1 / 6; position: relative; line-height: var(--line);
 }
 .demand-arrow svg {
-  position: absolute; z-index: 1; left: -1px; right: calc(-1 * var(--reach));
-  top: calc(9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--height)) / 2); width: calc(100% + 1px + var(--reach)); height: var(--height);
-  overflow: visible; fill: #e4e8d4; stroke: var(--forecast-line); stroke-width: 1px;
+  position: absolute; z-index: 1; left: -1px; fill: #e4e8d4;
+  top: calc(9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--arrow-width)) / 2);
+  width: calc(100% + 1px + var(--arrow-reach)); height: var(--arrow-width);
 }
-.demand-arrow path { vector-effect: non-scaling-stroke; }
 .forecast-demand { grid-area: 1 / 7 / 3; border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
 .forecast-risk { padding: 3px; color: #365039; font-size: clamp(.62rem, 2.5vw, .82rem); line-height: 1.15; }
 .forecast-risk svg { width: 12px; height: 12px; }
@@ -428,8 +434,9 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 .demand-chip { color: #5b462a; background: #ead4b7; }
 .demand-chip, .surplus-chip { border-radius: 0; }
 .forecast-chip-anchor .popover { z-index: 2; inset-inline: auto; left: 50%; transform: translateX(-50%); width: 170px; }
-.trade-funnel { position: absolute; left: 63.6%; top: calc(12px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + clamp(.93rem, 3.8vw, 1.46rem) * 1.25); bottom: calc(-1 * var(--route-gap) - 1px); width: 12%; transform: translateX(-50%); pointer-events: none; z-index: 1; }
-.trade-funnel svg { fill: #f2e3c4; height: 100%; width: 100%; transform: rotate(180deg); }
+/* Up from the routes' top border to just under the trade figure. */
+.trade-funnel { position: absolute; z-index: 1; left: 63.6%; translate: -50% 0; width: var(--arrow-width); top: calc(12px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + clamp(.93rem, 3.8vw, 1.46rem) * 1.25); bottom: calc(-1 * var(--route-gap) - 1px); fill: #f2e3c4; }
+.trade-funnel svg { width: 100%; height: 100%; }
 .route-band {
   --route-width: min(100%, calc(var(--columns) * clamp(53px, 15vw, 77px) + 8px));
   display: flex;

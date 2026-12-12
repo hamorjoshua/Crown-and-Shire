@@ -241,8 +241,43 @@ function tradeChip(outlook) {
     details.join(' '), demand.high ? 'demand-chip' : 'surplus-chip');
 }
 
-function funnel() {
-  return '<svg class="forecast-funnel" viewBox="0 0 80 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 Q33 1 33 28 H26 L40 40 L54 28 H47 Q47 1 80 0"/></svg>';
+// Every forecast arrow shares one drawing: a flare out of the box it leaves, a straight shaft and a head,
+// all at fixed pixel sizes. Only the length changes, so arrows of any length look alike.
+// dir names the way the arrow points; CSS places each one from its source box's edge to its tip.
+function flowArrow(dir, className = '') {
+  return `<svg class="flow-arrow ${className}" data-dir="${dir}" aria-hidden="true"><path class="fill"/><path class="line"/></svg>`;
+}
+
+const ARROW = { shaft: 3.5, flare: 9, head: 8, headLength: 9 };
+
+function drawArrow(svg) {
+  const { width, height } = svg.getBoundingClientRect();
+  if (!width || !height) return;
+  const across = svg.dataset.dir === 'right' ? height : width;
+  const along = svg.dataset.dir === 'right' ? width : height;
+  const mid = across / 2;
+  const flare = Math.min(ARROW.flare, mid - ARROW.shaft, along / 3);
+  const headLength = Math.min(ARROW.headLength, along - flare);
+  const point = (a, x) => {
+    const [px, py] = svg.dataset.dir === 'right' ? [a, x] : [x, svg.dataset.dir === 'up' ? height - a : a];
+    return `${+px.toFixed(2)} ${+py.toFixed(2)}`;
+  };
+  const left = mid - ARROW.shaft;
+  const right = mid + ARROW.shaft;
+  // The outline meets the source box's border along its middle (half a pixel in); the fill also covers
+  // that border inside the flare, so the box opens into the arrow.
+  const line = `M${point(.5, left - flare)} Q${point(.5, left)} ${point(flare, left)} L${point(along - headLength, left)}`
+    + ` L${point(along - headLength, mid - ARROW.head)} L${point(along, mid)} L${point(along - headLength, mid + ARROW.head)}`
+    + ` L${point(along - headLength, right)} L${point(flare, right)} Q${point(.5, right)} ${point(.5, right + flare)}`;
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.querySelector('.line').setAttribute('d', line);
+  svg.querySelector('.fill').setAttribute('d', `${line} L${point(0, right + flare)} L${point(0, left - flare)} Z`);
+}
+
+const arrowObserver = new ResizeObserver(entries => entries.forEach(({ target }) => drawArrow(target)));
+function observeArrows() {
+  arrowObserver.disconnect();
+  app.querySelectorAll('svg.flow-arrow').forEach(svg => arrowObserver.observe(svg));
 }
 
 function forecastPanel(forecast, shire) {
@@ -257,7 +292,7 @@ function forecastPanel(forecast, shire) {
   ];
   return `<section class="shire-forecast" id="forecast" tabindex="-1" aria-label="${shireInfo(shire.id).name} next season grain forecast">
     <dl class="local-stats">${stats.map(([label, value, capacity]) => `<div>
-      <dt>${label}</dt><dd>${verticalFill(value, capacity)}<strong>${number(value)}<small>/${number(capacity)}</small></strong></dd>${funnel()}
+      <dt>${label}</dt><dd>${verticalFill(value, capacity)}<strong>${number(value)}<small>/${number(capacity)}</small></strong></dd>${flowArrow('down')}
     </div>`).join('')}</dl>
     <div class="forecast-flow">
       <div class="forecast-equation">
@@ -266,11 +301,11 @@ function forecastPanel(forecast, shire) {
         <dl class="supply-harvest"><dt>Harvest ${forecast.wetPossible ? `<span role="img" aria-label="Wet harvest possible">${icon('cloud-rain')}</span>` : ''}</dt><dd>${range(outlook.harvest)}</dd></dl>
         ${hasTrade ? `<span class="trade-operator" aria-hidden="true">+</span>
           <dl class="supply-trade"><dt>Trade</dt><dd>${range(outlook.imports)}</dd></dl>
-          <div class="trade-funnel">${funnel()}</div>` : ''}
+          <div class="trade-funnel">${flowArrow('up')}</div>` : ''}
         <p class="supply-subtotal">= ${range(outlook.supply)}</p>
         <div class="harvest-modifiers">${harvestChips(outlook)}</div>
         <div class="trade-balance">${tradeChip(outlook)}</div>
-        <span class="demand-arrow" aria-hidden="true"><svg viewBox="0 0 40 80" preserveAspectRatio="none"><path d="M0 0 Q1 33 28 33 V26 L40 40 L28 54 V47 Q1 47 0 80"/></svg></span>
+        <span class="demand-arrow" aria-hidden="true">${flowArrow('right')}</span>
         <div class="forecast-demand"><dl><dt>Need</dt><dd>${number(outlook.need)}</dd></dl>
           <p class="forecast-risk ${outlook.supplyRisk}">${outlook.supplyRisk === 'secure' ? `${icon('check')} ` : ''}${risk}</p>
         </div>
@@ -821,6 +856,7 @@ function render() {
       ${tab !== 'realm' || watching ? absenceNotice() : ''}
       ${gameViews()}
     </main>`;
+  observeArrows();
   if (activePopover && !document.getElementById(`popover-${activePopover}`)) activePopover = undefined;
   const newEnvironment = app.querySelector('.map-environment');
   if (oldEnvironment && newEnvironment && oldEnvironment.dataset.turn === newEnvironment.dataset.turn
