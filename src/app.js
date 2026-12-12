@@ -429,6 +429,7 @@ function forecastPanel(forecast, shire) {
       <div class="forecast-ending">${outlook.spoilage.high && !exporting ? `<span class="forecast-spoilage">${spoilageChip(outlook.spoilage)}</span>` : ''}<span class="ending-date">End of ${dateLabel(forecast.turn)}</span>
         <span class="ending-figure">${forecastChip('ending', `${range(outlook.closing)}<span class="ending-capacity">/${range(outlook.closingCapacity)}</span>`, 'Expected On-hand', 'Expected On-hand', 'ending-chip')}</span>
       </div>
+      <span class="forecast-label" aria-hidden="true">Forecast</span>
     </div>
   </section>`;
 }

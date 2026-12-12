@@ -360,6 +360,13 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* Households points into the need box, which is not lowered. */
 .local-stats > div:last-child .flow-arrow { height: calc(22px + 1px + var(--inset) + var(--arrow-reach)); }
 .forecast-flow { border: 1px solid var(--forecast-line); padding: var(--inset); background: var(--parchment); }
+/* The box's name sits on its bottom rule, centred, hanging mostly below it so the closing row above keeps its room. */
+.forecast-flow { position: relative; margin-bottom: 18px; }
+.forecast-label {
+  position: absolute; left: 50%; bottom: 0; translate: -50% 70%; z-index: 2;
+  padding: 3px 10px; border: 1px solid var(--forecast-line); background: var(--parchment); box-shadow: var(--lift);
+  color: #5a513d; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2; white-space: nowrap;
+}
 .forecast-equation {
   --route-gap: 16px;
   /* z-index lifts chip notes above the trade-route band that follows. */
