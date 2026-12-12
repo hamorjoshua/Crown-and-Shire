@@ -982,3 +982,23 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
   body::before { height: calc(env(safe-area-inset-top) + 12px); }
   .site-header { padding-top: calc(env(safe-area-inset-top) + 28px); }
 }
+
+/* A soft warm shadow lifts the forecast's boxes, pills, crests and arrows off the page. Where a box shares its
+   outline with an arrow, the shadow goes on the outline drawn beneath the arrow, so the arrow's fill covers it
+   where the two meet. Notes cast a deeper one, as they float above everything. */
+.shire-detail {
+  --lift: 0 1px 2px rgb(70 55 30 / .16);
+  --lift-drop: drop-shadow(0 1px 1px rgb(70 55 30 / .18));
+}
+.local-stats > div, .forecast-equation::before, .forecast-demand, .supply-subtotal, .forecast-routes,
+.chip-face, .route-import b, .ending-chip, .vertical-fill { box-shadow: var(--lift); }
+.trust-trigger .arms, svg.flow-arrow { filter: var(--lift-drop); }
+@supports (anchor-name: --a) {
+  .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
+    .chip-face { box-shadow: none; }
+    .forecast-chip::before { box-shadow: var(--lift); }
+  }
+  .forecast-flow:has(.export-arrow) .spoilage-chip { box-shadow: none; }
+  .forecast-flow:has(.export-arrow) .forecast-spoilage::before { box-shadow: var(--lift); }
+}
+.popover:not(.route-crest > .popover), .route-crest > .popover .popover-content { box-shadow: 0 3px 10px rgb(50 40 20 / .2); }
