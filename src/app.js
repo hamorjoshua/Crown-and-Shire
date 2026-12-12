@@ -130,11 +130,11 @@ function masthead() {
   return `<section class="masthead" aria-label="Realm status">
     <div class="page-title"><span class="season-frame">${print(`seasons/${SEASONS[state.turn % 4].toLowerCase()}`)}</span>
       <div><p class="dateline">${dateLabel(state.turn)}</p><h1>${titles[tab]}</h1></div></div>
-    <dl class="crown-accounts"><div><dt>${icon('coins')} Treasury</dt><dd>${number(silver)} <small>silver</small>${delta ? ` <div class="treasury-change">
+    <dl class="crown-accounts"><div><dt>${icon('coins')} Treasury</dt><dd><span class="account-figure">${number(silver)} <small>silver</small></span>${delta ? ` <div class="treasury-change">
         ${button('popover', `${delta} silver last season`, delta, 'treasury-delta', popoverControl('treasury'))}
         ${popover('treasury', 'Treasury change', 'Net silver after upkeep last season')}
       </div>` : ''}</dd></div>
-      <div><dt>${icon('shield')} Legitimacy</dt><dd>${legitimacy}<small> / 100</small></dd></div></dl>
+      <div><dt>${icon('shield')} Legitimacy</dt><dd><span class="account-figure">${legitimacy}<small> / 100</small></span></dd></div></dl>
     <div class="clock">
       ${SUBVIEWS.has(tab) ? button('return', 'Back', `${icon('chevron-left')}<span>Back</span>`, 'back-button') : ''}
       <div class="clock-controls" role="group" aria-label="Season controls">
