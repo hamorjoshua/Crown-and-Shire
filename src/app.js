@@ -301,15 +301,46 @@ function drawElbow(svg, width, height) {
   svg.querySelector('.fill').setAttribute('d', `${line} L${n(x + shaft + flare)} ${-SEAM} L${n(x - shaft - flare)} ${-SEAM} Z`);
 }
 
+// The export arrow and the spoilage on it hang from the surplus box, which is itself placed by anchoring to the
+// need box. Safari can place the arrow before it has placed that box, from the box's unanchored spot, so the
+// arrow lands over the need box. Instead the box's actual place is measured here and handed to the CSS.
+function placeExport(flow) {
+  const chip = flow.querySelector('.surplus-chip');
+  if (!chip || !flow.querySelector('.export-arrow')) return;
+  const box = flow.getBoundingClientRect();
+  const face = chip.getBoundingClientRect();
+  const style = getComputedStyle(flow);
+  const left = box.left + parseFloat(style.borderLeftWidth);
+  const right = box.right - parseFloat(style.borderRightWidth);
+  const centre = (face.left + face.right) / 2;
+  const set = (name, value) => flow.style.setProperty(name, `${+value.toFixed(2)}px`);
+  set('--export-top', face.bottom - (box.top + parseFloat(style.borderTopWidth)));
+  set('--export-left', centre - left);
+  set('--export-right', right - centre);
+}
+
 const arrowObserver = new ResizeObserver(entries => entries.forEach(({ target }) => drawArrow(target)));
 const routesObserver = new ResizeObserver(entries => entries.forEach(({ target }) => centreRoutes(target)));
+const exportObserver = new ResizeObserver(entries => entries.forEach(({ target }) => placeExport(target.closest('.forecast-flow'))));
 function observeArrows() {
+  app.querySelectorAll('.forecast-flow').forEach(placeExport);
   arrowObserver.disconnect();
   app.querySelectorAll('svg.flow-arrow').forEach(svg => arrowObserver.observe(svg));
   routesObserver.disconnect();
   app.querySelectorAll('.forecast-routes').forEach(box => routesObserver.observe(box));
+  exportObserver.disconnect();
+  app.querySelectorAll('.forecast-flow:has(.export-arrow)').forEach(flow => {
+    exportObserver.observe(flow);
+    exportObserver.observe(flow.querySelector('.forecast-equation'));
+  });
+  // Once more after the frame is laid out, in case the surplus box was moved without anything changing size.
+  requestAnimationFrame(() => app.querySelectorAll('.forecast-flow').forEach(placeExport));
 }
-document.fonts?.ready.then(() => app.querySelectorAll('.forecast-routes').forEach(centreRoutes));
+window.addEventListener('load', () => app.querySelectorAll('.forecast-flow').forEach(placeExport));
+document.fonts?.ready.then(() => {
+  app.querySelectorAll('.forecast-routes').forEach(centreRoutes);
+  app.querySelectorAll('.forecast-flow').forEach(placeExport);
+});
 
 // Centres a routes box's pills, ribbons, trust bars and names as one group. Each bar hangs to the right of its
 // ribbon and a long name spreads past both sides of it, so centring the columns alone leaves the group off

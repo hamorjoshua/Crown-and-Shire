@@ -550,9 +550,9 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
    and the surplus box turns into an arrow that runs down and across into the trade routes it is offered to. */
 .surplus-arrow, .export-arrow { display: none; }
 @supports (anchor-name: --a) {
-  .forecast-flow { position: relative; anchor-scope: --routes-box, --export-face, --ending-figure, --route-ribbon; }
+  .forecast-flow { position: relative; anchor-scope: --routes-box, --ending-figure, --route-ribbon; }
   .forecast-demand { anchor-name: --need-box; }
-  .surplus-chip { anchor-name: --surplus-face, --export-face; border: 1px solid var(--forecast-line); }
+  .surplus-chip { anchor-name: --surplus-face; border: 1px solid var(--forecast-line); }
   .surplus-arrow {
     display: block; position: absolute; z-index: 1; width: var(--arrow-width); fill: var(--need); --forecast-line: var(--need-line);
     left: anchor(--need-box center); translate: -50% 0;
@@ -573,9 +573,10 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-flow:has(.export-arrow) .route-ribbon:first-child .trust-trigger { anchor-name: --route-ribbon; }
   .export-arrow {
     display: block; position: absolute; z-index: 3; fill: var(--surplus); --forecast-line: var(--surplus-line);
-    top: calc(anchor(--export-face bottom) - 1px);
+    /* Measured by placeExport, not anchored: see there. */
+    top: calc(var(--export-top) - 1px);
     left: calc(anchor(--routes-box right) - var(--arrow-reach));
-    right: calc(anchor(--export-face center) - var(--arrow-width) / 2);
+    right: calc(var(--export-right) - var(--arrow-width) / 2);
     bottom: calc(anchor(--ending-figure top) + 3px);
   }
   /* The surplus arrow comes down onto the closing pill, which stays flush right as in every layout, so the
@@ -589,7 +590,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-flow:has(.export-arrow) .forecast-spoilage {
     /* A band centred on the arrow (no transform, which would lift it out of the arrow's layers). */
     position: absolute; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; background: none;
-    left: calc(anchor(--export-face center) - 50px); right: calc(anchor(--export-face center) - 50px);
+    left: calc(var(--export-left) - 50px); right: calc(var(--export-right) - 50px);
     top: calc(anchor(--route-ribbon center) + var(--arrow-width) / 2 + 3px);
     bottom: calc(anchor(--routes-box bottom) - 4px);
   }
