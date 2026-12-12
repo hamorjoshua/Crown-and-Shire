@@ -885,12 +885,18 @@ function referenceView() {
   </section>`;
 }
 
+// Every shire's arms in a row above the map: each opens that shire.
+function shireStrip() {
+  return `<nav class="shire-strip" aria-label="Shires">${SHIRES.map(({ id, name }) =>
+    button('shire', name, arms(id), 'shire-strip-button', `data-value="${id}"`)).join('')}</nav>`;
+}
+
 function gameViews() {
   if (tab === 'realm') {
     const forecast = forecastSeason(state);
     const movements = tradeMovements();
     if (!watching) {
-      return `<div class="realm-overview">${realmMap(forecast, movements)}
+      return `<div class="realm-overview"><div class="realm-main">${shireStrip()}${realmMap(forecast, movements)}</div>
         <aside class="realm-business">
           ${absenceNotice()}
           ${courtDispatch()}
