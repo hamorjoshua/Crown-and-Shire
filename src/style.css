@@ -418,7 +418,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-equation .demand-arrow {
     position: absolute; grid-area: auto; z-index: 1; padding: 0; height: var(--arrow-width);
     left: calc(var(--green-end) - 1px); right: anchor(--supply-total left);
-    top: calc(var(--sum-drop) + 9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--arrow-width)) / 2);
+    /* Centred on the supply box it points at, whatever the fonts' metrics on this device. */
+    top: calc(anchor(--supply-total center) - var(--arrow-width) / 2);
   }
   .forecast-equation .demand-arrow::before { content: none; }
   .forecast-equation .demand-arrow svg,
@@ -428,7 +429,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-demand { grid-area: 1 / 7 / 4; margin-top: calc(-1 * var(--sum-drop)); border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
 /* The supply total sits under the need it is measured against. */
 .supply-subtotal {
-  display: inline-block; margin: 5px 2px 0;
+  display: inline-block; margin: 4px 2px 0;
   border: 1px solid var(--forecast-line); padding: 3px; background: #fbf6e6; white-space: nowrap;
   font: 650 clamp(.6rem, 2.7vw, .94rem)/1.2 var(--serif);
 }
