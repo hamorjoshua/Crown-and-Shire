@@ -360,6 +360,18 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
   font: 600 clamp(.93rem, 3.8vw, 1.46rem)/1.25 var(--serif); white-space: nowrap;
 }
 .supply-harvest svg { width: 13px; height: 13px; }
+/* Each plus sits at the midpoint of the gap between the figures it joins, whatever their widths. */
+.supply-opening dd { anchor-name: --opening-figure; }
+.supply-harvest dd { anchor-name: --harvest-figure; }
+.supply-trade dd { anchor-name: --trade-figure; }
+@supports (anchor-name: --a) {
+  .forecast-equation { anchor-scope: --opening-figure, --harvest-figure, --trade-figure; }
+  .supply-opening dd, .supply-harvest dd, .supply-trade dd { width: max-content; margin-inline: auto; }
+  .supply-operator, .trade-operator { position: absolute; padding: 0; top: anchor(--harvest-figure top); translate: -50% 0; }
+  .supply-operator::before, .trade-operator::before { content: none; }
+  .supply-operator { left: calc((anchor(--opening-figure right) + anchor(--harvest-figure left)) / 2); }
+  .trade-operator { left: calc((anchor(--harvest-figure right) + anchor(--trade-figure left)) / 2); }
+}
 /* The arrow keeps its own size, centred on the figures' line. */
 .demand-arrow { grid-area: 1 / 6; font-size: 1.1rem; line-height: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25); }
 .forecast-demand { grid-area: 1 / 7 / 3; border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
