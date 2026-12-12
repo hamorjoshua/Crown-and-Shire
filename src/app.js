@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import royalArms from './art/ornaments/royal-arms.webp?url';
 import { charge, print, woodcut } from './illustrations.js';
 import {
-  LOW_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
+  LOW_AUTHORITY, REPAIR_AGE, workTerms, goodCommons, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
   claimantRequest, petitionMemory, newRealm, number, petitionDetails, rule, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { forecastSeason, summarizeAbsence } from './observatory.js';
@@ -51,6 +51,7 @@ try {
 }
 
 let selectedShire = 'reedmere';
+let mapShire = selectedShire;
 let selectedPetition;
 let tab = 'realm';
 let watching = false;
@@ -93,7 +94,12 @@ function save(now = Date.now()) {
   }
 }
 
-const policyCharges = { customary: 'scales', light: 'remitted-penny', roads: 'fingerpost', levy: 'purse' };
+const policyPrints = {
+  customary: { art: 'scales', effect: 'Usual dues and tolls', silver: 'Standard' },
+  light: { art: 'remitted-penny', effect: '+2 contentment per shire', silver: '−2 silver' },
+  roads: { art: 'fingerpost', effect: 'Route capacity +5 grain', silver: '−1 silver' },
+  levy: { art: 'purse', effect: '−3 contentment per shire', silver: '+3 silver' },
+};
 
 const shireMarks = import.meta.glob('./art/shire-marks/*.svg', { eager: true, query: '?raw', import: 'default' });
 
@@ -186,11 +192,11 @@ function mapEnvironment(movements) {
   </div>`;
 }
 
-function forecastPaths(forecast) {
-  const shire = forecast.shires[selectedShire];
+function forecastPaths(forecast, shireId) {
+  const shire = forecast.shires[shireId];
   return shire.partners.map((partner) => {
     const from = shireInfo(partner.id) ?? SHIRES.find(({ name }) => name === partner.name);
-    return from ? `<div class="map-trail future-trade" aria-hidden="true" style="${routeStyle(from, shireInfo(selectedShire))}"></div>` : '';
+    return from ? `<div class="map-trail future-trade" aria-hidden="true" style="${routeStyle(from, shireInfo(shireId))}"></div>` : '';
   }).join('');
 }
 
@@ -473,7 +479,7 @@ function forecastPanel(forecast, shire) {
 function realmMap(forecast, movements) {
   const hasRisk = SHIRES.some(({ id }) => forecast.shires[id].risk !== 'secure');
   const royalRoads = state.shires.filter(s => s.roadTo || s.project?.to);
-  const blocked = shireRoutes(state, selectedShire).filter((route) => route.embargo);
+  const blocked = mapShire ? shireRoutes(state, mapShire).filter((route) => route.embargo) : [];
   const latest = state.chronicle[0];
   return `<div class="panel board-panel">
     <div class="realm-map season-${SEASONS[state.turn % 4].toLowerCase()}${state.speed ? '' : ' clock-paused'}" role="group" aria-label="Realm map">
@@ -483,11 +489,11 @@ function realmMap(forecast, movements) {
         const status = s.worn?.includes('road') ? 'worn' : s.roadTo ? 'open' : 'building';
         const style = routeStyle(shireInfo(s.id), to);
         const label = `Royal road from ${shireInfo(s.id).name} to ${to.name}, ${status}`;
-        return `<div class="map-trail royal-road ${status}" style="${style}"></div><span class="map-closure road-marker" role="img" aria-label="${label}" title="${label}" style="${style}">${icon(status === 'open' ? 'route' : 'wrench')}</span>`;
+        return `<div class="map-trail royal-road ${status}" style="${style}" role="img" aria-label="${label}"></div>`;
       }).join('')}
-      ${forecastPaths(forecast)}
+      ${mapShire ? forecastPaths(forecast, mapShire) : ''}
       ${blocked.map((route) => {
-        const style = routeStyle(shireInfo(route.id), shireInfo(selectedShire));
+        const style = routeStyle(shireInfo(route.id), shireInfo(mapShire));
         return `<div class="map-trail blocked-trade" aria-hidden="true" style="${style}"></div><span class="map-closure" aria-hidden="true" style="${style}">${icon('minus')}</span>`;
       }).join('')}
 
@@ -499,16 +505,16 @@ function realmMap(forecast, movements) {
         const risk = forecast.shires[info.id].risk;
         return button('map-shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
           `<span class="pin-label">${info.name}${watching && risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
-            ${works.length ? `<span class="pin-works" aria-hidden="true">${shire.built.map((kind) => icon(WORKS[kind].icon)).join('')}${shire.project ? icon('wrench') : ''}</span>` : ''}`,
-          `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
-          `data-value="${info.id}" aria-pressed="${info.id === selectedShire}" style="--x:${info.x}%;--y:${info.y}%" `);
+            ${shire.project && shire.project.kind !== 'road' ? `<span class="pin-works" aria-hidden="true">${icon('wrench')}</span>` : ''}`,
+          `map-pin ${status.toLowerCase()}${info.id === mapShire ? ' chosen' : ''}`,
+          `data-value="${info.id}" aria-pressed="${info.id === mapShire}" style="--x:${info.x}%;--y:${info.y}%" `);
       }).join('')}
     </div>
     <div class="map-key"><span class="map-weather-label">${icon(WEATHER_ICONS[state.weather])} ${weatherName(state.weather)}</span>
       ${watching && hasRisk ? '<span><b class="risk-key">!</b> Grain at risk</span>' : ''}
-      ${royalRoads.length ? `<span>${icon('route')} Royal road · ${icon('wrench')} Building or worn</span>` : ''}
+      ${royalRoads.length ? `<span><i class="royal-road open"></i>Royal road</span><span><i class="royal-road building"></i>Road under construction</span><span><i class="royal-road worn"></i>Worn road</span>` : ''}
       ${movements.length ? '<span><i class="key-trade"></i> Grain moved</span>' : ''}
-      ${forecast.shires[selectedShire].partners.length ? '<span><i class="key-forecast"></i> Possible route</span>' : ''}
+      ${forecast.shires[mapShire]?.partners.length ? '<span><i class="key-forecast"></i> Possible route</span>' : ''}
       ${blocked.map(({ name, embargo }) => `<span><i class="key-blocked"></i> ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
     </div>
     ${watching ? '' : realmLedger(forecast)}
@@ -667,7 +673,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
           `${rulingMark(petition, option)}<span class="directive-content">
             <span class="ruling-line"><strong>${strip(option.name)}</strong>
               ${option.cost ? `<span class="directive-cost"><b>${option.cost}</b> silver</span>` : ''}</span>
-            <small>${strip(option.text)}</small>
+            <small class="ruling-effects">${option.text.split(' · ').map(effect => `<span>${strip(effect)}</span>`).join(' ')}</small>
             ${enforcement && ['claimant', 'settle'].includes(option.id) ? `<small class="caveat">${enforcement}</small>` : ''}
             ${disabled ? `<small class="caveat">${short ? 'The treasury is short of silver.' : 'Ruling unavailable.'}</small>` : ''}
           </span>`, 'directive', `data-value="${strip(option.id)}" data-petition="${strip(petition.id)}" ${disabled ? 'disabled' : ''}`);
@@ -725,18 +731,23 @@ function chronicle() {
 }
 
 function council() {
+  const starts = dateLabel(state.turn + 1);
   return `<section class="panel council-panel" aria-labelledby="council-title">
-    <div class="panel-header"><div class="panel-heading"><h2 id="council-title">Standing Policy</h2></div>
-    <span class="muted">Applies to all six shires</span></div>
-    <div class="settings-list">
+    <h2 id="council-title">Standing policy</h2>
+    <p class="council-note">Changes apply to all six shires from <strong>${starts}</strong>.</p>
+    <div class="policy-list">
       ${Object.entries(POLICIES).map(([id, policy]) => {
-        const queued = id === state.nextPolicy && state.nextPolicy !== state.policy;
+        const { art, effect, silver } = policyPrints[id];
         const active = id === state.policy;
-        const label = queued ? 'Next season' : active ? (state.nextPolicy === id ? 'In force' : 'Keep in force') : 'Set policy';
-        return button('policy', '', `<span class="directive-icon">${charge(policyCharges[id])}</span>
-          <span class="policy-copy"><strong>${policy.name}</strong><small>${policy.description}</small></span>
-          <span class="policy-status">${queued ? icon('clock-3') : active ? icon('check') : ''}${label}</span>`, 'setting-row policy-choice',
-          `data-value="${id}" ${id === state.nextPolicy ? 'disabled' : ''}`);
+        const chosen = id === state.nextPolicy;
+        const status = active ? 'In force' : chosen ? 'Next season' : '';
+        const action = chosen ? '' : active ? 'Keep in force' : `Set for ${starts}`;
+        return button('policy', '', `${charge(art)}
+          <span class="policy-copy"><strong>${policy.name}</strong><small>${effect}</small></span>
+          <span class="policy-dues">${silver}<small>${id === 'customary' ? 'dues' : 'per shire'}</small></span>
+          <span class="policy-status"><span class="policy-mark">${chosen ? icon(active ? 'check' : 'clock-3') : ''}</span>${status}</span>
+          ${action ? `<span class="sr-only">${action}</span>` : ''}`, 'policy-choice',
+          `data-value="${id}" aria-pressed="${chosen}" ${active ? 'aria-current="true"' : ''} ${chosen ? 'disabled' : ''}`);
       }).join('')}
     </div>
   </section>`;
@@ -1008,44 +1019,74 @@ function grainWarning(risk) {
   </svg>`;
 }
 
+function capacityMark(homes, capacity) {
+  if (homes < capacity * 0.9) return '';
+  const full = homes >= capacity;
+  const label = full ? 'At capacity' : 'Near capacity';
+  return `<svg class="capacity-mark${full ? ' full' : ''}" viewBox="-4 -4 24 24" role="img" aria-label="${label}">
+    <title>${label}</title>
+    <rect x="-3" y="-3" width="22" height="22" stroke-width="1.5"/>
+    <path d="M2 2h12" stroke-width="${full ? 3 : 1.5}"/>
+    <path d="${full ? 'M8 14V3m-4 4 4-4 4 4' : 'M8 14V7m-4 4 4-4 4 4'}"/>
+  </svg>`;
+}
+
+function commonsCell(id, name, plots, good, display = plots) {
+  const key = `commons-${id}`;
+  const detail = `${plots} common ${plots === 1 ? 'plot' : 'plots'} left, ${good} with good soil.`;
+  return `<td class="commons"><div class="commons-anchor">
+    ${button('popover', `${name}, ${plots} common plots left. Show soil quality`, display, 'commons-trigger', popoverControl(key))}
+    ${popover(key, `${name} commons`, detail)}
+  </div></td>`;
+}
+
 function realmLedger(forecast) {
   const { grain, homes } = gameStats(state);
   let totalCapacity = 0;
   let totalCommons = 0;
+  let totalGood = 0;
   const rows = state.shires.map(shire => {
     const capacity = householdCapacity(shire);
     const commons = remainingCommons(shire);
     totalCapacity += capacity;
     totalCommons += commons;
+    const good = goodCommons(shire);
+    totalGood += good;
     const { risk } = forecast.shires[shire.id];
-    const classes = [commons === 0 && 'strained', shire.id === selectedShire && 'map-chosen'].filter(Boolean).join(' ');
+    const classes = [commons === 0 && 'strained', shire.id === mapShire && 'map-chosen'].filter(Boolean).join(' ');
     return `<tr${classes ? ` class="${classes}"` : ''}>
       <th scope="row">${button('shire', '', `${shireMiniature(shire.id)}<span>${shireInfo(shire.id).name}</span>`,
         'register-name', `data-value="${shire.id}"`)}</th>
-      <td class="commons">${commons === 0 ? 'Strained' : commons}</td>
-      <td>${shire.homes}<span class="of">/${capacity}</span></td>
+      ${commonsCell(shire.id, shireInfo(shire.id).name, commons, good, commons === 0 ? 'Strained' : commons)}
+      <td>${shire.homes}<span class="of">/${capacity}</span>${capacityMark(shire.homes, capacity)}</td>
       <td class="stock" aria-label="${shire.grain} grain on hand. ${FORECAST_LABELS[risk]} next season."><span class="grain-count">${shire.grain}${grainWarning(risk)}</span></td>
     </tr>`;
   });
   return `<table class="land-table" aria-label="Realm ledger">
     <thead><tr><th scope="col">Shire</th><th scope="col" class="commons">Commons left</th><th scope="col">Homes</th><th scope="col">Grain</th></tr></thead>
     <tbody>${rows.join('')}</tbody>
-    <tfoot><tr><th scope="row">Realm</th><td class="commons">${totalCommons}</td><td>${homes}<span class="of">/${totalCapacity}</span></td><td>${number(grain)}</td></tr></tfoot>
+    <tfoot><tr><th scope="row">Realm</th>${commonsCell('realm', 'Realm', totalCommons, totalGood)}<td>${homes}<span class="of">/${totalCapacity}</span>${capacityMark(homes, totalCapacity)}</td><td>${number(grain)}</td></tr></tfoot>
   </table>`;
 }
 
 function realmCommissions() {
-  const projects = state.shires.filter(({ project }) => project);
-  return `<section class="panel" aria-labelledby="commissions-title">
-    <div class="panel-header"><div class="panel-heading"><h2 id="commissions-title">Realm Commissions</h2></div></div>
-    <div class="settings-list">
-      ${projects.length ? `<ul class="attention-list">${projects.map(({ id, project }) => `<li>${button('shire', '',
-        `${print(`works/${project.kind}`)}<strong>${shireInfo(id).name} · ${WORKS[project.kind].name}</strong><span>Completes in ${seasons(project.completes - state.turn)}</span>`,
-        'attention-link', `data-value="${id}" data-section="works"`)}</li>`).join('')}</ul>` : '<p class="muted">No works under commission.</p>'}
-      <div class="commission-picker"><h3>Commission in a shire</h3><div class="shire-picker">
-        ${SHIRES.map(({ id, name }) => button('shire', '', `${print(`commissions/${id}`)}<span>${name}</span>`, 'setting-button', `data-value="${id}" data-section="works"`)).join('')}
-      </div></div>
-    </div>
+  const building = state.shires.filter(shire => shire.project)
+    .sort((a, b) => a.project.completes - b.project.completes);
+  const available = state.shires.filter(shire => !shire.project);
+  const works = building.map(({ id, project }) => {
+    const name = project.to ? `Road to ${shireInfo(project.to).name}` : WORKS[project.kind].name;
+    return button('shire', '', `${print(`works/${project.kind}`)}
+      <span><strong>${name}${project.repair ? ' repairs' : ''}</strong><small>${shireInfo(id).name}</small></span>
+      <span class="time-left">${seasons(project.completes - state.turn)} left</span>${icon('chevron-right')}`,
+      'work-entry', `data-value="${id}" data-section="works"`);
+  }).join('');
+  const columns = available.length === 4 ? 2 : Math.min(available.length, 3);
+  const choose = () => `<div class="shire-picker" data-columns="${columns}">${available.map(({ id }) =>
+    button('shire', '', `${print(`commissions/${id}`)}<strong>${shireInfo(id).name}</strong>`,
+      'commission-link', `data-value="${id}" data-section="works"`)).join('')}</div>`;
+  return `<section class="panel works-register" aria-label="Realm commissions">
+    ${works ? `<h2>Works in progress</h2>${works}` : ''}
+    ${available.length ? expandable('commission', 'Commission local works', choose) : ''}
   </section>`;
 }
 
@@ -1133,7 +1174,7 @@ function render() {
   app.innerHTML = `${header()}
     <main id="main">
       ${masthead()}
-      ${tab === 'petitions' ? '' : shireStrip()}
+      ${tab === 'petitions' || tab === 'council' ? '' : shireStrip()}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${gameViews()}
     </main>
@@ -1334,7 +1375,7 @@ function releaseOrder() {
 app.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
   releaseOrder();
-  heldOrder = event.target.closest('.shire-orders button:enabled, .petition-panel .directive:enabled');
+  heldOrder = event.target.closest('.shire-orders button:enabled, .petition-panel .directive:enabled, .council-grid button:enabled');
   heldOrder?.classList.add('is-held');
 });
 window.addEventListener('pointermove', event => {
@@ -1371,10 +1412,12 @@ app.addEventListener('click', (event) => {
       break;
     case 'map-shire':
       // On the map a shire is only picked out: its routes are drawn and its ledger row marked.
-      selectedShire = value;
-      message = `${shireInfo(value).name} shown on the map.`;
+      mapShire = mapShire === value ? null : value;
+      if (mapShire) selectedShire = mapShire;
+      message = mapShire ? `${shireInfo(value).name} shown on the map.` : `${shireInfo(value).name} deselected.`;
       break;
     case 'shire':
+      mapShire = value;
       selectedShire = value;
       changeTab('shire', target);
       panelFocus = target.dataset.section || 'shire-heading';
@@ -1419,7 +1462,7 @@ app.addEventListener('click', (event) => {
     case 'expand':
       expanded.set(value, target.getAttribute('aria-expanded') !== 'true');
       render();
-      if (value.startsWith('outlook-') && expanded.get(value)) {
+      if ((value === 'commission' || value.startsWith('outlook-')) && expanded.get(value)) {
         document.getElementById(`body-${value}`)?.parentElement.scrollIntoView({ block: 'nearest' });
       }
       return;
@@ -1494,6 +1537,7 @@ app.addEventListener('click', (event) => {
       break;
   }
   const retractable = ['rule', 'policy', 'work', 'repair'].includes(action) && state !== before;
+  if ((action === 'work' || action === 'repair') && state !== before) expanded.set('commission', false);
   if (retractable || (action === 'royal-action' && state !== before)) {
     journal = recordOrder(journal, before, { ...order, at: Date.now(), label: receiptLabel || message,
       id: retractable ? crypto.getRandomValues(new Uint32Array(2)).join('-') : null });
