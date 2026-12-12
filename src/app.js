@@ -1015,6 +1015,17 @@ function grainWarning(risk) {
   </svg>`;
 }
 
+function capacityMark(homes, capacity) {
+  if (homes < capacity * 0.9) return '';
+  const full = homes >= capacity;
+  const label = full ? 'At capacity' : 'Near capacity';
+  return `<svg class="capacity-mark${full ? ' full' : ''}" viewBox="0 0 16 16" role="img" aria-label="${label}">
+    <title>${label}</title>
+    <path d="M2 2h12" stroke-width="${full ? 3 : 1.5}"/>
+    <path d="${full ? 'M8 14V3m-4 4 4-4 4 4' : 'M8 14V7m-4 4 4-4 4 4'}"/>
+  </svg>`;
+}
+
 function commonsCell(id, name, plots, good, display = plots) {
   const key = `commons-${id}`;
   const detail = `${plots} common ${plots === 1 ? 'plot' : 'plots'} left, ${good} with good soil.`;
@@ -1042,14 +1053,14 @@ function realmLedger(forecast) {
       <th scope="row">${button('shire', '', `${shireMiniature(shire.id)}<span>${shireInfo(shire.id).name}</span>`,
         'register-name', `data-value="${shire.id}"`)}</th>
       ${commonsCell(shire.id, shireInfo(shire.id).name, commons, good, commons === 0 ? 'Strained' : commons)}
-      <td>${shire.homes}<span class="of">/${capacity}</span></td>
+      <td>${capacityMark(shire.homes, capacity)}${shire.homes}<span class="of">/${capacity}</span></td>
       <td class="stock" aria-label="${shire.grain} grain on hand. ${FORECAST_LABELS[risk]} next season."><span class="grain-count">${shire.grain}${grainWarning(risk)}</span></td>
     </tr>`;
   });
   return `<table class="land-table" aria-label="Realm ledger">
     <thead><tr><th scope="col">Shire</th><th scope="col" class="commons">Commons left</th><th scope="col">Homes</th><th scope="col">Grain</th></tr></thead>
     <tbody>${rows.join('')}</tbody>
-    <tfoot><tr><th scope="row">Realm</th>${commonsCell('realm', 'Realm', totalCommons, totalGood)}<td>${homes}<span class="of">/${totalCapacity}</span></td><td>${number(grain)}</td></tr></tfoot>
+    <tfoot><tr><th scope="row">Realm</th>${commonsCell('realm', 'Realm', totalCommons, totalGood)}<td>${capacityMark(homes, totalCapacity)}${homes}<span class="of">/${totalCapacity}</span></td><td>${number(grain)}</td></tr></tfoot>
   </table>`;
 }
 
