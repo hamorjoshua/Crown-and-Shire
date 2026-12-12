@@ -49,6 +49,12 @@ export function forecastSeason(state) {
         ...partner,
         imports: spread(reports.map(report => report.partners.find(({ id }) => id === partner.id)?.grain ?? 0)),
       })),
+      // What each neighbour could take from this shire's surplus, read from the buyers' own reports.
+      exportsTo: Object.fromEntries(state.shires.filter(({ id }) => id !== shire.id).flatMap(({ id }) => {
+        const sent = spread(outcomes.map(outcome => outcome.shires.find(other => other.id === id)
+          .report.partners.find(partner => partner.id === shire.id)?.grain ?? 0));
+        return sent.high ? [[id, sent]] : [];
+      })),
       need,
       shortage,
       risk: shortage.low > 0 ? 'short' : shortage.high > 0 ? 'at-risk' : 'secure',

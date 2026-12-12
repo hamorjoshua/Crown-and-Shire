@@ -304,6 +304,12 @@ function observeArrows() {
   app.querySelectorAll('svg.flow-arrow').forEach(svg => arrowObserver.observe(svg));
 }
 
+// Whether supply meets need in every outcome (a check), in none (a cross), or only in some (a question).
+function needMark(risk) {
+  const [mark, label] = { secure: ['✓', 'Need met'], short: ['✗', 'Need not met'], 'at-risk': ['?', 'Need may not be met'] }[risk];
+  return `<span class="need-mark need-${risk}" role="img" aria-label="${label}">${mark}\uFE0E</span>`;
+}
+
 function forecastPanel(forecast, shire) {
   const outlook = forecast.shires[shire.id];
   const hasTrade = outlook.imports.high > 0;
@@ -330,7 +336,7 @@ function forecastPanel(forecast, shire) {
         <div class="trade-balance">${tradeChip(outlook)}</div>
         ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="surplus-arrow">${flowArrow('down')}</div>` : ''}
         <span class="demand-arrow" aria-hidden="true">${flowArrow('right')}</span>
-        <div class="forecast-demand"><dl><dt>Need</dt><dd>${number(outlook.need)}</dd></dl>
+        <div class="forecast-demand"><dl><dt>Need</dt><dd><span class="need-figure">${number(outlook.need)}${needMark(outlook.supplyRisk)}</span></dd></dl>
           <p class="supply-subtotal"><span class="sr-only">Supply </span>${range(outlook.supply)}<span class="sr-only">: ${risk.toLowerCase()}</span></p>
         </div>
       </div>
@@ -340,7 +346,7 @@ function forecastPanel(forecast, shire) {
             const imports = outlook.partners.find(partner => partner.id === id)?.imports;
             const key = `trust-${id}`;
             return `<div class="route-crest">
-              <span class="route-import">${imports?.high ? `<b>+${range(imports)}</b>` : ''}</span>
+              <span class="route-import">${imports?.high ? `<b>+${range(imports)}</b>` : outlook.exportsTo[id] ? `<b class="route-export"><span class="sr-only">Could send </span>${range(outlook.exportsTo[id])}</b>` : ''}</span>
               ${button('popover', `${name} route trust`, `${arms(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
               <span class="route-name">${name}</span>
               ${popover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}

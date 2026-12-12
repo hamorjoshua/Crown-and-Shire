@@ -523,6 +523,13 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .route-crest { display: grid; grid-template-rows: auto 44px auto; justify-items: center; text-align: center; }
 .route-import { min-height: 1.3em; font-size: .69rem; }
 .route-import b { padding: 1px 5px; border-radius: 8px; background: #eee4c6; color: #47432e; }
+.route-import .route-export { background: #bedaac; color: #284936; }
+/* The mark hangs to the right of the need figure, so the figure stays centred. */
+.need-figure { position: relative; }
+.need-mark { position: absolute; left: calc(100% + 3px); top: 50%; translate: 0 -50%; font: 700 .8em/1 system-ui, sans-serif; }
+.need-secure { color: #3d6b45; }
+.need-short { color: #9a3b2a; }
+.need-at-risk { color: #8a6416; }
 .trust-trigger {
   /* Left padding matches the trust bar and its gap, so the crest itself is centred under its import figure. */
   display: flex; align-items: center; justify-content: center; gap: 4px;
