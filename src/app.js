@@ -726,13 +726,13 @@ function selectedShirePanel(forecast) {
   </section>`;
 }
 
-const LAND_NOTES = {
-  highfell: 'A small harvest that frost cuts by 6 grain. The only shire that can build hillside terraces.',
-  greenholt: 'The only site for the royal timber yard.',
-  kingsbridge: 'The richest shire in silver, and the only one bordering all five others. The only site for the royal courthouse.',
-  barleywick: 'The largest harvest in the realm; dry seasons cut it by 9 grain. Can build a drying kiln.',
-  reedmere: 'Floods cost 20 grain and frost 7. Drainage ends flood losses and cuts frost to 2. Can build a drying kiln.',
-  thornabbey: 'The only site for the abbey grain fair, which keeps a share of grain shipped out.',
+const LAND_TRAITS = {
+  highfell: ['A small harvest', 'Frost costs 6 grain', 'Can build hillside terraces'],
+  greenholt: ['Can build the royal timber yard'],
+  kingsbridge: ['The richest shire in silver', 'Borders all five other shires', 'Can build the royal courthouse'],
+  barleywick: ['The largest harvest in the realm', 'Dry seasons cost 9 grain', 'Can build a drying kiln'],
+  reedmere: ['Floods cost 20 grain', 'Frost costs 7 grain', 'Drainage ends flood losses and cuts frost to 2', 'Can build a drying kiln'],
+  thornabbey: ['Can build the abbey grain fair, which keeps a share of grain shipped out'],
 };
 
 function reeveDisposition(shire) {
@@ -749,10 +749,12 @@ function shireFacts(shire, info) {
   const [mood, effect] = reeveDisposition(shire);
   const toll = !shire.toll ? '' : shire.tollFranchiseUntil > state.turn ? ' Levies a chartered road toll.'
     : ` Levies a road toll that takes ${shire.toll * 2} grain off each road.`;
-  return `<dl class="shire-facts">
-    <div><dt>Land</dt><dd><strong>${info.terrain}</strong><span>${LAND_NOTES[info.id] ?? ''}</span></dd></div>
-    <div><dt>Shire reeve</dt><dd><strong>${info.reeve} of ${info.name}</strong><span><b>${mood}.</b> ${effect}${toll}</span></dd></div>
-  </dl>`;
+  return `<div class="shire-facts">
+    <section class="fact-card"><h3>Land</h3><strong>${info.terrain}</strong>
+      <ul>${(LAND_TRAITS[info.id] ?? []).map(trait => `<li>${trait}</li>`).join('')}</ul></section>
+    <section class="fact-card"><h3>Shire reeve</h3><strong>${info.reeve} of ${info.name}</strong>
+      <em>${mood}</em><p>${effect}${toll}</p></section>
+  </div>`;
 }
 
 const WORK_LABELS = { timber: 'Timber yard', court: 'Court', fair: 'Grain fair', terraces: 'Terraces',
