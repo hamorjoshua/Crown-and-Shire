@@ -440,7 +440,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
    and the surplus box turns into an arrow that runs down and across into the trade routes it is offered to. */
 .surplus-arrow, .export-arrow { display: none; }
 @supports (anchor-name: --a) {
-  .forecast-flow { position: relative; anchor-scope: --routes-box, --export-face, --ending-figure; }
+  .forecast-flow { position: relative; anchor-scope: --routes-box, --export-face, --ending-figure, --route-crest; }
   .forecast-demand { anchor-name: --need-box; }
   .surplus-chip { anchor-name: --surplus-face, --export-face; border: 1px solid var(--forecast-line); }
   .surplus-arrow {
@@ -457,6 +457,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
     left: anchor(--need-box left); right: anchor(--need-box right); top: calc(anchor(--need-box bottom) + 16px);
   }
   .forecast-flow:has(.export-arrow) .forecast-routes { anchor-name: --routes-box; }
+  .forecast-flow:has(.export-arrow) .route-crest:first-child .trust-trigger { anchor-name: --route-crest; }
   .export-arrow {
     display: block; position: absolute; z-index: 3; fill: #bedaac;
     top: calc(anchor(--export-face bottom) - 1px);
@@ -480,7 +481,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
     /* A band centred on the arrow (no transform, which would lift it out of the arrow's layers). */
     position: absolute; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; background: none;
     left: calc(anchor(--export-face center) - 50px); right: calc(anchor(--export-face center) - 50px);
-    top: calc(anchor(--routes-box top) * .6 + anchor(--routes-box bottom) * .4 + var(--arrow-width) / 2 + 3px);
+    top: calc(anchor(--route-crest center) + var(--arrow-width) / 2 + 3px);
     bottom: calc(anchor(--routes-box bottom) - 4px);
   }
   .forecast-flow:has(.export-arrow) .spoilage-chip {

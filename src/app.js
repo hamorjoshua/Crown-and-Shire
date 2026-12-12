@@ -275,16 +275,16 @@ function drawArrow(svg) {
   svg.querySelector('.fill').setAttribute('d', `${line} L${point(0, right + flare)} L${point(0, left - flare)} Z`);
 }
 
-// Down out of the box above, splitting at a curve: one branch turns left into the box beside, two fifths
-// of the way down it, and the other runs on down to the figure below. The shaft runs down the right edge of the
+// Down out of the box above, splitting at a curve: one branch turns left into the box beside, level with
+// the middle of its crests, and the other runs on down to the figure below. The shaft runs down the right edge of the
 // drawing, centred an arrow's width in.
 function drawElbow(svg, width, height) {
   const { shaft, head, headLength } = ARROW;
   const top = svg.getBoundingClientRect().top;
-  const routes = svg.closest('.forecast-flow').querySelector('.forecast-routes').getBoundingClientRect();
+  const crest = svg.closest('.forecast-flow').querySelector('.route-crest .trust-trigger').getBoundingClientRect();
   const curve = 6;
   const x = width - 13;
-  const y = Math.min(Math.max(routes.top + routes.height * .4 - top, 32), height - headLength - shaft - curve - 4);
+  const y = Math.min(Math.max((crest.top + crest.bottom) / 2 - top, 32), height - headLength - shaft - curve - 4);
   const flare = Math.min(ARROW.flare, (y - shaft) / 3);
   const n = v => +v.toFixed(2);
   const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft - curve)}`
