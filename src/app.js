@@ -127,7 +127,7 @@ function masthead() {
   const net = state.turn > 0 && state.summary ? state.summary.tax - state.summary.upkeep : null;
   const delta = net == null ? '' : `${net < 0 ? '−' : '+'}${number(Math.abs(net))}`;
   const titles = { realm: 'The Realm', petitions: 'Royal Court', council: 'The Council', chronicle: 'The Chronicle',
-    shire: shireInfo(selectedShire).name, settings: 'Settings', reference: 'Rules of the Realm' };
+    shire: shireInfo(selectedShire).name, settings: 'Settings', reference: 'Rules<span> of the Realm</span>' };
   return `<section class="masthead" aria-label="Realm status">
     <div class="page-title"><span class="season-frame">${print(`seasons/${SEASONS[state.turn % 4].toLowerCase()}`)}</span>
       <div><p class="dateline">${dateLabel(state.turn)}</p><h1>${titles[tab]}</h1></div></div>
@@ -815,7 +815,7 @@ function render() {
   const focused = focusKey(document.activeElement?.closest('[data-action]'));
   const oldEnvironment = app.querySelector('.map-environment');
   app.innerHTML = `${header()}
-    <main id="main"${tab === 'realm' ? ' class="realm-view"' : ''}>
+    <main id="main">
       ${masthead()}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${tab !== 'realm' || watching ? absenceNotice() : ''}

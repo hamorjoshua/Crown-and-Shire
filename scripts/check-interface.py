@@ -210,6 +210,13 @@ def check_return_report(browser, url):
     print("Return report: passed", flush=True)
 
 
+def masthead_layout(page):
+    return page.evaluate("""() => ['h1', '.crown-accounts', '.clock-controls'].map(selector => {
+      const {x, y, height} = document.querySelector(selector).getBoundingClientRect();
+      return [x, y + window.scrollY, height];
+    })""")
+
+
 def check_ledger(page, state):
     ledger = page.get_by_role("table", name="Realm ledger")
     expect(page.locator(".realm-map + .land-table")).to_have_count(1)
@@ -233,10 +240,12 @@ def check_ledger(page, state):
     expect(footer.locator("th, td")).to_have_text(["Realm", f"{homes}/{capacity}", f"{commons} left", f"{grain:,}"])
 
     # The grain cell is at the far edge of the name button's touch target.
+    layout = masthead_layout(page)
     reedmere = ledger.locator("tbody tr").filter(has_text="Reedmere")
     box = reedmere.locator("td").last.bounding_box()
     page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     expect(page.locator("h1")).to_have_text("Reedmere")
+    assert masthead_layout(page) == layout, "Masthead moved when Back appeared"
     page.get_by_role("button", name="Back", exact=True).tap()
     expect(reedmere.get_by_role("button")).to_be_focused()
 

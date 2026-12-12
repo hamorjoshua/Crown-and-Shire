@@ -62,13 +62,18 @@ svg { width: 18px; height: 18px; stroke-width: 1.7; flex: none; vertical-align: 
 .tool { display: grid; place-items: center; padding: 0; color: #d6c9ab; }
 .tool[aria-current] { color: #ffdb7b; }
 main { padding-bottom: var(--space-6); }
-.masthead { display: flex; gap: var(--space-5); align-items: center; padding: var(--space-4) 0; border-bottom: 1px solid #b6a98c; margin-bottom: var(--space-4); }
+.masthead { display: flex; gap: var(--space-5); align-items: center; padding-block: var(--space-3); }
 .page-title { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-width: 0; }
-.page-title > div { min-width: 0; }
+.page-title > div { flex: 1; min-width: 0; container-type: inline-size; }
 .season-frame { display: grid; flex: none; place-items: center; width: clamp(70px, 7vw, 94px); height: clamp(60px, 6vw, 78px); }
 .season-frame .block-print { width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .dateline { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; color: #765e39; }
-h1 { font: 500 clamp(2.2rem, 4.2vw, 3.4rem)/1.07 var(--serif); letter-spacing: -.055em; margin-top: 4px; overflow-wrap: anywhere; }
+h1 { font: 500 min(12cqi, 3.4rem)/1.07 var(--serif); letter-spacing: -.055em; margin-top: 4px; overflow-wrap: anywhere; }
+/* Keep the date and controls aligned even on the longest shire names. */
+@container (max-width: 270px) {
+  .page-title h1 { font-size: clamp(1rem, 16cqi, min(6.2vw, 1.95rem)); }
+  h1 span { display: none; }
+}
 .crown-accounts { display: flex; align-items: center; }
 .crown-accounts > div { padding-inline: var(--space-3); border-left: 1px solid var(--line); }
 .crown-accounts dt { display: flex; align-items: center; gap: var(--space-1); color: var(--muted); }
@@ -76,7 +81,7 @@ h1 { font: 500 clamp(2.2rem, 4.2vw, 3.4rem)/1.07 var(--serif); letter-spacing: -
 .crown-accounts dd { margin-top: 2px; font: 500 1.7rem/1.15 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 .crown-accounts dd small { font: 475 .84rem/1 var(--serif); color: var(--muted); }
 .clock {
-  position: relative; display: flex; align-items: center; justify-content: center;
+  position: relative; display: flex; align-items: center; justify-content: flex-end; min-width: 356px;
   gap: var(--space-3); border-left: 1px solid var(--line); padding-left: var(--space-4);
 }
 .clock-controls { display: flex; align-items: center; }
@@ -116,7 +121,6 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .realm-business { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-4); }
 /* Reserve space for both headers and the ledger. The map needs at least
    202px to separate the 44px pin targets at 22% and 44% of its height. */
-.realm-view .masthead { padding-block: var(--space-3); margin: 0; border: 0; }
 .realm-overview .realm-map {
   --reserved-height: 530px;
   max-height: max(202px, calc(100svh - var(--reserved-height) - env(safe-area-inset-top)));
@@ -517,7 +521,6 @@ body { background: var(--vellum), var(--ground); }
 .nav-count { background: var(--wine); color: var(--surface); }
 .tool { color: var(--umber); }
 .tool:hover, .tool[aria-current] { color: var(--wine); background: var(--band); }
-.masthead { color: var(--ink); border-bottom: 3px double var(--frame); }
 .dateline { color: var(--wine); }
 .panel { border-color: var(--line); }
 .panel-header { position: relative; background: var(--vellum), var(--band); border-bottom: 1px solid var(--line); }
@@ -590,29 +593,25 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .realm-overview { max-width: none; grid-template-columns: minmax(0, 1.8fr) minmax(310px, .95fr); }
   .realm-overview > .realm-business { grid-template-columns: minmax(0, 1fr); }
 }
-@media (min-width: 1050px) {
-  .masthead { padding-block: 24px; margin-bottom: 24px; }
-}
 @media (max-width: 990px) {
   .header-inner, main { padding-inline: var(--space-5); }
   .header-inner { gap: var(--space-3); }
   .nav-button { padding-inline: var(--space-2); }
   .watch-grid { grid-template-columns: minmax(0, 1.65fr) minmax(255px, 1fr); }
   .realm-map { aspect-ratio: 1.38; }
-  .masthead { gap: var(--space-3); }
 }
 @media (min-width: 801px) and (max-width: 1240px) {
   .masthead {
     display: grid; grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-1) var(--space-3); padding-block: var(--space-3);
+    gap: var(--space-1) var(--space-3);
   }
   .page-title { grid-row: 1 / 3; }
-  h1 { font-size: clamp(2rem, 3.6vw, 2.8rem); }
+  h1 { font-size: min(12cqi, 3.6vw); }
   .crown-accounts { justify-content: space-between; }
   .crown-accounts > div { display: flex; align-items: center; gap: var(--space-2); border: 0; padding: 0; }
   .crown-accounts dd { font-size: 1.1rem; margin: 0; }
   .crown-accounts dt { letter-spacing: .04em; font-size: .62rem; }
-  .clock { border: 0; padding: 0; }
+  .clock { min-width: 336px; border: 0; padding: 0; }
   .back-button { margin-right: auto; }
   .realm-overview .realm-map { --reserved-height: 548px; }
 }
@@ -637,8 +636,8 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 }
 @media (max-width: 800px) {
   main { padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right)); }
-  .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3) 0 0; }
-  h1 { font-size: clamp(1.95rem, 7vw, 2.6rem); }
+  .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1); padding: var(--space-2) 0 0; }
+  h1 { font-size: min(12cqi, 2.6rem); }
   .season-frame { width: 68px; height: 55px; }
   .crown-accounts { display: grid; align-self: stretch; align-content: center; gap: var(--space-1); border-left: 1px solid var(--line); padding-left: var(--space-2); }
   .crown-accounts > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--space-1) var(--space-2); padding: 0; border: 0; }
@@ -646,15 +645,14 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .crown-accounts dt { font-size: .6rem; letter-spacing: .04em; }
   .crown-accounts dd { font-size: 1.02rem; margin: 0; }
   .crown-accounts dd small { font-size: .72rem; }
-  .clock { grid-column: 1 / -1; gap: var(--space-1); padding: 0; border: 0; border-top: 1px solid var(--line); }
+  .clock { min-width: 0; grid-column: 1 / -1; gap: var(--space-1); padding: 0; border: 0; border-top: 1px solid var(--line); }
   .back-button { margin-right: auto; }
   .clock-progress { height: 1px; }
   .clock-button { font-size: .76rem; }
   .realm-business, .watch-grid, .petition-grid, .council-grid { grid-template-columns: minmax(0, 1fr); }
   .realm-map { aspect-ratio: 1.4; }
-  .realm-view .masthead { padding: var(--space-2) 0 0; gap: var(--space-1); }
-  .realm-view .treasury-change .popover { left: auto; right: 0; transform: none; }
-  .realm-view .treasury-change .popover::before { left: calc(100% - 22px); }
+  .treasury-change .popover { left: auto; right: 0; transform: none; }
+  .treasury-change .popover::before { left: calc(100% - 22px); }
   .watch-grid .realm-map { aspect-ratio: 1.2; }
   .panel h2 { font-size: 1.22rem; }
   .watch-button svg { width: 16px; }
@@ -673,23 +671,16 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .petition-grid .petition-panel { grid-row: 1; }
 }
 @media (max-width: 540px) {
-  .masthead { grid-template-columns: minmax(0, 1fr); }
-  .season-frame { width: 66px; height: 54px; }
-  .crown-accounts { display: flex; gap: var(--space-1) var(--space-4); flex-wrap: wrap; padding: 0; border: 0; }
-  .crown-accounts dt { font-size: .64rem; }
-  .realm-view .masthead { grid-template-columns: minmax(0, 1fr) auto; }
-  .realm-view .page-title { gap: var(--space-2); }
-  .realm-view .season-frame { width: clamp(38px, 13vw, 66px); height: 48px; }
-  .realm-view h1 { font-size: clamp(1.3rem, 6.2vw, 1.95rem); }
-  .realm-view .dateline { font-size: .6rem; letter-spacing: .06em; }
-  .realm-view .crown-accounts { display: grid; gap: 0; padding-left: var(--space-2); border-left: 1px solid var(--line); }
-  .realm-view .crown-accounts > div { min-height: 24px; align-items: center; gap: var(--space-1); }
-  .realm-view .crown-accounts dt { font-size: .6rem; }
-  .realm-view .crown-accounts dd { white-space: nowrap; }
-  .realm-view .crown-accounts dd small { display: none; }
-  .realm-view .treasury-change { height: 24px; }
-  .realm-view .treasury-delta { margin-top: -8px; }
-  .realm-view .treasury-change .popover { margin-top: 12px; }
+  .page-title { gap: var(--space-2); }
+  .season-frame { width: clamp(38px, 13vw, 66px); height: 48px; }
+  .dateline { font-size: .6rem; letter-spacing: .06em; }
+  .crown-accounts { gap: 0; min-width: 154px; }
+  .crown-accounts > div { min-height: 24px; align-items: center; gap: var(--space-1); }
+  .crown-accounts dd { white-space: nowrap; }
+  .crown-accounts dd small { display: none; }
+  .treasury-change { height: 24px; }
+  .treasury-delta { margin-top: -8px; }
+  .treasury-change .popover { margin-top: 12px; }
   .realm-overview .realm-map { --reserved-height: calc(524px + var(--mobile-nav-height)); }
   .land-table { --panel-inset: clamp(7px, 2.8vw, 14px); font-size: clamp(.78rem, 3.6vw, .95rem); }
   .land-table :is(th, td) { padding-inline: .8vw; }
@@ -701,7 +692,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .hearing-links > span { flex-basis: 100%; margin-inline-start: 0; }
 }
 @media (max-width: 540px) and (max-height: 820px) {
-  .site-header:has(+ .realm-view) .header-inner { min-height: 52px; }
+  .header-inner { min-height: 52px; }
   .land-table tfoot th { height: 34px; }
 }
 @media (max-width: 430px) {
@@ -711,8 +702,11 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .header-inner, main { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
   .pin-label { font-size: .71rem; }
 }
+@media (max-width: 370px) {
+  .season-frame { display: none; }
+}
 @media (max-width: 350px) {
-  .header-inner::after, .realm-view .season-frame, .back-button span { display: none; }
+  .header-inner::after, .back-button span { display: none; }
   .clock-button { padding-inline: 3px; gap: 3px; }
   .pace-label { font-size: .6rem; }
   .land-table { --panel-inset: 5px; font-size: .75rem; }
