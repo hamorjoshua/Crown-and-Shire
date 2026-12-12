@@ -253,6 +253,7 @@ const ARROW = { shaft: 3.5, flare: 9, head: 8, headLength: 9 };
 function drawArrow(svg) {
   const { width, height } = svg.getBoundingClientRect();
   if (!width || !height) return;
+  if (svg.dataset.dir === 'left-elbow') return drawElbow(svg, width, height);
   const across = svg.dataset.dir === 'right' ? height : width;
   const along = svg.dataset.dir === 'right' ? width : height;
   const mid = across / 2;
@@ -272,6 +273,23 @@ function drawArrow(svg) {
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.querySelector('.line').setAttribute('d', line);
   svg.querySelector('.fill').setAttribute('d', `${line} L${point(0, right + flare)} L${point(0, left - flare)} Z`);
+}
+
+// Down out of the box above, then a square corner and left into the box beside: the shaft runs down the
+// right edge of the drawing and the leg along its bottom, each centred an arrow's width in.
+function drawElbow(svg, width, height) {
+  const { shaft, head, headLength } = ARROW;
+  const x = width - 13;
+  const y = height - 13;
+  const flare = Math.min(ARROW.flare, (y - shaft) / 3);
+  const n = v => +v.toFixed(2);
+  const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft)}`
+    + ` L${headLength} ${n(y - shaft)} L${headLength} ${n(y - head)} L0 ${n(y)} L${headLength} ${n(y + head)}`
+    + ` L${headLength} ${n(y + shaft)} L${n(x + shaft)} ${n(y + shaft)} L${n(x + shaft)} ${n(flare)}`
+    + ` Q${n(x + shaft)} .5 ${n(x + shaft + flare)} .5`;
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.querySelector('.line').setAttribute('d', line);
+  svg.querySelector('.fill').setAttribute('d', `${line} L${n(x + shaft + flare)} 0 L${n(x - shaft - flare)} 0 Z`);
 }
 
 const arrowObserver = new ResizeObserver(entries => entries.forEach(({ target }) => drawArrow(target)));
@@ -325,6 +343,7 @@ function forecastPanel(forecast, shire) {
         </div>
         <h3>Trade routes</h3>
       </section></div>
+      ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="export-arrow">${flowArrow('left-elbow')}</div>` : ''}
       <p class="forecast-spoilage">Spoilage ${outlook.spoilage.high ? '−' : ''}${range(outlook.spoilage)}</p>
       <div class="forecast-ending"><p>${icon(SEASON_ICONS[forecast.turn % 4])} Expected on-hand at end of ${dateLabel(forecast.turn)}</p>
         <span><strong>${range(outlook.closing)}</strong> /${range(outlook.closingCapacity)}</span>
