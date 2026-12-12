@@ -287,7 +287,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 }
 .land-table :is(th, td) { padding: 0 var(--space-2); }
 .land-table tr > :first-child { text-align: left; padding-left: var(--panel-inset); }
-.land-table tr > :last-child { padding-right: var(--panel-inset); }
+.land-table tr > :last-child { padding-inline: clamp(8px, 2.5vw, 16px) var(--panel-inset); }
 .land-table thead { background: #ebe3cd; color: var(--forest); border-block: 1px solid #c8b796; }
 .land-table thead th { height: 28px; font-size: clamp(9px, 2.46vw, 11px); letter-spacing: .045em; }
 .land-table tbody tr { position: relative; border-bottom: 1px solid var(--hairline); }
@@ -301,16 +301,18 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 /* The shire picked on the map. */
 .land-table tbody tr.map-chosen { background-color: #f5e6ce; box-shadow: inset 3px 0 var(--wine); }
 .map-chosen .register-name { color: var(--wine); }
-.land-table .commons { text-align: center; }
+.land-table .commons { text-align: right; }
+.land-table tr > .commons + * { padding-left: clamp(7px, 8vw - 18px, 20px); }
 .land-table .of { color: #695f4e; font-weight: 450; font-size: .92em; }
-.grain-count { display: inline-block; min-width: 1.9ch; }
+/* Reserve the same trailing space for every grain value, including rows without a warning. */
+.grain-count { display: inline-block; position: relative; margin-right: 17px; }
 .caution {
   display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%;
   font: 800 10px/1 sans-serif; border: 1px solid var(--wine); background: var(--wine); color: var(--surface);
 }
 .caution::before { content: '!'; }
 .caution.at-risk { background: #fff4d6; border-color: #966321; color: #875303; }
-.stock .caution { margin-right: 2px; vertical-align: 1px; }
+.grain-count .caution { position: absolute; left: calc(100% + 3px); top: 50%; translate: 0 -50%; }
 .risk-note {
   display: flex; align-items: center; justify-content: space-around; flex-wrap: wrap; gap: 5px;
   padding: 9px 6px; border-top: 1px solid var(--line); font-size: clamp(10px, 2.75vw, 12px); color: #594b3a;
@@ -1062,7 +1064,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .land-table .register-name { gap: 3px; }
   .land-table thead th { letter-spacing: 0; }
   .land-table :is(th, td) { padding-inline: 2px; }
-  .land-table .stock { padding-right: 7px; }
 }
 @media (max-width: 380px) {
   .page-title { gap: 5px; }

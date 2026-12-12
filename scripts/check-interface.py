@@ -20,6 +20,18 @@ GEOMETRY = """() => {
       if (getComputedStyle(cell).whiteSpace !== 'nowrap' || cell.scrollWidth > cell.clientWidth + 1)
         return 'Wrapping or clipped ledger value: ' + cell.textContent;
     }
+    for (const cell of register.querySelectorAll('.commons')) {
+      if (getComputedStyle(cell).textAlign !== 'right') return 'Commons left must be right-aligned';
+    }
+    for (const warning of register.querySelectorAll('.stock .caution')) {
+      const grain = warning.closest('.grain-count').getBoundingClientRect();
+      const icon = warning.getBoundingClientRect();
+      const homes = warning.closest('td').nextElementSibling;
+      const homesStart = homes.getBoundingClientRect().left + parseFloat(getComputedStyle(homes).paddingLeft);
+      const gap = icon.left - grain.right;
+      if (gap < 0 || gap > 4 || gap >= homesStart - icon.right)
+        return 'Grain warning is not next to its number';
+    }
     const animals = register.querySelectorAll('.register-name .block-print');
     if (animals.length !== register.tBodies[0].rows.length) return 'Missing ledger miniature';
     for (const animal of animals) {
@@ -223,7 +235,7 @@ def check_ledger(page, state):
     ledger = page.get_by_role("table", name="Realm ledger")
     expect(page.locator(".realm-map + .map-key + .land-table")).to_have_count(1)
     expect(page.locator(".board-panel .panel-header, .realm-summary, .view-switch, .board-panel .watch-button")).to_have_count(0)
-    expect(ledger.get_by_role("columnheader")).to_have_text(["Shire", "Homes", "Commons left", "Grain"])
+    expect(ledger.get_by_role("columnheader")).to_have_text(["Shire", "Commons left", "Grain", "Homes"])
     expect(ledger.locator("tbody tr")).to_have_count(len(state["shires"]))
     footer = ledger.locator("tfoot")
     bounds = footer.bounding_box()
@@ -232,16 +244,16 @@ def check_ledger(page, state):
     homes = capacity = commons = grain = 0
     for shire in state["shires"]:
         row = ledger.locator("tbody tr").filter(has=page.locator(f'button[data-value="{shire["id"]}"]'))
-        values = row.locator("td").all_text_contents()
-        occupied, available = map(int, values[0].split("/"))
-        assert occupied == shire["homes"] and int(values[2]) == shire["grain"]
+        remaining, stored, occupied_homes = row.locator("td").all_text_contents()
+        occupied, available = map(int, occupied_homes.split("/"))
+        assert occupied == shire["homes"] and int(stored) == shire["grain"]
         homes += occupied
         capacity += available
-        commons += int(values[1]) if values[1] != "Strained" else 0
+        commons += int(remaining) if remaining != "Strained" else 0
         grain += shire["grain"]
-    expect(footer.locator("th, td")).to_have_text(["Realm", f"{homes}/{capacity}", str(commons), f"{grain:,}"])
+    expect(footer.locator("th, td")).to_have_text(["Realm", str(commons), f"{grain:,}", f"{homes}/{capacity}"])
 
-    # The grain cell is at the far edge of the name button's touch target.
+    # The homes cell is at the far edge of the name button's touch target.
     layout = masthead_layout(page)
     reedmere = ledger.locator("tbody tr").filter(has_text="Reedmere")
     box = reedmere.locator("td").last.bounding_box()
@@ -260,8 +272,8 @@ def check_exhausted_commons(browser, url):
     page.add_init_script("localStorage.setItem('crown-and-shire-v1', " + json.dumps(json.dumps(fixture)) + ");")
     page.goto(url)
     row = page.locator(".land-table tbody tr.strained")
-    expect(row.locator("th, td")).to_have_text(["Highfell", "51/102", "Strained", "23"])
-    expect(page.locator(".land-table tfoot :is(th, td)")).to_have_text(["Realm", "382/599", "196", "214"])
+    expect(row.locator("th, td")).to_have_text(["Highfell", "Strained", "23", "51/102"])
+    expect(page.locator(".land-table tfoot :is(th, td)")).to_have_text(["Realm", "196", "214", "382/599"])
     check_widths(page, "Exhausted commons", (320, *PHONE_WIDTHS))
     page.close()
 

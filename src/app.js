@@ -899,15 +899,15 @@ function realmLedger(forecast) {
     return `<tr${classes ? ` class="${classes}"` : ''}>
       <th scope="row">${button('shire', '', `${shireMiniature(shire.id)}<span>${shireInfo(shire.id).name}</span>`,
         'register-name', `data-value="${shire.id}"`)}</th>
-      <td>${shire.homes}<span class="of">/${capacity}</span></td>
       <td class="commons">${commons === 0 ? 'Strained' : commons}</td>
-      <td class="stock" aria-label="${shire.grain} grain on hand. ${FORECAST_LABELS[risk]} next season.">${grainWarning(risk)}<span class="grain-count">${shire.grain}</span></td>
+      <td class="stock" aria-label="${shire.grain} grain on hand. ${FORECAST_LABELS[risk]} next season."><span class="grain-count">${shire.grain}${grainWarning(risk)}</span></td>
+      <td>${shire.homes}<span class="of">/${capacity}</span></td>
     </tr>`;
   });
   return `<table class="land-table" aria-label="Realm ledger">
-    <thead><tr><th scope="col">Shire</th><th scope="col">Homes</th><th scope="col" class="commons">Commons left</th><th scope="col">Grain</th></tr></thead>
+    <thead><tr><th scope="col">Shire</th><th scope="col" class="commons">Commons left</th><th scope="col">Grain</th><th scope="col">Homes</th></tr></thead>
     <tbody>${rows.join('')}</tbody>
-    <tfoot><tr><th scope="row">Realm</th><td>${homes}<span class="of">/${totalCapacity}</span></td><td class="commons">${totalCommons}</td><td>${number(grain)}</td></tr></tfoot>
+    <tfoot><tr><th scope="row">Realm</th><td class="commons">${totalCommons}</td><td><span class="grain-count">${number(grain)}</span></td><td>${homes}<span class="of">/${totalCapacity}</span></td></tr></tfoot>
   </table>`;
 }
 
