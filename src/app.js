@@ -898,7 +898,6 @@ function gameViews() {
     if (!watching) {
       return `<div class="realm-overview"><div class="realm-main">${shireStrip()}${realmMap(forecast, movements)}</div>
         <aside class="realm-business">
-          ${absenceNotice()}
           ${courtDispatch()}
           ${attention(attentionGroups(forecast))}
           ${state.lastRoadFailure ? expandable('road-failure', `Last road failure · ${dateLabel(state.lastRoadFailure.turn)}`, `<p>${strip(state.lastRoadFailure.detail)}</p>`) : ''}
@@ -915,15 +914,18 @@ function gameViews() {
   return petitionPanel(forecastSeason(state));
 }
 
+// What happened while the player was away, as a popup over the page: closed by its button, Escape, or a tap
+// outside it.
 function absenceNotice() {
   if (!notice) return '';
-  return `<section class="absence-notice" aria-label="While you were away">
-    <span class="heading-icon">${icon('clock-3')}</span>
-    <div class="absence-copy"><h2>${strip(notice.headline)}</h2>
-      ${notice.details.length ? `<ul>${notice.details.map((detail) => `<li>${strip(detail)}</li>`).join('')}</ul>` : ''}
-    </div>
-    ${button('dismiss', 'Dismiss return report', icon('check'), 'small-button')}
-  </section>`;
+  return `<div class="away-layer">
+    <button type="button" class="away-backdrop" data-action="dismiss" tabindex="-1" aria-hidden="true"></button>
+    <section class="away-dialog" role="dialog" aria-modal="true" aria-labelledby="away-title" aria-describedby="away-details">
+      <h2 id="away-title">${icon('clock-3')} ${strip(notice.headline)}</h2>
+      ${notice.details.length ? `<ul id="away-details">${notice.details.map((detail) => `<li>${strip(detail)}</li>`).join('')}</ul>` : ''}
+      ${button('dismiss', '', 'Continue', 'primary away-continue')}
+    </section>
+  </div>`;
 }
 
 function awayToggle() {
@@ -953,9 +955,13 @@ function render() {
     <main id="main">
       ${masthead()}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
-      ${tab !== 'realm' || watching ? absenceNotice() : ''}
       ${gameViews()}
-    </main>`;
+    </main>
+    ${absenceNotice()}`;
+  // While the away report is open, the rest of the page is out of reach, and focus starts on its button.
+  const report = app.querySelector('.away-layer');
+  for (const part of app.children) if (part !== report) part.inert = Boolean(report);
+  if (report && !report.contains(document.activeElement)) report.querySelector('.away-continue')?.focus({ preventScroll: true });
   observeArrows();
   if (activePopover && !document.getElementById(`popover-${activePopover}`)) activePopover = undefined;
   const newEnvironment = app.querySelector('.map-environment');
@@ -1035,6 +1041,12 @@ document.addEventListener('click', event => {
   if (!event.target.closest('.popover, [data-action="popover"]')) dismissPopover();
 }, true);
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && notice && !activePopover) {
+    event.preventDefault();
+    notice = null;
+    render();
+    return;
+  }
   if (event.key === 'Escape' && activePopover) {
     event.preventDefault();
     dismissPopover(true);

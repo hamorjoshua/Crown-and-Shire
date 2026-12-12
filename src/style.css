@@ -133,7 +133,6 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
   max-height: max(202px, calc(100svh - var(--reserved-height) - 44px - var(--space-2) - env(safe-area-inset-top)));
   background-size: cover;
 }
-.realm-business .absence-notice { margin: 0; }
 .attention-list .disclosure { border-top: none; }
 .attention-list .disclosure-button { padding-inline: var(--panel-inset); }
 .attention-list .disclosure-body { padding: 0; background: var(--ground); }
@@ -748,9 +747,19 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .away-toggle strong { font-weight: 750; }
 .save-indicator { display: inline-flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
 .absence-notice { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-3); margin: 0 0 var(--space-4); border: 1px solid #bfba96; background: #ebeddb; padding: var(--panel-inset); }
-.absence-copy { flex: 1 1 12rem; }
-.absence-copy h2 { font: 520 1.15rem/1.24 var(--serif); }
-.absence-copy ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); font-size: .84rem; }
+/* The away report floats over a dimmed page, centred, and scrolls on its own if it runs long. */
+html:has(.away-layer) { overflow: hidden; }
+.away-layer { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom)); }
+.away-backdrop { position: absolute; inset: 0; border: 0; padding: 0; cursor: default; background: rgb(40 32 20 / .45); }
+.away-dialog {
+  position: relative; width: min(420px, 100%); max-height: 100%; overflow-y: auto; padding: var(--space-5);
+  color: var(--ink); background: #fbf6e8; border: 1px solid #b9a77f; border-radius: 4px; box-shadow: 0 10px 30px rgb(40 30 15 / .3);
+}
+.away-dialog h2 { display: flex; align-items: center; gap: var(--space-2); font: 520 1.3rem/1.24 var(--serif); }
+.away-dialog h2 svg { flex: none; width: 20px; height: 20px; color: #826434; }
+.away-dialog ul { margin: var(--space-3) 0 0; padding-left: var(--space-4); font-size: .9rem; line-height: 1.45; }
+.away-dialog li + li { margin-top: var(--space-1); }
+.away-continue { width: 100%; margin-top: var(--space-4); min-height: 44px; }
 #announcement.receipt { position: fixed; z-index: 8; inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--space-4) auto; width: max-content; max-width: min(420px, calc(100vw - var(--space-6))); height: auto; min-height: 48px; padding: var(--space-3) var(--panel-inset); margin: 0; overflow: visible; clip-path: none; white-space: normal; color: #fff1d3; background: var(--forest); border: 1px solid #ae945e; border-radius: 3px; font-size: .85rem; pointer-events: none; }
 
 .dispatch .primary::after { content: ''; position: absolute; inset: 0; }
