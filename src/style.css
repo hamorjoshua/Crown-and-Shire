@@ -510,7 +510,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* With no harvest notes there is nothing for it to sit beside, so the green box closes under the figures and
    the balance rides the arrow below it, in the gap above the routes. */
 .forecast-equation:has(.trade-operator):not(:has(.harvest-modifiers .forecast-chip)) {
-  grid-template-rows: auto 14px 1fr;
+  grid-template-rows: auto 9px 1fr; /* the same 9px below the figures as above their labels */
   .trade-balance:has(.demand-chip) { grid-area: 3 / 5 / 4 / 6; margin: 10px 0 0; }
 }
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) .chip-face {
@@ -550,7 +550,6 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   width: var(--route-width); margin-left: clamp(0px, 63.6% - var(--route-width) / 2, 100% - var(--route-width));
   background: #f2e3c4; border: 1px solid var(--forecast-line); padding: 5px 3px;
 }
-.shire-detail .forecast-routes h3 { margin-top: 5px; text-align: center; font: 550 .73rem/1.25 var(--serif); }
 .route-crests, .order-row { position: relative; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
 .route-crest { display: grid; grid-template-rows: auto 44px auto; justify-items: center; text-align: center; }
 .route-import { min-height: 1.3em; font-size: .69rem; }

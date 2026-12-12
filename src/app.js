@@ -359,7 +359,6 @@ function forecastPanel(forecast, shire) {
             </div>`;
           }).join('')}
         </div>
-        <h3>Trade routes</h3>
       </section></div>
       ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="export-arrow">${flowArrow('left-elbow')}</div>` : ''}
       ${outlook.spoilage.high ? `<div class="forecast-spoilage">${spoilageChip(outlook.spoilage)}</div>` : ''}
