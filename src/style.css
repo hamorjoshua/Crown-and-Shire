@@ -441,6 +441,15 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 }
 .harvest-modifiers { grid-area: 2 / 3; display: grid; gap: 4px; padding-block: 4px 8px; }
 .trade-balance { grid-area: 2 / 4; }
+/* With no harvest notes the green box closes 6px under the figures. */
+.forecast-equation:not(:has(.harvest-modifiers .forecast-chip)) { grid-template-rows: auto 6px 1fr; }
+/* A demand the shire cannot meet by trade has no arrow to ride: it is a bordered box centred in the gap between
+   the green box (which ends 8px past the half) and the need box, hanging beneath the supply arrow without
+   lengthening the green box. */
+.forecast-equation:not(:has(.trade-operator)) .trade-balance:has(.demand-chip) {
+  grid-area: 2 / 4 / 4 / 7; justify-self: center; align-self: start; margin: 6px 0 0 8px;
+  .chip-face { border: 1px solid var(--forecast-line); border-radius: 0; }
+}
 /* The box hugs its figures; with a trade balance on the arrow it keeps room for the arrowhead above that box. */
 /* An exportable surplus is offered from the need box, so it sits just beneath it. */
 .trade-balance:has(.surplus-chip) { grid-area: 4 / 7; margin-top: 12px; }
@@ -569,7 +578,9 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* Each route spans the three shared rows (import figure, crest, name), so every name sits on one baseline
    whether or not the route above it shows a figure. One column exactly as wide as the route's share, so a long
    name overflows evenly and cannot shift its crest. */
-.route-crests { grid-template-rows: auto 44px auto; } /* Shifted sideways by centreRoutes. */
+.route-crests { grid-template-rows: auto 44px auto; }
+/* With no import or export figures, their row closes. */
+.route-crests:not(:has(.route-import b)) > .route-crest > .route-import { height: 0; } /* Shifted sideways by centreRoutes. */
 .route-crest { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
 .route-crest > .trust-trigger { align-self: center; }
 .route-import { font-size: .69rem; }
