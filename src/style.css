@@ -243,8 +243,8 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
   border: 0;
   background: repeating-linear-gradient(120deg, #70406e 0 4px, #f5dfbe 4px 6px);
 }
-.royal-road.worn { border-top: 3px dotted #93492f; }
-.map-trail.royal-road { filter: drop-shadow(0 1px #fbefd4) drop-shadow(0 -1px #fbefd4); }
+.royal-road.worn { border-top: 3px solid #b32628; }
+.map-trail.royal-road:not(.open) { filter: drop-shadow(0 1px #fbefd4) drop-shadow(0 -1px #fbefd4); }
 .map-key span > svg { width: 14px; height: 14px; }
 
 .map-key, .map-event, .watch-totals { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; padding: var(--space-3) var(--panel-inset); border-top: 1px solid var(--line); background: #f5efdf; color: #655c47; font-size: .76rem; }

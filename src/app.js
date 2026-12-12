@@ -184,11 +184,16 @@ function routeStyle(from, to) {
   return `--sx:${from.x};--sy:${from.y};--dx:${to.x - from.x};--dy:${to.y - from.y};--ex:${to.x};--ey:${to.y}`;
 }
 
-function mapEnvironment(movements) {
+function mapEnvironment(movements, royalRoads) {
   return `<div class="map-environment" data-turn="${state.turn}" data-weather="${state.weather}" aria-hidden="true">
     <div class="map-weather weather-${state.weather}"></div>
-    ${movements.map(({ from, to, grain }, index) =>
-      `<div class="map-trail past-trade" style="${routeStyle(from, to)}"></div><span class="caravan" style="${routeStyle(from, to)};--stagger:${index % 4}">${grain}</span>`).join('')}
+    ${movements.map(({ from, to, grain }, index) => {
+      const hasRoad = royalRoads.some(road =>
+        (road.id === from.id && road.roadTo === to.id) || (road.id === to.id && road.roadTo === from.id));
+      const style = routeStyle(from, to);
+      const trail = hasRoad ? '' : `<div class="map-trail past-trade" style="${style}"></div>`;
+      return `${trail}<span class="caravan" style="${style};--stagger:${index % 4}">${grain}</span>`;
+    }).join('')}
   </div>`;
 }
 
@@ -483,7 +488,7 @@ function realmMap(forecast, movements) {
   const latest = state.chronicle[0];
   return `<div class="panel board-panel">
     <div class="realm-map season-${SEASONS[state.turn % 4].toLowerCase()}${state.speed ? '' : ' clock-paused'}" role="group" aria-label="Realm map">
-      ${mapEnvironment(movements)}
+      ${mapEnvironment(movements, royalRoads)}
       ${royalRoads.map(s => {
         const to = shireInfo(s.roadTo ?? s.project.to);
         const status = s.worn?.includes('road') ? 'worn' : s.roadTo ? 'open' : 'building';
@@ -810,10 +815,12 @@ function selectedShirePanel(forecast) {
   const info = shireInfo(selectedShire);
   const status = shireStatus(shire);
   const effects = shireEffects(state, shire.id);
+  const season = SEASONS[state.turn % SEASONS.length].toLowerCase();
+  const landscape = season === 'summer' ? info.id : `${info.id}-${season}`;
   return `<section class="panel shire-panel">
     <header id="shire-heading" tabindex="-1">
       <h2 class="sr-only">${info.name}</h2>
-      <div class="shire-scene">${woodcut(`shires/${info.id}`)}<div class="reeve-vignette">${woodcut(`reeve-vignettes/${info.id}`)}</div>
+      <div class="shire-scene">${woodcut(`shires/${landscape}`)}<div class="reeve-vignette">${woodcut(`reeve-vignettes/${info.id}`)}</div>
         <span class="status ${status.toLowerCase()}"><i></i>${status}</span></div>
     </header>
     <div class="shire-detail">
