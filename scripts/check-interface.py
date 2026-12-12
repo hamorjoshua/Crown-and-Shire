@@ -132,6 +132,13 @@ def check_hearing(page):
     toggle.click()
 
 
+def open_commissions(page):
+    toggle = page.locator('[data-action="expand"][data-value="commission"]')
+    if toggle.get_attribute("aria-expanded") == "false":
+        toggle.tap()
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+
+
 def check_opening_decisions(page, opening):
     def saved():
         return page.evaluate("JSON.parse(localStorage.getItem('crown-and-shire-v1'))")
@@ -150,15 +157,27 @@ def check_opening_decisions(page, opening):
     tab(page, "council")
     page.locator('[data-action="policy"][data-value="roads"]').tap()
     assert saved()["nextPolicy"] == "roads"
-    page.locator('.commission-picker [data-value="reedmere"]').tap()
+    expect(page.locator('.policy-choice[aria-current]')).to_contain_text("In force")
+    expect(page.locator('.policy-choice[aria-pressed=true]')).to_contain_text("Next season")
+    open_commissions(page)
+    page.locator('.commission-link[data-value="reedmere"]').tap()
     page.get_by_role("button", name="Build Granary, 30 silver", exact=True).tap()
     assert saved()["silver"] == opening["silver"] - 24 + 12 - 30
+    tab(page, "council")
+    expect(page.locator('.commission-link')).to_have_count(0)
+    reedmere_work = page.locator('.work-entry[data-value="reedmere"]')
+    expect(reedmere_work).to_contain_text("Granary")
+    expect(reedmere_work).to_contain_text("2 seasons left")
     season_art = page.locator(".page-title .block-print")
     almanac = {season_art.get_attribute("src")}
     for _ in range(2):
         page.get_by_role("button", name="Advance one season").tap()
         almanac.add(season_art.get_attribute("src"))
     assert len(almanac) == 3
+    expect(reedmere_work).to_have_count(0)
+    open_commissions(page)
+    expect(page.locator('.commission-link[data-value="reedmere"]')).to_be_visible()
+    expect(page.locator('.policy-choice[aria-current]')).to_contain_text("Open the roads")
     state = saved()
     reedmere = next(shire for shire in state["shires"] if shire["id"] == "reedmere")
     assert "granary" in reedmere["built"] and state["policy"] == "roads"
@@ -226,7 +245,8 @@ def check_undo_receipts(browser, url):
     assert saved()["turn"] == fixture["turn"]
     tab(page, "council")
     page.locator('[data-action="policy"][data-value="roads"]').tap()
-    page.locator('.commission-picker [data-value="reedmere"]').tap()
+    open_commissions(page)
+    page.locator('.commission-link[data-value="reedmere"]').tap()
     page.get_by_role("button", name="Build Granary, 30 silver", exact=True).tap()
     check_widths(page, "Multiple decision receipts", PHONE_WIDTHS)
     undo_ruling.tap()
@@ -438,13 +458,15 @@ def run(browser, save, url, screenshots):
     for mark in page.locator(".policy-choice .charge").all():
         mark.evaluate("img => img.decode()")
         assert mark.evaluate("img => img.naturalWidth > 0")
+    open_commissions(page)
+    expect(page.locator(".commission-link, .work-entry")).to_have_count(len(state["shires"]))
     # Council changes to two columns at 801px. Check the picker in its narrower panel.
     for width in (800, 801, 990, 1024, 1440):
         page.set_viewport_size({"width": width, "height": 844})
         problem = page.evaluate(GEOMETRY)
         assert not problem, f"{save}/council at {width}px: {problem}"
     page.set_viewport_size({"width": 390, "height": 844})
-    page.locator('.shire-picker button[data-value="greenholt"]').click()
+    page.locator('.works-register [data-value="greenholt"]').click()
     expect(page.locator("h1")).to_have_text("Greenholt")
     expect(page.locator("#works")).to_be_focused()
     page.get_by_role("button", name="Settings", exact=True).click()
