@@ -141,10 +141,12 @@ function masthead() {
       ${button('return', 'Back', `${icon('chevron-left')}<span>Back</span>`, 'back-button', SUBVIEWS.has(tab) ? '' : 'disabled')}
       <div class="clock-controls" role="group" aria-label="Season controls">
         ${button('pause', state.speed ? 'Pause seasons' : 'Resume seasons',
-          `<span class="pace-label">${state.speed ? 'Playing' : 'Paused'}</span>${icon(state.speed ? 'pause' : 'play')}`, 'clock-button')}
-        ${LIVE_SPEEDS.map(speed => button('speed', `Live speed ${speed}×`, `${speed}×`, 'clock-button speed',
-          `data-value="${speed}" aria-pressed="${state.speed === speed}"`)).join('')}
-        ${button('advance', 'Advance one season', icon('skip-forward'), 'clock-button')}
+          `${icon(state.speed ? 'pause' : 'play')}<span class="pace-label">${state.speed ? 'Pause' : 'Resume'}</span>`, 'clock-button clock-toggle')}
+        <div class="clock-speeds">
+          ${LIVE_SPEEDS.map(speed => button('speed', `Live speed ${speed}×`, `${speed}×`, 'clock-button speed',
+            `data-value="${speed}" aria-pressed="${state.speed === speed}"`)).join('')}
+        </div>
+        ${button('advance', 'Advance one season', `${icon('skip-forward')}<span>Season</span>`, 'clock-button clock-advance')}
       </div><div class="clock-progress" aria-hidden="true"><div></div></div>
     </div>
   </section>`;

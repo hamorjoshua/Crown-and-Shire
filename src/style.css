@@ -43,7 +43,7 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #9d6327
 svg { width: 18px; height: 18px; stroke-width: 1.7; flex: none; vertical-align: middle; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted, .save-indicator, .hearing-links { color: var(--muted); font-size: .85rem; }
-.dateline, .pace-label, .petition-subject,
+.dateline, .petition-subject,
 .directives h4, .land-table thead th { font-size: .67rem; line-height: 1.4; letter-spacing: .12em; text-transform: uppercase; font-weight: 750; }
 .header-inner, main { max-width: 1392px; margin: 0 auto; padding-inline: clamp(var(--space-4), 4.6vw, 72px); }
 .header-inner { display: flex; align-items: stretch; min-height: 68px; gap: var(--space-5); }
@@ -83,26 +83,44 @@ h1 { font: 500 min(12cqi, 3.4rem)/1.07 var(--serif); letter-spacing: -.055em; ma
   position: relative; display: flex; align-items: center; justify-content: flex-end; min-width: 356px;
   gap: var(--space-3); border-left: 1px solid var(--line); padding-left: var(--space-4);
 }
-.clock-controls { display: flex; align-items: center; }
+.clock-controls, .clock-speeds { display: flex; align-items: center; }
+.clock-button, .back-button {
+  display: inline-flex; align-items: center; padding: 0; border: none; background: transparent;
+  font-size: 13px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em;
+}
+.back-button { gap: 1px; color: var(--wine); }
+.back-button svg { width: 16px; height: 16px; }
+.back-button:not(:disabled):hover, .clock-toggle:hover .pace-label { text-decoration: underline; text-underline-offset: 3px; }
+.back-button:disabled { color: var(--muted); opacity: .45; cursor: default; }
 .clock-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 0 8px; border: none; background: transparent; color: var(--umber);
-  font-size: .78rem; font-weight: 700; position: relative; isolation: isolate;
+  justify-content: center; color: var(--umber); position: relative; isolation: isolate;
 }
-/* A shallow segmented control inside the full 44px touch targets. */
-.clock-button::before {
-  content: ''; position: absolute; z-index: -1; inset: 6px 0;
-  background: var(--surface); border: 1px solid var(--frame); border-left: 0;
+.clock-button svg { fill: currentColor; }
+.clock-toggle {
+  display: grid; grid-template-columns: 13px max-content; gap: 5px;
+  width: 80px; margin-right: 6px; color: var(--wine);
 }
-.clock-button:first-child::before { border-left: 1px solid var(--frame); border-radius: 5px 0 0 5px; }
-.clock-button:last-child::before { border-radius: 0 5px 5px 0; }
+.clock-toggle svg { width: 13px; height: 13px; stroke-width: 1.5; }
+/* Reserve the longer label's width so the symbol stays put when paused. */
+.pace-label, .clock-toggle::after { grid-area: 1 / 2; justify-self: start; }
+.clock-toggle::after { content: 'Resume'; visibility: hidden; }
+.clock-advance { gap: 4px; padding: 0 7px; margin-left: 12px; min-width: 80px; font-size: 12.5px; }
+.clock-advance svg { width: 14px; height: 14px; stroke-width: 1.8; }
+.clock-speeds { font-variant-numeric: tabular-nums; }
+/* Shallow faces inside the full 44px touch targets. */
+.clock-advance::before, .clock-speeds .speed::before {
+  content: ''; position: absolute; z-index: -1; inset: 7px 0;
+  background: var(--surface); border: 1px solid var(--frame);
+}
+.clock-advance::before { border-radius: 4px; background: #efe3c8; border-color: #bdab8b; }
+.clock-speeds .speed:not(:last-child)::before { border-right: 0; }
+.clock-speeds .speed:first-child::before { border-radius: 4px 0 0 4px; }
+.clock-speeds .speed:last-child::before { border-radius: 0 4px 4px 0; }
 .clock-button:hover::before { background: var(--band); }
 .clock-button[aria-pressed="true"] { color: var(--surface); }
 .clock-button[aria-pressed="true"]::before { background: var(--umber); border-color: var(--umber); }
-.clock-button svg { width: 14px; height: 14px; }
-.pace-label { min-width: 5em; letter-spacing: .05em; }
-.clock-progress { position: absolute; inset: auto 0 0; height: 2px; background: #ccc2aa; }
-.clock-progress > div { height: 100%; background: #9e7840; transition: width .2s linear; }
+.clock-progress { position: absolute; inset: auto 0 0; height: 2px; background: var(--line); }
+.clock-progress > div { height: 100%; background: #9e5932; transition: width .2s linear; }
 
 .panel { min-width: 0; border: 1px solid var(--line); border-radius: 0; background: var(--surface); }
 .panel-header { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between; min-height: 56px; padding: var(--space-2) var(--heading-inset); border-bottom: 1px solid var(--hairline); }
@@ -308,13 +326,6 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .reeve-vignette { position: absolute; left: 21%; bottom: 4%; width: 25%; height: 82%; }
 .reeve-vignette .woodcut { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
 /* The forecast reads from the current stores and households down to the trade and season-end balance. */
-.back-button {
-  display: inline-flex; align-items: center; gap: 2px; padding: 0;
-  border: 0; background: none; color: var(--wine); font-weight: 650; font-size: .9rem;
-}
-.back-button:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
-/* Always in its place; greyed out where there is nowhere to go back to. */
-.back-button:disabled { color: var(--muted); opacity: .45; cursor: default; }
 .shire-panel .shire-detail { padding-inline: clamp(8px, 2.8vw, 24px); }
 .shire-forecast, .shire-orders { --forecast-ink: var(--ink); }
 .shire-forecast {
@@ -943,8 +954,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .crown-accounts dd small { font-size: .72rem; }
   .clock { min-width: 0; grid-column: 1 / -1; gap: var(--space-1); padding: 0; border: 0; border-top: 1px solid var(--line); }
   .back-button { margin-right: auto; }
-  .clock-progress { height: 1px; }
-  .clock-button { font-size: .76rem; }
   .realm-business, .watch-grid, .petition-grid, .council-grid { grid-template-columns: minmax(0, 1fr); }
   .realm-map { aspect-ratio: 1.4; }
   .treasury-change .popover { left: auto; right: 0; transform: none; }
@@ -1000,6 +1009,10 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 @media (max-width: 430px) {
   .map-pin[data-value="kingsbridge"] { left: calc(var(--x) - var(--space-4)); }
 }
+@media (max-width: 409px) {
+  .clock-toggle { width: 74px; margin-right: 2px; }
+  .clock-advance { min-width: 72px; margin-left: 7px; padding-inline: 5px; }
+}
 @media (max-width: 380px) {
   .page-title { gap: 5px; }
   .dateline { font-size: 9.5px; }
@@ -1010,14 +1023,26 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .header-inner, main { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
   .pin-label { font-size: .71rem; }
 }
+@media (max-width: 365px) {
+  .back-button span { display: none; }
+  .clock-toggle { width: 62px; gap: 2px; font-size: 12px; }
+  .clock-advance { min-width: 65px; margin-left: 5px; padding-inline: 4px; font-size: 12px; }
+}
 @media (max-width: 350px) {
-  .header-inner::after, .back-button span { display: none; }
-  .clock-button { padding-inline: 3px; gap: 3px; }
-  .pace-label { font-size: .6rem; }
+  .header-inner::after { display: none; }
   .land-table { --panel-inset: 5px; font-size: .75rem; }
   .land-table .register-name { gap: 3px; }
   .land-table .arms { width: 16px; height: 20px; }
   .pin-label { flex-direction: column; gap: 1px; padding: 2px 5px; }
+}
+@media (max-width: 335px) {
+  .clock-toggle { width: 44px; grid-template-columns: 13px; margin-right: 0; }
+  .pace-label, .clock-toggle::after { display: none; }
+}
+@media (max-width: 311px) {
+  .clock { margin-inline: -9px; }
+  .clock-advance { min-width: 44px; }
+  .clock-advance span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
