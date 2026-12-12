@@ -358,7 +358,7 @@ def run(browser, save, url, screenshots):
     expect(page.locator("#docket-title")).to_be_focused()
     expect(page.locator(".docket-item")).to_have_count(len(state["petitions"]))
     if save == "mid":
-        expect(page.locator(".docket-item", has_text="Rule within 1 season")).to_have_count(2)
+        expect(page.locator(".docket-item", has_text="1 season left")).to_have_count(2)
         for section in ("forecast", "works", "reeve"):
             tab(page, "realm")
             group = page.locator(f'[data-action="expand"][data-value="attention-{section}"]')
@@ -418,10 +418,14 @@ def run(browser, save, url, screenshots):
 
     tab(page, "petitions")
     for entry in page.locator(".docket-item").all():
+        if not entry.is_visible():
+            page.locator(".docket-toggle").click()
         entry.click()
         check_hearing(page)
         check_widths(page, f"{save}/hearing for {entry.get_attribute('data-value')}", PHONE_WIDTHS)
     dispute = next((p for p in state["petitions"] if p.get("other")), state["petitions"][0])
+    if not page.locator(".docket-item").first.is_visible():
+        page.locator(".docket-toggle").click()
     page.locator(f'.docket-item[data-value="{dispute["id"]}"]').click()
     if save == "mid":
         for option in page.locator('[data-action="rule"]').all():

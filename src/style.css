@@ -43,9 +43,9 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #9d6327
 [hidden] { display: none !important; }
 svg { width: 18px; height: 18px; stroke-width: 1.7; flex: none; vertical-align: middle; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.muted, .save-indicator, .hearing-links { color: var(--muted); font-size: .85rem; }
+.muted, .save-indicator { color: var(--muted); font-size: .85rem; }
 .dateline, .petition-subject,
-.directives h4, .land-table thead th { font-size: .67rem; line-height: 1.4; letter-spacing: .12em; text-transform: uppercase; font-weight: 750; }
+.land-table thead th { font-size: .67rem; line-height: 1.4; letter-spacing: .12em; text-transform: uppercase; font-weight: 750; }
 .header-inner, main { max-width: 1392px; margin: 0 auto; padding-inline: clamp(var(--space-4), 4.6vw, 72px); }
 .header-inner { display: flex; align-items: stretch; min-height: 68px; gap: var(--space-5); }
 .wordmark, .tool, .nav-button { border: 0; background: transparent; color: inherit; }
@@ -275,14 +275,9 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .dispatch-speaker .petition-cause { align-self: start; margin: 6px 0 0; }
 .dispatch-speaker .petition-cause p { font: 415 clamp(15px, 4.4cqw, 17px)/1.35 var(--serif); letter-spacing: -.012em; text-wrap: pretty; }
 .dispatch-order .primary { font-size: 13.5px; padding-inline: 14px; }
-.testimony { display: flow-root; }
-.testimony > .woodcut { float: left; width: 33%; max-width: 144px; aspect-ratio: 1; margin: 0 var(--space-3) var(--space-2) 0; object-position: center top; }
-.testimony .petition-subject { padding-top: var(--space-1); }
-.testimony h3 { text-wrap: pretty; }
-.petition-paper .testimony { border-bottom: 3px double var(--line); padding-bottom: var(--space-3); }
 
 .petition-subject { color: #795a38; }
-.testimony h3, .quiet-court h3, .petition-empty h3 { font: 520 clamp(1.4rem, 2.2vw, 1.9rem)/1.1 var(--serif); letter-spacing: -.045em; margin-top: 3px; }
+.quiet-court h3, .petition-empty h3 { font: 520 clamp(1.4rem, 2.2vw, 1.9rem)/1.1 var(--serif); letter-spacing: -.045em; margin-top: 3px; }
 .petition-cause { margin: var(--space-3) 0 var(--space-1); }
 .petition-cause p { font: 420 1.07rem/1.48 var(--serif); color: #433e32; }
 .petition-cause cite { display: block; margin-top: var(--space-2); font-size: .76rem; font-weight: 640; color: #706650; font-style: normal; }
@@ -348,38 +343,20 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .watch-trade h3, .reference-section h3, .shire-detail h3 { font: 520 1.2rem/1.22 var(--serif); letter-spacing: -.025em; }
 .watch-trade li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); font-size: .85rem; }
 
-.petition-grid { grid-template-columns: minmax(240px, .84fr) minmax(0, 1.65fr); }
 .council-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 .docket-item { width: 100%; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-2); border: 0; border-bottom: 1px solid var(--hairline); background: transparent; text-align: left; }
 .docket-item[aria-pressed="true"] { background: #eee5cf; box-shadow: inset 3px 0 var(--wine); }
 .docket-item:enabled:hover { background: #efe7d5; }
-.docket-item > svg { margin-left: auto; }
 .docket-item strong { display: block; font: 510 1.04rem/1.2 var(--serif); }
 .docket-item small { font-size: .75rem; color: var(--muted); }
 .petition-panel { border-top: 3px solid var(--wine); }
-.petition-paper { padding: var(--panel-inset); }
-.petition-paper .hearing-deadline { margin-top: var(--space-3); }
-.hearing-deadline { font-size: .83rem; padding: var(--space-2) var(--space-3); border-left: 2px solid #9e6748; background: #f2e9d6; }
-.hearing-deadline strong { color: #734237; }
-.hearing-history p { display: flex; align-items: start; gap: var(--space-3); margin-top: var(--space-3); font-size: .86rem; }
-
-.hearing-history strong { display: block; }
-.hearing-links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; margin-top: var(--space-2); }
-.hearing-links > span { margin-left: auto; }
-.directives h4 { color: #76583b; }
-.directive { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid #bdb39c; border-radius: 3px; background: #fffbf0; text-align: left; margin: 0 0 var(--space-2); }
-.directive:enabled:hover { background: #f1ead6; border-color: #7d775b; }
-.directive:disabled { background: #ede9df; color: #666354; border-color: #d6cebc; }
 .directive-content { min-width: 0; overflow-wrap: anywhere; }
-.directive strong { display: block; font: 580 1rem/1.24 var(--serif); }
 .directive small, .directive-outlook { display: block; font-size: .81rem; line-height: 1.4; color: #595849; margin-top: var(--space-1); }
 .directive-cost { display: inline-flex; align-items: center; gap: var(--space-1); font-size: .81rem; color: #664d29; font-weight: 750; white-space: nowrap; }
-.directive-cost svg, .directive > svg { width: 15px; height: 15px; }
 .outlook-option { padding: var(--space-2) 0; border-bottom: 1px solid var(--hairline); }
 .quiet-court, .petition-empty { text-align: center; padding: var(--space-6) var(--panel-inset); }
 
-.quiet-court p, .petition-empty p, .empty-docket { color: var(--muted); font-size: .86rem; }
-.empty-docket { padding: var(--panel-inset); }
+.quiet-court p, .petition-empty p { color: var(--muted); font-size: .86rem; }
 
 .shire-panel, .chronicle-panel, .reference-panel, .settings-panel { max-width: 920px; margin-inline: auto; }
 .settings-panel { max-width: 680px; }
@@ -868,7 +845,6 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .disclosure-button svg { width: 15px; height: 15px; }
 .disclosure-button[aria-expanded="true"] svg { rotate: 90deg; }
 .disclosure-body { padding: var(--space-1) 0 var(--space-3); font-size: .86rem; }
-.disclosure-body > p + .directive { margin-top: var(--space-3); }
 .shire-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .shire-picker [aria-current] { background: #e4e7d7; }
 .setting-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); justify-content: space-between; padding: var(--space-3) 0; border-bottom: 1px solid var(--hairline); }
@@ -939,7 +915,6 @@ html:has(.away-layer) { overflow: hidden; }
 .policy-copy strong, .commission-picker h3 { display: block; font: 550 1.04rem/1.22 var(--serif); }
 .policy-status { max-width: 96px; padding: var(--space-1) var(--space-2); border: 1px solid #baad8f; border-radius: 2px; color: #4c5144; font-size: .77rem; font-weight: 680; text-align: center; }
 .commission-picker { margin-top: var(--space-4); container-type: inline-size; }
-.docket-jump { display: none; }
 
 .attention-link .block-print { width: 52px; height: 46px; }
 .commission-picker .setting-button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-content: start; text-align: left; background: #e9e6d1; font: 540 1rem/1.15 var(--serif); }
@@ -980,22 +955,16 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #805221
 .status.thriving { background: #e0e8d2; border-color: #91a081; }
 .status.strained { background: #f2e0d4; border-color: #b7927c; }
 .dispatch, .petition-paper { --paper-stock: var(--surface); --paper-wash: rgb(249 244 233 / .30); }
-.petition-paper { border-bottom: 4px double #a78a61; }
 .petition-subject { color: #783f31; }
-.ruling-panel { padding: var(--panel-inset); background: #eee8d9; }
-.directives h4, .commission-picker h3 { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); }
-.directives h4::after, .commission-picker h3::after { content: ''; flex: 1; height: 5px; border-block: 1px solid #b0a588; }
-.directive { border-radius: 0; border: 1px solid #9a997c; border-inline-start: 4px solid #476151; color: #283b32; background: #f5f3e6; }
+.commission-picker h3 { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); }
+.commission-picker h3::after { content: ''; flex: 1; height: 5px; border-block: 1px solid #b0a588; }
 .directive:enabled:hover { color: #1b3327; border-color: #596b52; background: #e5e9d6; }
-.directive:disabled { border-style: dashed; border-left-style: solid; }
-.directive:disabled .directive-icon { background: #666957; }
 .directive-icon, .entry-icon, .heading-icon { color: var(--forest); background: #e4e8d4; border: 0; border-radius: 2px; }
 .directive-icon { width: 34px; height: 36px; background: transparent; }
 .charge { display: block; width: 100%; height: 100%; object-fit: contain; }
-.directive .block-print { width: 40px; height: 46px; }
 .directive:disabled .block-print { filter: saturate(.4); }
 .register-name .block-print { width: clamp(22px, 6.6vw, 29px); height: 30px; }
-.hearing-history .block-print, .docket-item .block-print { width: 28px; height: 32px; }
+.docket-item .block-print { width: 28px; height: 32px; }
 .policy-choice { padding-inline: var(--space-2); }
 .policy-choice:disabled { background: #dfe6d6; }
 .policy-status { display: inline-flex; gap: var(--space-1); align-items: center; justify-content: center; background: #f5f1df; border-radius: 0; }
@@ -1103,14 +1072,11 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .watch-button svg { width: 16px; }
   .pin-label { font-size: .76rem; }
 
-  .testimony > .woodcut { width: 29%; max-width: 112px; max-height: 117px; }
 
   .directive-icon { width: 32px; height: 34px; }
 
-  .docket-jump { display: inline-flex; }
   .petition-cause p { font-size: 1rem; }
   .setting-row > .heading-icon { width: 28px; height: 28px; }
-  .petition-grid .petition-panel { grid-row: 1; }
 }
 @media (max-width: 540px) {
   .page-title { gap: var(--space-2); }
@@ -1143,9 +1109,8 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .land-table .of { font-size: .91em; }
   .register-name .block-print { width: clamp(22px, 7.45vw, 32px); height: 33px; }
   .land-table .register-name { font-size: clamp(.78rem, 3.72vw, 1rem); letter-spacing: -.02em; }
-  .directive, .policy-choice { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
-  .directive-cost, .policy-status { grid-column: 2; justify-self: start; }
-  .hearing-links > span { flex-basis: 100%; margin-inline-start: 0; }
+  .policy-choice { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .policy-status { grid-column: 2; justify-self: start; }
 }
 @media (max-width: 540px) and (max-height: 876px) {
   .header-inner { min-height: 52px; }
@@ -1269,4 +1234,114 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
 @media (max-width:359px) {
  .shire-facts > section:not(.road-entry) {padding-inline: 1px;}
  .road-entry {padding-inline: 6px;}
+}
+
+/* A hearing, with the docket at hand. */
+.petition-grid { max-width: 1100px; margin: 12px auto 0; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.7fr); }
+.docket-bar, .docket-toggle, .docket-label, .case-steps { display:flex; align-items:center; }
+.docket-bar { justify-content:space-between; padding: 1px 5px 1px 12px; background:#efe7d4; }
+.docket-toggle,.case-step,.speaker-portrait { border:0; background:transparent; padding:0; }
+.docket-toggle,.docket-label { gap:9px; font:540 17px/1.2 var(--serif); letter-spacing:-.02em; }
+.docket-bar img { width:32px;height:32px; }
+.docket-toggle { display:none; }
+.docket-toggle svg { width:14px;height:14px;rotate:90deg;color:var(--wine) }
+.docket-toggle[aria-expanded=true] svg {rotate:-90deg}
+.case-steps { font-size:13px;font-weight:650;color:#594735;font-variant-numeric:tabular-nums; }
+.case-step {display:grid;place-items:center;color:var(--wine)}
+.case-step svg {width:16px;height:16px}
+.case-step:disabled {color:#afa28b}
+.docket-list { border-top:1px solid var(--line); }
+.docket-item { padding:11px 12px; gap:9px; }
+.docket-item[aria-pressed=true] {background:#f5eddb}
+.docket-item strong {font-size:15px;letter-spacing:-.02em}
+.docket-item small {display:block; margin-top:3px; font-size:11.5px}
+.docket-item svg {height:13px;width:13px;flex:none;margin-left:0;color:#806445}
+.case-due {margin-left:auto;font-size:11px; font-weight:660;white-space:nowrap;color:#576045}
+.case-due.urgent {color:var(--wine)}
+.petition-grid .petition-panel {border-top:1px solid var(--line);min-width:0;}
+.petition-paper {padding:15px 16px 0; border-bottom:0}
+.hearing-heading > div {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 10px; color:var(--muted);font-size:12px;font-weight:500}
+.hearing-heading .petition-subject {color:var(--wine);font-size:10.5px}
+.hearing-heading h2 {margin:5px 0 11px;font:530 clamp(22px,6.1vw,28px)/1.12 var(--serif);letter-spacing:-.035em;text-wrap:balance;}
+.court-speaker {position:relative;display:grid;grid-template-columns:clamp(78px,22vw,110px) 1fr;gap:14px;align-items:center;padding-bottom:14px}
+.court-speaker + .court-speaker {padding-top:12px;border-top:1px solid var(--hairline)}
+.speaker-portrait {align-self:start;}
+.speaker-portrait img {width:100%;aspect-ratio:5/6;object-fit:contain}
+.speaker-portrait::after{content:'';position:absolute;inset:0}
+.speaker-line {font-size:clamp(12px,3.05vw,14px);font-weight:720;color:#7c402f;line-height:1.3}
+.speaker-line svg {width:12px;height:12px;display:inline;vertical-align:-1px;}
+.court-speaker blockquote {margin:5px 0 0;font:415 clamp(15px,3.85vw,17px)/1.34 var(--serif);letter-spacing:-.01em;color:#42382a;text-wrap:pretty;}
+.court-deadline {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;border-block:1px solid #cebfa4;padding:10px 12px;background:#f3eddd}
+.court-deadline div {display:flex;gap:5px;align-items:center;color:#734632;font-size:12px}
+.court-deadline svg {height:15px;width:15px}
+.court-deadline p {margin:0; border-left:1px solid #cdbfa1;padding-left:11px;font-size:12px;line-height:1.36;color:#564632}
+.court-deadline.urgent {background:#f6e7d9}
+.court-deadline.urgent div {color:var(--wine)}
+.ruling-panel {padding:13px 12px 2px;background:transparent;}
+.directives h4 {display:flex;align-items:center;margin:0 4px 11px; font:535 clamp(17px,4.4vw,21px)/1.2 var(--serif);letter-spacing:-.022em;text-transform:none;color:var(--ink);gap:12px}
+.directives h4::before,.directives h4::after {
+  content:'';flex:1;height:6px;border:0;background:#b29258;
+  clip-path: polygon(0 calc(50% - .5px), calc(100% - 5.5px) calc(50% - .5px), calc(100% - 3px) 0,
+    100% 50%, calc(100% - 3px) 100%, calc(100% - 5.5px) calc(50% + .5px), 0 calc(50% + .5px));
+}
+.directives h4::after {transform:scaleX(-1)}
+.directives .directive {display:grid;width:100%;text-align:left;grid-template-columns:clamp(38px,11.4vw,55px) minmax(0,1fr);align-items:center;background:#f0f1e3; border:1px solid #acb093; border-radius:3px;gap:11px;padding:10px 11px;margin-bottom:7px;color:#314429;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.directives .directive .block-print {width:100%;height:auto;aspect-ratio:1}
+.ruling-line {display:flex;gap:5px 10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.ruling-line strong {font:560 clamp(15px,3.84vw,17.5px)/1.19 var(--serif); letter-spacing:-.02em}
+.ruling-line .directive-cost {font-size:12px;color:#644927;line-height:1;align-items:baseline;gap:3px;font-weight:600}
+.directive-cost b {font:600 16px/1 var(--serif)}
+.directives .directive small {color:#4e4a39;line-height:1.32;font-size:clamp(12px,3.06vw,14px);margin-top:4px}
+.directives .directive .caveat {color:#8a402d;font-weight:630}
+.directives .directive:disabled {border-style:dashed;background:#f5f0e5;color:#6a6051}
+.directives .directive:enabled:is(.is-held,:focus-visible:active){background:#415538;border-color:#314429;color:#fff9e9}
+.directives .directive:enabled:is(.is-held,:focus-visible:active) :is(small,.directive-cost){color:#fff9e9}
+.ruling-panel .disclosure {border:0}
+.ruling-panel .disclosure-button {justify-content:center;font-size:13px;color:#735034;padding:0}
+.ruling-panel .disclosure-body {padding:4px 8px 12px}
+.outlook-option strong{font:550 16px/1.25 var(--serif);color:#34452c}
+.outlook-option .directive-outlook {font-size:13px}
+.court-idle {max-width:680px;margin:16px auto}
+.petition-empty .block-print {width:100px;height:104px;margin:0 auto 12px}
+.petition-empty p {margin-top:9px;}
+.petition-empty button{margin-top:10px;color:var(--wine)}
+@media(max-width:850px) {
+ .petition-grid {display:block;max-width:660px;margin:10px auto 0}
+ .docket-toggle {display:flex}
+ .docket-label {display:none}
+ .docket-panel:not(:has(.docket-toggle[aria-expanded=true])) .docket-list {display:none}
+ .petition-grid .petition-panel {border-top:0}
+}
+@media(max-width:389px){
+ .petition-paper {padding-inline:12px}
+ .court-deadline {grid-template-columns:1fr;gap:3px}
+ .court-deadline p {border-left:0;padding-left:0}
+ .court-speaker {gap:10px}
+ .directives .directive {padding:9px;gap:8px}
+ .case-due {font-size:10.5px}
+}
+.outlook-option .directive-outlook {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:1px 7px;}
+.outlook-range {margin-left:auto;font-variant-numeric:tabular-nums;color:#5d5039}
+.outlook-range b {color:#34452c}
+.ruling-panel .disclosure-body > p {color:#70532f;font-size:12px;line-height:1.45}
+@media(max-width:359px) {
+ .docket-bar {padding-inline:6px 1px;}
+ .docket-toggle {font-size:15px;gap:5px}
+ .case-steps {font-size:12px}
+ .docket-bar img {width:26px;height:26px}
+ .docket-item {gap:6px;padding-inline:7px}
+ .docket-item strong {font-size:14px}
+ .hearing-heading .petition-subject {font-size:9.5px}
+ .hearing-heading > div {font-size:11px}
+}
+
+@media (max-width: 540px) and (max-height: 876px) {
+  .petition-grid {margin-top:6px}
+  .petition-paper {padding-top:11px}
+  .hearing-heading h2 {margin:4px 0 9px}
+  .court-speaker {padding-bottom:11px}
+  .court-deadline {padding-block:7px}
+  .ruling-panel {padding-top:10px}
+  .directives h4 {margin-bottom:8px}
+  .directives .directive {padding-block:9px;margin-bottom:5px}
 }

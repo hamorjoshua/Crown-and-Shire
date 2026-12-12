@@ -516,15 +516,14 @@ function rulingForecast(petition, option, baseline) {
   const fields = [['shortage', 'shortfall'], ['closing', 'in store'], ['exports', 'shipped out']];
   const lines = [];
   for (const id of parties) {
-    const changes = [];
     for (const [field, label] of fields) {
       const before = baseline.shires[id][field];
       const after = outcome.shires[id][field];
       if (before.low !== after.low || before.high !== after.high) {
-        changes.push(`${label} ${range(before)} → ${range(after)}`);
+        lines.push(`<span><b>${shireInfo(id).name}</b> · ${label}</span>
+          <span class="outlook-range">${range(before)} → <b>${range(after)}</b></span>`);
       }
     }
-    if (changes.length) lines.push(`<b>${shireInfo(id).name}</b> · ${changes.join(' · ')}`);
   }
   if (!lines.length) lines.push('No change in the grain forecast.');
   return lines.map(line => `<small class="directive-outlook">${line}</small>`).join('');
@@ -533,18 +532,40 @@ function rulingForecast(petition, option, baseline) {
 function petitionPanel(forecast) {
   const docket = docketEntries();
   const active = docket.find(entry => entry.petition.id === selectedPetition) ?? docket[0];
+  if (!active) return `<section class="panel petition-panel court-idle" id="hearing" tabindex="-1" aria-label="Royal hearing">
+    <div class="petition-empty">${print('ornaments/royal-arms')}<h3>The court is quiet</h3>
+      <p>No petitions await a ruling.</p>
+      ${button('advance', '', `Advance a season ${icon('arrow-right')}`, 'text-button')}</div>
+  </section>`;
+
+  const index = docket.indexOf(active);
+  const neighbor = (offset, direction, label) => {
+    const entry = docket[index + offset];
+    return button('petition', label, icon(direction), 'case-step',
+      entry ? `data-value="${strip(entry.petition.id)}"` : 'disabled');
+  };
+  const open = expanded.get('docket') ?? false;
   return `<div class="petition-grid">
-    <section class="panel docket-panel" aria-labelledby="docket-title">
-      <div class="panel-header"><div class="panel-heading"><h2 id="docket-title" tabindex="-1">The Docket</h2></div></div>
-      <div class="settings-list">${docket.length ? docket.map(({ petition, detail, remaining }) =>
-        button('petition', '', `${shireMiniature(petition.shire)}<span><strong>${strip(detail.title)}</strong><small>Rule within ${seasons(remaining)}</small></span>${icon('chevron-right')}`,
-          'docket-item', `data-value="${strip(petition.id)}" aria-controls="hearing" aria-pressed="${active.petition === petition}"`)).join('')
-        : '<p class="muted empty-docket">New petitions will appear here.</p>'}
+    <section class="panel docket-panel" aria-label="The docket">
+      <div class="docket-bar">
+        ${button('expand', 'The docket', `${print('rulings/scales')}<span>The Docket</span>${icon('chevron-right')}`,
+          'docket-toggle', `id="docket-title" data-value="docket" aria-expanded="${open}" aria-controls="docket-list"`)}
+        <span class="docket-label" tabindex="-1">${print('rulings/scales')} The Docket</span>
+        <div class="case-steps">
+          ${neighbor(-1, 'chevron-left', 'Previous petition')}
+          <span>${index + 1} of ${docket.length}</span>
+          ${neighbor(1, 'chevron-right', 'Next petition')}
+        </div>
+      </div>
+      <div id="docket-list" class="docket-list">${docket.map(({ petition, detail, remaining }) =>
+        button('petition', '', `${shireMiniature(petition.shire)}<span><strong>${strip(detail.title)}</strong>
+          <small>${petition.other ? `${shireInfo(petition.shire).name} · ${shireInfo(petition.other).name}` : petitioner(petition).speaker}</small></span>
+          <span class="case-due${remaining === 1 ? ' urgent' : ''}">${seasons(remaining)} left</span>${icon('chevron-right')}`,
+          'docket-item', `data-value="${strip(petition.id)}" aria-controls="hearing" aria-pressed="${active.petition === petition}"`)).join('')}
       </div>
     </section>
     <section class="panel petition-panel" id="hearing" tabindex="-1" aria-label="Royal hearing">
-      ${active ? hearing(active, forecast) : `<div class="petition-empty"><h3>The court is quiet</h3><p>Watch the next season unfold.</p>
-      ${button('advance', '', `Advance a season ${icon('arrow-right')}`, 'text-button')}</div>`}
+      ${hearing(active, forecast)}
     </section>
   </div>`;
 }
@@ -560,13 +581,25 @@ function petitioner(petition) {
 }
 
 function testimony(petition, detail) {
-  const { portrait, speaker, place } = petitioner(petition);
-  return `<div class="testimony">
-    ${portrait}
-    <div class="petition-subject">${strip(detail.subject)}</div><h3>${strip(detail.title)}</h3>
-    <blockquote class="petition-cause"><p>“${strip(petition.cause)}”</p>
-      <cite>${speaker} of ${place}</cite></blockquote>
-  </div>`;
+  const subject = detail.subject.startsWith('Reeve ') ? 'Local petition' : detail.subject;
+  const parties = [petition.shire, petition.other].filter(Boolean);
+  return `<header class="hearing-heading">
+    <div><span class="petition-subject">${strip(subject)}</span><span>Filed ${dateLabel(petition.opened)}</span></div>
+    <h2>${strip(detail.title)}</h2>
+  </header>
+  ${parties.map(id => {
+    const info = shireInfo(id);
+    const memory = petitionMemory(petition, state.shires.find(shire => shire.id === id));
+    const { portrait, speaker } = id === petition.shire ? petitioner(petition)
+      : { portrait: woodcut(`reeves/${id}`), speaker: `Reeve ${info.reeve}` };
+    const quotes = [id === petition.shire && petition.cause, memory].filter(Boolean);
+    return `<div class="court-speaker">
+      ${button('shire', `View ${info.name}`, portrait, 'speaker-portrait', `data-value="${id}"`)}
+      <div><div class="speaker-line">${speaker} of ${info.name} ${icon('chevron-right')}</div>
+        ${quotes.map(words => `<blockquote>“${strip(words)}”</blockquote>`).join('')}
+      </div>
+    </div>`;
+  }).join('')}`;
 }
 
 const rulingShields = { relief: 'sheaf', requisition: 'cart', allot: 'plough', town: 'key',
@@ -582,18 +615,11 @@ function rulingMark(petition, option) {
 }
 
 function hearing({ petition, detail, remaining, consequence, enforcement }, forecast) {
-  const parties = [petition.shire, petition.other].filter(Boolean);
-  const history = parties.map(id => {
-    const words = petitionMemory(petition, state.shires.find(shire => shire.id === id));
-    return words ? `<p>${shireMiniature(id)}<span><strong>${shireInfo(id).reeve} of ${shireInfo(id).name}</strong>“${strip(words)}”</span></p>` : '';
-  }).join('');
   return `<div class="petition-paper">
     ${testimony(petition, detail)}
-    <p class="hearing-deadline"><strong>Rule within ${seasons(remaining)}</strong><br><b>Without a ruling</b> · ${strip(consequence)}</p>
-    ${history ? `<div class="hearing-history">${history}</div>` : ''}
-    <div class="hearing-links">${parties.map(id => button('shire', '', `View ${shireInfo(id).name}`, 'text-button', `data-value="${id}"`)).join('')}
-      ${state.petitions.length > 1 ? button('case-list', '', `Docket (${state.petitions.length}) ${icon('chevron-right')}`, 'text-button docket-jump') : ''}
-      <span class="muted">Filed ${dateLabel(petition.opened)}</span>
+    <div class="court-deadline${remaining === 1 ? ' urgent' : ''}">
+      <div>${icon('clock-3')}<strong>${seasons(remaining)} left</strong></div>
+      <p><b>Without a ruling</b> · ${strip(consequence)}</p>
     </div>
   </div>
   <div class="ruling-panel">
@@ -603,14 +629,16 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
         const short = (option.cost ?? 0) > state.silver;
         const disabled = option.disabled || short;
         return button('rule', '',
-          `${rulingMark(petition, option)}<span class="directive-content"><strong>${strip(option.name)}</strong><small>${strip(option.text)}</small>
-          ${enforcement && ['claimant', 'settle'].includes(option.id) ? `<small>${enforcement}</small>` : ''}
-          ${disabled ? `<small>${short ? 'The treasury is short of silver.' : 'Ruling unavailable.'}</small>` : ''}
-          </span>${option.cost ? `<span class="directive-cost">${icon('coins')} ${option.cost}<span class="sr-only"> silver</span></span>` : ''}`,
-          'directive', `data-value="${strip(option.id)}" data-petition="${strip(petition.id)}" ${disabled ? 'disabled' : ''}`);
+          `${rulingMark(petition, option)}<span class="directive-content">
+            <span class="ruling-line"><strong>${strip(option.name)}</strong>
+              ${option.cost ? `<span class="directive-cost"><b>${option.cost}</b> silver</span>` : ''}</span>
+            <small>${strip(option.text)}</small>
+            ${enforcement && ['claimant', 'settle'].includes(option.id) ? `<small class="caveat">${enforcement}</small>` : ''}
+            ${disabled ? `<small class="caveat">${short ? 'The treasury is short of silver.' : 'Ruling unavailable.'}</small>` : ''}
+          </span>`, 'directive', `data-value="${strip(option.id)}" data-petition="${strip(petition.id)}" ${disabled ? 'disabled' : ''}`);
       }).join('')}
     </div>
-    ${expandable(`outlook-${petition.id}`, 'Compare grain forecasts', () => `<p class="muted">${horizon(forecast)} · Current → after ruling</p>
+    ${expandable(`outlook-${petition.id}`, 'Compare grain forecasts', () => `<p class="muted">${horizon(forecast)}<br>Current → after ruling</p>
       ${detail.options.map(option => `<div class="outlook-option"><strong>${strip(option.name)}</strong>${rulingForecast(petition, option, forecast)}</div>`).join('')}`)}
   </div>`;
 }
@@ -1070,7 +1098,7 @@ function render() {
   app.innerHTML = `${header()}
     <main id="main">
       ${masthead()}
-      ${shireStrip()}
+      ${tab === 'petitions' ? '' : shireStrip()}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${gameViews()}
     </main>
@@ -1078,11 +1106,11 @@ function render() {
   // Preserve a narrow screen's scroll position across seasons. Reveal a newly opened shire
   // even when the player reached it from a link elsewhere on the page.
   const stripNav = app.querySelector('.shire-strip');
-  const current = stripNav.querySelector('[aria-current]');
+  const current = stripNav?.querySelector('[aria-current]');
   if (current && current.dataset.value !== previousStrip?.querySelector('[aria-current]')?.dataset.value) {
     const left = current.offsetLeft;
     stripNav.scrollLeft = Math.min(left, Math.max(stripScroll, left + current.offsetWidth - stripNav.clientWidth));
-  } else if (stripScroll) {
+  } else if (stripNav && stripScroll) {
     stripNav.scrollLeft = stripScroll;
   }
   // While the away report is open, the rest of the page is out of reach, and focus starts on its button.
@@ -1101,9 +1129,10 @@ function render() {
     restoreFocus(returnPosition.focus);
     returnPosition = undefined;
   } else if (panelFocus) {
-    const panel = document.getElementById(panelFocus);
+    const panel = panelFocus === 'docket-title' && !document.getElementById(panelFocus)?.getClientRects().length
+      ? app.querySelector('.docket-label') : document.getElementById(panelFocus);
     panel?.focus({ preventScroll: true });
-    if (panelFocus === 'shire-heading') window.scrollTo(0, 0);
+    if (panelFocus === 'shire-heading' || panelFocus === 'hearing' || panelFocus === 'docket-title') window.scrollTo(0, 0);
     else panel?.scrollIntoView({ block: 'start' });
     panelFocus = '';
   } else if (focused) {
@@ -1270,7 +1299,7 @@ function releaseOrder() {
 app.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
   releaseOrder();
-  heldOrder = event.target.closest('.shire-orders button:enabled');
+  heldOrder = event.target.closest('.shire-orders button:enabled, .petition-panel .directive:enabled');
   heldOrder?.classList.add('is-held');
 });
 window.addEventListener('pointermove', event => {
@@ -1318,14 +1347,17 @@ app.addEventListener('click', (event) => {
       break;
     case 'case-list':
       changeTab('petitions');
+      expanded.set('docket', true);
       panelFocus = 'docket-title';
       break;
     case 'docket':
       changeTab('petitions');
+      expanded.set('docket', false);
       selectedPetition = value;
       panelFocus = 'hearing';
       break;
     case 'petition':
+      expanded.set('docket', false);
       selectedPetition = value;
       panelFocus = 'hearing';
       break;
@@ -1352,6 +1384,9 @@ app.addEventListener('click', (event) => {
     case 'expand':
       expanded.set(value, target.getAttribute('aria-expanded') !== 'true');
       render();
+      if (value.startsWith('outlook-') && expanded.get(value)) {
+        document.getElementById(`body-${value}`)?.parentElement.scrollIntoView({ block: 'nearest' });
+      }
       return;
     case 'dismiss': notice = null; break;
     case 'pause':
@@ -1390,6 +1425,7 @@ app.addEventListener('click', (event) => {
         message = next.petitions.find(p => p.id === petition)?.refusedOffers?.includes(value)
           ? `${receiptLabel}. The reeve refused the offer.` : `${receiptLabel}. Ruling recorded.`;
         if (next.petitions.some(p => p.id === petition)) receiptLabel = message;
+        expanded.set('docket', false);
         panelFocus = 'hearing';
       }
       state = next;
