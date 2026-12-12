@@ -885,10 +885,10 @@ function referenceView() {
   </section>`;
 }
 
-// Every shire's arms in a row above the map: each opens that shire.
+// Every shire's charge in a row above the map: each opens that shire.
 function shireStrip() {
   return `<nav class="shire-strip" aria-label="Shires">${SHIRES.map(({ id, name }) =>
-    button('shire', name, arms(id), 'shire-strip-button', `data-value="${id}"`)).join('')}</nav>`;
+    button('shire', name, charge(shireCharges[id]), 'shire-strip-button', `data-value="${id}"`)).join('')}</nav>`;
 }
 
 function gameViews() {
