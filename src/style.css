@@ -434,8 +434,9 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 .route-import { min-height: 1.3em; font-size: .69rem; }
 .route-import b { padding: 1px 5px; border-radius: 8px; background: #eee4c6; color: #47432e; }
 .trust-trigger {
+  /* Left padding matches the trust bar and its gap, so the crest itself is centred under its import figure. */
   display: flex; align-items: center; justify-content: center; gap: 4px;
-  padding: 0; border: 0; background: none;
+  padding: 0 0 0 10px; border: 0; background: none;
 }
 .trust-trigger .arms { width: clamp(22px, 6vw, 36px); height: clamp(25px, 7vw, 38px); }
 .trust-trigger .vertical-fill { width: 6px; height: clamp(22px, 6vw, 29px); }
