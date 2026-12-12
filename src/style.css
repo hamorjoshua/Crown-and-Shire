@@ -357,6 +357,16 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .petition-panel { border-top: 3px solid var(--wine); }
 .directive-content { min-width: 0; overflow-wrap: anywhere; }
 .directive small, .directive-outlook { display: block; font-size: .81rem; line-height: 1.4; color: #595849; margin-top: var(--space-1); }
+.directive .ruling-effects { display: flex; flex-wrap: wrap; column-gap: .85em; overflow: hidden; }
+.ruling-effects > span { position: relative; max-width: 100%; }
+.ruling-effects > span + span::before {
+  content: '·' / '';
+  position: absolute;
+  right: 100%;
+  width: .85em;
+  text-align: center;
+}
+
 .directive-cost { display: inline-flex; align-items: center; gap: var(--space-1); font-size: .81rem; color: #664d29; font-weight: 750; white-space: nowrap; }
 .outlook-option { padding: var(--space-2) 0; border-bottom: 1px solid var(--hairline); }
 .quiet-court, .petition-empty { text-align: center; padding: var(--space-6) var(--panel-inset); }

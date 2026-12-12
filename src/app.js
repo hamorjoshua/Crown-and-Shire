@@ -669,7 +669,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
           `${rulingMark(petition, option)}<span class="directive-content">
             <span class="ruling-line"><strong>${strip(option.name)}</strong>
               ${option.cost ? `<span class="directive-cost"><b>${option.cost}</b> silver</span>` : ''}</span>
-            <small>${strip(option.text)}</small>
+            <small class="ruling-effects">${option.text.split(' · ').map(effect => `<span>${strip(effect)}</span>`).join(' ')}</small>
             ${enforcement && ['claimant', 'settle'].includes(option.id) ? `<small class="caveat">${enforcement}</small>` : ''}
             ${disabled ? `<small class="caveat">${short ? 'The treasury is short of silver.' : 'Ruling unavailable.'}</small>` : ''}
           </span>`, 'directive', `data-value="${strip(option.id)}" data-petition="${strip(petition.id)}" ${disabled ? 'disabled' : ''}`);
