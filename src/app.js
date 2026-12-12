@@ -304,6 +304,7 @@ function forecastPanel(forecast, shire) {
           <div class="trade-funnel">${flowArrow('up')}</div>` : ''}
         <div class="harvest-modifiers">${harvestChips(outlook)}</div>
         <div class="trade-balance">${tradeChip(outlook)}</div>
+        ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="surplus-arrow">${flowArrow('down')}</div>` : ''}
         <span class="demand-arrow" aria-hidden="true">${flowArrow('right')}</span>
         <div class="forecast-demand"><dl><dt>Need</dt><dd>${number(outlook.need)}</dd></dl>
           <p class="supply-subtotal"><span class="sr-only">Supply </span>${range(outlook.supply)}<span class="sr-only">: ${risk.toLowerCase()}</span></p>
