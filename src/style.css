@@ -507,6 +507,12 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
   grid-area: 2 / 5 / 3 / 6; padding-right: 20%; margin: 14px 0 8px;
 }
+/* With no harvest notes there is nothing for it to sit beside, so the green box closes under the figures and
+   the balance rides the arrow below it, in the gap above the routes. */
+.forecast-equation:has(.trade-operator):not(:has(.harvest-modifiers .forecast-chip)) {
+  grid-template-rows: auto 14px 1fr;
+  .trade-balance:has(.demand-chip) { grid-area: 3 / 5 / 4 / 6; margin: 10px 0 0; }
+}
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) .chip-face {
   position: relative; z-index: 2; background: #f2e3c4; border: 1px solid var(--forecast-line); border-radius: 0;
 }
