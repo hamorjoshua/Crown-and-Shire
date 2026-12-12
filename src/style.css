@@ -43,7 +43,7 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #9d6327
 svg { width: 18px; height: 18px; stroke-width: 1.7; flex: none; vertical-align: middle; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted, .save-indicator, .hearing-links { color: var(--muted); font-size: .85rem; }
-.dateline, .crown-accounts dt, .pace-label, .petition-subject,
+.dateline, .pace-label, .petition-subject,
 .directives h4, .land-table thead th { font-size: .67rem; line-height: 1.4; letter-spacing: .12em; text-transform: uppercase; font-weight: 750; }
 .header-inner, main { max-width: 1392px; margin: 0 auto; padding-inline: clamp(var(--space-4), 4.6vw, 72px); }
 .header-inner { display: flex; align-items: stretch; min-height: 68px; gap: var(--space-5); }
@@ -76,8 +76,7 @@ h1 { font: 500 min(12cqi, 3.4rem)/1.07 var(--serif); letter-spacing: -.055em; ma
 }
 .crown-accounts { display: flex; align-items: center; }
 .crown-accounts > div { padding-inline: var(--space-3); border-left: 1px solid var(--line); }
-.crown-accounts dt { display: flex; align-items: center; gap: var(--space-1); color: var(--muted); }
-.crown-accounts dt svg { color: #826434; width: 14px; height: 14px; }
+.crown-accounts dt { font: 480 .875rem/1.15 var(--serif); color: #493829; }
 .crown-accounts dd { margin-top: 2px; font: 500 1.7rem/1.15 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 .crown-accounts dd small { font: 475 .84rem/1 var(--serif); color: var(--muted); }
 .clock {
@@ -235,8 +234,8 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .attention-list li + li, .attention-list .attention-link + .attention-link { border-top: 1px solid var(--hairline); }
 .attention-link:hover { background: #eae3d2; }
 .treasury-change { position: relative; display: inline-block; vertical-align: middle; }
-/* Last season's net silver, as a pill that opens its note. */
-.treasury-delta { border: 0; background: #efe2bf; color: #6f5521; padding: 2px 7px; border-radius: 999px; line-height: 1.2; font-weight: 650; font-family: inherit; font-size: .8rem;
+/* Last season's net silver opens its explanatory note. */
+.treasury-delta { border: 0; background: #f1e4c6; color: #714f21; padding: 2px 3px; border-radius: 3px; line-height: 1.2; font-weight: 650; font-family: inherit; font-size: .75rem;
   position: relative; min-width: 0; min-height: 0; vertical-align: middle; }
 .treasury-delta::after { content: ''; position: absolute; inset: -10px -6px; }
 .treasury-change .popover { white-space: normal; width: 168px; inset-inline: auto; left: 50%; transform: translateX(-50%); font: 400 .82rem/1.4 system-ui, sans-serif; }
@@ -903,7 +902,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .crown-accounts { justify-content: space-between; }
   .crown-accounts > div { display: flex; align-items: center; gap: var(--space-2); border: 0; padding: 0; }
   .crown-accounts dd { font-size: 1.1rem; margin: 0; }
-  .crown-accounts dt { letter-spacing: .04em; font-size: .62rem; }
+  .crown-accounts dt { font-size: .8rem; }
   .clock { min-width: 336px; border: 0; padding: 0; }
   .back-button { margin-right: auto; }
   .realm-overview .realm-map { --reserved-height: 548px; }
@@ -933,13 +932,13 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   h1 { font-size: min(12cqi, 2.6rem); }
   .season-frame { width: 68px; height: 55px; }
   .crown-accounts { display: grid; align-self: stretch; align-content: center; gap: var(--space-1); border-left: 1px solid var(--line); padding-left: var(--space-2); }
-  /* Label, figure and change in three shared columns, so both figures line up close beside their labels. */
+  /* Share the last column between the silver change and the legitimacy scale. */
   .crown-accounts { grid-template-columns: auto auto auto; column-gap: var(--space-2); }
   .crown-accounts > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; padding: 0; border: 0; }
   .crown-accounts dd { display: contents; }
   .account-figure { justify-self: end; }
   .crown-accounts > div:last-child { padding-right: 0; }
-  .crown-accounts dt { font-size: .6rem; letter-spacing: .04em; }
+  .crown-accounts dt { font-size: 12.25px; }
   .crown-accounts dd { font-size: 1.02rem; margin: 0; }
   .crown-accounts dd small { font-size: .72rem; }
   .clock { min-width: 0; grid-column: 1 / -1; gap: var(--space-1); padding: 0; border: 0; border-top: 1px solid var(--line); }
@@ -969,12 +968,20 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 }
 @media (max-width: 540px) {
   .page-title { gap: var(--space-2); }
-  .season-frame { width: clamp(38px, 13vw, 66px); height: 48px; }
-  .dateline { font-size: .6rem; letter-spacing: .06em; }
-  .crown-accounts { gap: 0; min-width: 154px; }
+  .season-frame { width: clamp(35px, 12.7vw, 55px); height: 48px; }
+  .dateline { font-size: 10.5px; letter-spacing: .075em; }
+  .page-title h1 { font-size: clamp(15px, 14.8cqi, 6.2vw); }
+  .crown-accounts {
+    grid-template-columns: 1fr max-content minmax(30px, max-content);
+    gap: 0; min-width: clamp(144px, 36vw, 156px); padding-left: 9px;
+  }
   .crown-accounts > div { min-height: 24px; align-items: center; gap: var(--space-1); }
   .crown-accounts dd { white-space: nowrap; }
-  .crown-accounts dd small { display: none; }
+  .account-figure { font-size: 1rem; font-weight: 530; letter-spacing: -.025em; }
+  .account-figure small { display: none; }
+  .crown-accounts dd > small { font: 500 10.5px/1.2 'DM Sans Variable', sans-serif; text-align: center; }
+  .treasury-delta { width: 100%; }
+  .treasury-delta::after { inset: -12px -7px; }
   .treasury-change .popover { margin-top: 12px; }
   .realm-overview .realm-map { --reserved-height: calc(524px + var(--mobile-nav-height)); }
   .land-table { --panel-inset: clamp(7px, 2.8vw, 14px); font-size: clamp(.78rem, 3.6vw, .95rem); }
@@ -993,12 +1000,15 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 @media (max-width: 430px) {
   .map-pin[data-value="kingsbridge"] { left: calc(var(--x) - var(--space-4)); }
 }
+@media (max-width: 380px) {
+  .page-title { gap: 5px; }
+  .dateline { font-size: 9.5px; }
+  .crown-accounts { padding-left: 6px; min-width: 140px; }
+  .crown-accounts dt { font-size: 11.25px; }
+}
 @media (max-width: 375px) {
   .header-inner, main { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
   .pin-label { font-size: .71rem; }
-}
-@media (max-width: 370px) {
-  .season-frame { display: none; }
 }
 @media (max-width: 350px) {
   .header-inner::after, .back-button span { display: none; }
