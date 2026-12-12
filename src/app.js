@@ -25,7 +25,11 @@ const WEATHER_ICONS = { mild: 'sun', rain: 'cloud-rain', dry: 'sun', frost: 'sno
 
 const app = document.querySelector('#app');
 const announcement = document.querySelector('#announcement');
-const fallback = newRealm(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
+function freshRealm() {
+  return newRealm(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
+}
+
+const fallback = freshRealm();
 let state = fallback;
 let journal = null;
 let notice = null;
@@ -1164,6 +1168,7 @@ function settings() {
       <div class="setting-row">${awayToggle()}</div>
       <div class="setting-row">${button('sound', 'Court sounds', `Court sounds <strong>${soundEnabled() ? 'On' : 'Off'}</strong>`, 'away-toggle', `aria-pressed="${soundEnabled()}"`)}</div>
       <div class="setting-row">${button('watch', '', `${icon('eye')} Watch the realm`, 'watch-button')}</div>
+      <div class="setting-row">${button('new-game', '', 'New Game', 'watch-button')}</div>
       <p class="save-indicator"><i></i>${storageAvailable ? 'Saved on this device' : 'This session only'}</p>
     </div>
   </section>`;
@@ -1409,6 +1414,23 @@ app.addEventListener('click', (event) => {
   let message = '';
   let receiptLabel = '';
   switch (action) {
+    case 'new-game': {
+      if (!window.confirm('Start a new game? This will replace your current realm and its saved progress.')) return;
+      state = { ...freshRealm(), awayEnabled: state.awayEnabled };
+      previousFrame = state.savedAt;
+      storageAvailable = true;
+      saveReadFailed = false;
+      journal = null;
+      updateReceipts();
+      notice = null;
+      selectedShire = 'reedmere';
+      mapShire = selectedShire;
+      selectedPetition = undefined;
+      expanded.clear();
+      changeTab('realm', target);
+      message = 'A new realm has begun.';
+      break;
+    }
     case 'tab': changeTab(value, target); break;
     case 'watch':
       if (!watching) changeTab('realm', target);
