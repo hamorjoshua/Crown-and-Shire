@@ -332,22 +332,30 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 }
 /* Forecast arrows (drawn by drawArrow): each starts on its source box's border, in that box's colour, and its
    head overlaps the box it points into by --arrow-reach. --arrow-width is the flare's full span. */
-.shire-forecast { --arrow-width: 26px; --arrow-reach: 8px; }
+.shire-forecast {
+  --arrow-width: 26px; --arrow-reach: 8px;
+  /* The forecast box sits lower than the need box by the distance from the need figure's line to the centre
+     of the supply box beneath it, so the supply arrow, on the figures' line, points at that box. */
+  --sum-drop: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25 / 2 + 5px + (8px + clamp(.6rem, 2.7vw, .94rem) * 1.2) / 2);
+}
 svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke: var(--forecast-line); stroke-width: 1px; }
 .flow-arrow .fill { stroke: none; }
 .flow-arrow .line { fill: none; }
 /* Down from each stat into the forecast: across the 22px gap, the flow box's border and padding. */
 .local-stats .flow-arrow {
   position: absolute; left: 50%; translate: -50% 0; top: calc(100% - 1px); fill: var(--parchment);
-  width: var(--arrow-width); height: calc(1px + 22px + 1px + var(--inset) + var(--arrow-reach));
+  width: var(--arrow-width); height: calc(1px + 22px + 1px + var(--inset) + var(--sum-drop) + var(--arrow-reach));
 }
+/* Households points into the need box, which is not lowered. */
+.local-stats > div:last-child .flow-arrow { height: calc(1px + 22px + 1px + var(--inset) + var(--arrow-reach)); }
 .forecast-flow { border: 1px solid var(--forecast-line); padding: var(--inset); background: var(--parchment); }
 .forecast-equation {
   --route-gap: 20px;
   /* z-index lifts chip notes above the trade-route band that follows. */
-  position: relative; z-index: 2; isolation: isolate; /* Row 3 (flexible) takes any extra height of the need box, so the green box (rows 1–2) hugs its figures. */
+  position: relative; z-index: 2; isolation: isolate;
+  /* Row 3 (flexible) takes any extra height of the need box, so the green box (rows 1–2) hugs its figures. */
   align-items: start; grid-template-rows: auto minmax(8px, auto) 1fr;
-  margin-bottom: var(--route-gap);
+  margin-bottom: var(--route-gap); padding-top: var(--sum-drop);
 }
 .forecast-equation::before {
   content: ''; grid-area: 1 / 1 / 3 / 6; align-self: stretch;
@@ -374,7 +382,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .supply-harvest dd { anchor-name: --harvest-figure; }
 .supply-trade dd { anchor-name: --trade-figure; }
 @supports (anchor-name: --a) {
-  .forecast-equation { anchor-scope: --opening-figure, --harvest-figure, --trade-figure, --trade-face; }
+  .forecast-equation { anchor-scope: --opening-figure, --harvest-figure, --trade-figure, --trade-face, --supply-total; }
   .supply-opening dd, .supply-harvest dd, .supply-trade dd { width: max-content; margin-inline: auto; }
   .supply-operator, .trade-operator { position: absolute; padding: 0; top: anchor(--harvest-figure top); translate: -50% 0; }
   .supply-operator::before, .trade-operator::before { content: none; }
@@ -392,7 +400,18 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   top: calc(9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--arrow-width)) / 2);
   width: calc(100% + 1px + var(--arrow-reach)); height: var(--arrow-width);
 }
-.forecast-demand { grid-area: 1 / 7 / 4; border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
+/* Where anchors work, the head runs into the need box and stops at the supply box it points to. */
+@supports (anchor-name: --a) {
+  .forecast-equation .supply-subtotal { anchor-name: --supply-total; }
+  .forecast-equation .demand-arrow {
+    position: absolute; grid-area: auto; z-index: 1; padding: 0; height: var(--arrow-width);
+    left: calc(75% - 1px); right: anchor(--supply-total left);
+    top: calc(var(--sum-drop) + 9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--arrow-width)) / 2);
+  }
+  .forecast-equation .demand-arrow::before { content: none; }
+  .forecast-equation .demand-arrow svg { position: static; width: 100%; height: 100%; }
+}
+.forecast-demand { grid-area: 1 / 7 / 4; margin-top: calc(-1 * var(--sum-drop)); border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
 /* The supply total sits under the need it is measured against. */
 .supply-subtotal {
   display: inline-block; margin: 5px 2px 0;
@@ -438,7 +457,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .demand-chip, .surplus-chip { border-radius: 0; }
 .forecast-chip-anchor .popover { z-index: 2; inset-inline: auto; left: 50%; transform: translateX(-50%); width: 170px; }
 /* Up from the routes' top border to just under the trade figure. */
-.trade-funnel { position: absolute; z-index: 1; left: 63.6%; translate: -50% 0; width: var(--arrow-width); top: calc(12px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + clamp(.93rem, 3.8vw, 1.46rem) * 1.25); bottom: calc(-1 * var(--route-gap) - 1px); fill: #f2e3c4; }
+.trade-funnel { position: absolute; z-index: 1; left: 63.6%; translate: -50% 0; width: var(--arrow-width); top: calc(var(--sum-drop) + 12px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + clamp(.93rem, 3.8vw, 1.46rem) * 1.25); bottom: calc(-1 * var(--route-gap) - 1px); fill: #f2e3c4; }
 .trade-funnel svg { width: 100%; height: 100%; }
 .route-band {
   --route-width: min(100%, calc(var(--columns) * clamp(53px, 15vw, 77px) + 8px));
