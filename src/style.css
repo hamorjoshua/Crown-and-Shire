@@ -364,7 +364,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-flow { position: relative; margin-bottom: 18px; }
 .forecast-label {
   position: absolute; left: 50%; bottom: 0; translate: -50% 70%; z-index: 2;
-  padding: 3px 10px; border: 1px solid var(--forecast-line); background: var(--parchment); box-shadow: var(--lift);
+  padding: 3px 10px; border: 1px solid var(--forecast-line); background: var(--parchment);
   color: #5a513d; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2; white-space: nowrap;
 }
 .forecast-equation {
