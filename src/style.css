@@ -549,10 +549,13 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-routes {
   /* Centred under the trade figure's place (as the trade arrow is), whether or not the shire trades. */
   width: var(--route-width); margin-left: clamp(0px, 63.6% - var(--route-width) / 2, 100% - var(--route-width));
-  background: #f2e3c4; border: 1px solid var(--forecast-line); padding: 5px 3px;
+  /* Each crest is centred in its column with its trust bar hanging 10px to its right, so the right padding is
+     10px more than the left, and the row of crests and bars sits evenly in the box. */
+  background: #f2e3c4; border: 1px solid var(--forecast-line); padding: 5px 12px 5px 2px;
 }
 .route-crests, .order-row { position: relative; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
-.route-crest { display: grid; grid-template-rows: auto 44px auto; justify-items: center; text-align: center; }
+/* One column exactly as wide as the route's share, so a long name overflows evenly and cannot shift its crest. */
+.route-crest { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 44px auto; justify-items: center; text-align: center; }
 .route-import { min-height: 1.3em; font-size: .69rem; }
 .route-import b { padding: 1px 5px; border-radius: 8px; background: #eee4c6; color: #47432e; }
 .route-import .route-export { background: #bedaac; color: #284936; }
