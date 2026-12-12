@@ -357,10 +357,14 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   align-items: start; grid-template-rows: auto minmax(8px, auto) 1fr;
   margin-bottom: var(--route-gap); padding-top: var(--sum-drop);
 }
+/* Where the green box ends: after the trade figure, or with no trade, just past the harvest. */
+.forecast-flow { --green-end: 75%; }
+.forecast-flow:not(:has(.trade-operator)) { --green-end: calc(50% + 8px); }
 .forecast-equation::before {
   content: ''; grid-area: 1 / 1 / 3 / 6; align-self: stretch;
   background: #e4e8d4; border: 1px solid var(--forecast-line); z-index: -1;
 }
+.forecast-equation:not(:has(.trade-operator))::before { grid-column: 1 / 4; margin-right: -8px; }
 .supply-opening, .supply-harvest, .supply-trade, .forecast-demand { padding-top: 9px; }
 .supply-opening { grid-area: 1 / 1; }
 .supply-operator { grid-area: 1 / 2; }
@@ -400,16 +404,21 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   top: calc(9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--arrow-width)) / 2);
   width: calc(100% + 1px + var(--arrow-reach)); height: var(--arrow-width);
 }
+/* With no trade, the arrow starts where the shorter green box ends. */
+.forecast-equation:not(:has(.trade-operator)) .demand-arrow { grid-column: 4 / 7; }
+.forecast-equation:not(:has(.trade-operator)) .demand-arrow svg { left: 7px; width: calc(100% - 7px + var(--arrow-reach)); }
 /* Where anchors work, the head runs into the need box and stops at the supply box it points to. */
 @supports (anchor-name: --a) {
   .forecast-equation .supply-subtotal { anchor-name: --supply-total; }
   .forecast-equation .demand-arrow {
     position: absolute; grid-area: auto; z-index: 1; padding: 0; height: var(--arrow-width);
-    left: calc(75% - 1px); right: anchor(--supply-total left);
+    left: calc(var(--green-end) - 1px); right: anchor(--supply-total left);
     top: calc(var(--sum-drop) + 9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--arrow-width)) / 2);
   }
   .forecast-equation .demand-arrow::before { content: none; }
-  .forecast-equation .demand-arrow svg { position: static; width: 100%; height: 100%; }
+  .forecast-equation .demand-arrow svg,
+  .forecast-equation:not(:has(.trade-operator)) .demand-arrow svg { position: static; width: 100%; height: 100%; }
+  .forecast-equation:not(:has(.trade-operator)) .demand-arrow { grid-column: auto; }
 }
 .forecast-demand { grid-area: 1 / 7 / 4; margin-top: calc(-1 * var(--sum-drop)); border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
 /* The supply total sits under the need it is measured against. */
@@ -457,7 +466,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-equation .trade-balance:has(.surplus-chip) .popover { left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
 }
 /* With a surplus, the routes end flush with the green box, leaving room for the surplus arrow to come in. */
-.forecast-flow:has(.export-arrow) .forecast-routes { margin-left: max(0px, 75% - var(--route-width)); }
+.forecast-flow:has(.export-arrow) .forecast-routes { margin-left: max(0px, var(--green-end) - var(--route-width)); }
 /* With trade, the balance becomes a box on the trade arrow, in the row beneath the forecast box, centred on
    the trade figure as the arrow is. Box and arrow share one outline: the box's border
    is drawn beneath the arrow, so the arrow's fill hides it where the arrow passes, and the box's fill and
