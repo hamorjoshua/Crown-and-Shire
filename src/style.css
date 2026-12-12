@@ -358,7 +358,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   /* z-index lifts chip notes above the trade-route band that follows. */
   position: relative; z-index: 2; isolation: isolate;
   /* Row 3 (flexible) takes any extra height of the need box, so the green box (rows 1–2) hugs its figures. */
-  align-items: start; grid-template-rows: auto minmax(8px, auto) 1fr;
+  align-items: start; grid-template-rows: auto minmax(7px, auto) 1fr;
   margin-bottom: var(--route-gap); padding-top: var(--sum-drop);
 }
 /* Where the green box ends: after the trade figure, or with no trade, just past the harvest. */
@@ -451,7 +451,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .surplus-arrow svg, .export-arrow svg { width: 100%; height: 100%; }
   /* The forecast row ends with the green box; the need box and the surplus hang past it, beside the routes,
      which rise into the space beneath the green box. */
-  .forecast-equation:has(.surplus-arrow) { grid-template-rows: auto minmax(8px, auto) 0; }
+  .forecast-equation:has(.surplus-arrow) { grid-template-rows: auto minmax(7px, auto) 0; }
   .forecast-equation .trade-balance:has(.surplus-chip) {
     position: absolute; grid-area: auto; margin: 0;
     left: anchor(--need-box left); right: anchor(--need-box right); top: calc(anchor(--need-box bottom) + 16px);
@@ -511,7 +511,9 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* With no harvest notes there is nothing for it to sit beside, so the green box closes under the figures and
    the balance rides the arrow below it, in the gap above the routes. */
 .forecast-equation:has(.trade-operator):not(:has(.harvest-modifiers .forecast-chip)) {
-  grid-template-rows: auto 9px 1fr; /* the same 9px below the figures as above their labels */
+  /* 7px here leaves the same visible space under the figures' digits as above the labels' letters, since the
+     figures' line already has room below the digits. */
+  grid-template-rows: auto 7px 1fr;
   .trade-balance:has(.demand-chip) { grid-area: 3 / 5 / 4 / 6; margin: 10px 0 0; }
 }
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) .chip-face {
