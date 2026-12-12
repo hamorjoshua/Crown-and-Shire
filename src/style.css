@@ -350,7 +350,11 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 .supply-harvest { grid-area: 1 / 3; }
 .trade-operator { grid-area: 1 / 4; }
 .supply-trade { grid-area: 1 / 5; }
-.supply-operator, .trade-operator { align-self: end; line-height: 1.2; }
+/* An empty label line sets each operator on the same line as the figures it adds. */
+.supply-operator, .trade-operator { align-self: start; padding-top: 9px; }
+.supply-operator::before, .trade-operator::before {
+  content: '\a0'; display: block; font: 400 clamp(.63rem, 2.65vw, .88rem)/1.22 'DM Sans Variable', system-ui, sans-serif;
+}
 .forecast-equation dd, .supply-operator, .trade-operator {
   font: 600 clamp(.93rem, 3.8vw, 1.46rem)/1.25 var(--serif); white-space: nowrap;
 }
