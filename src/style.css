@@ -306,7 +306,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .shire-panel .shire-detail { padding-inline: clamp(8px, 2.8vw, 24px); }
 .shire-forecast, .shire-orders { --forecast-ink: var(--ink); }
 .shire-forecast {
-  --tracks: 21% 4% 27% 9% 14% 5% 20%;
+  --tracks: 21% 4% 25% 6% 19% 5% 20%;
   --forecast-line: #bdbba6;
   --parchment: #f7f3e7;
   --inset: clamp(5px, 1.7vw, 14px);
@@ -349,7 +349,8 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 .supply-operator { grid-area: 1 / 2; }
 .supply-harvest { grid-area: 1 / 3; }
 .trade-operator { grid-area: 1 / 4; }
-.supply-trade { grid-area: 1 / 5; }
+/* Inset from the box's edge; the trade funnel below points at this centre (56% + 19% × 0.4). */
+.supply-trade { grid-area: 1 / 5; padding-right: 20%; }
 /* An empty label line sets each operator on the same line as the figures it adds. */
 .supply-operator, .trade-operator, .demand-arrow { align-self: start; padding-top: 9px; }
 .supply-operator::before, .trade-operator::before, .demand-arrow::before {
@@ -381,7 +382,7 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 .demand-chip { color: #5b462a; background: #ead4b7; }
 .demand-chip, .surplus-chip { border-radius: 0; }
 .forecast-chip-anchor .popover { inset-inline: auto; left: 50%; transform: translateX(-50%); width: 170px; }
-.trade-funnel { position: absolute; left: 68%; top: calc(12px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + clamp(.93rem, 3.8vw, 1.46rem) * 1.25); bottom: calc(-1 * var(--route-gap) - 1px); width: 12%; transform: translateX(-50%); pointer-events: none; z-index: 1; }
+.trade-funnel { position: absolute; left: 63.6%; top: calc(12px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + clamp(.93rem, 3.8vw, 1.46rem) * 1.25); bottom: calc(-1 * var(--route-gap) - 1px); width: 12%; transform: translateX(-50%); pointer-events: none; z-index: 1; }
 .trade-funnel svg { fill: #f2e3c4; height: 100%; width: 100%; transform: rotate(180deg); }
 .route-band {
   --route-width: min(100%, calc(var(--columns) * clamp(53px, 15vw, 77px) + 8px));
