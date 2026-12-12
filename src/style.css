@@ -321,7 +321,8 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 }
 .local-stats > div:first-child { margin-inline: -3%; }
 .local-stats > div:nth-child(2) { grid-column: 3; margin-inline: 4%; }
-.local-stats > div:last-child { grid-column: 7; }
+.local-stats > div:last-child { grid-column: 7; margin-inline: -3%; padding-inline: 6px; }
+.nowrap { white-space: nowrap; }
 .local-stats dt, .forecast-equation dt { font-size: clamp(.63rem, 2.65vw, .88rem); line-height: 1.22; }
 .local-stats dd { display: flex; justify-content: center; align-items: center; gap: 3px; margin-top: 5px; }
 .local-stats strong { font: 650 clamp(.98rem, 4.6vw, 1.75rem)/1 var(--serif); }
@@ -350,7 +351,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .local-stats > div:last-child .flow-arrow { height: calc(1px + 22px + 1px + var(--inset) + var(--arrow-reach)); }
 .forecast-flow { border: 1px solid var(--forecast-line); padding: var(--inset); background: var(--parchment); }
 .forecast-equation {
-  --route-gap: 20px;
+  --route-gap: 16px;
   /* z-index lifts chip notes above the trade-route band that follows. */
   position: relative; z-index: 2; isolation: isolate;
   /* Row 3 (flexible) takes any extra height of the need box, so the green box (rows 1–2) hugs its figures. */
@@ -466,19 +467,24 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
     display: flex; flex: none; flex-direction: column; align-items: center; width: 20%; line-height: 1.15;
   }
   .forecast-flow:has(.export-arrow) .ending-figure strong { anchor-name: --ending-figure; }
+  .forecast-flow:has(.export-arrow) .forecast-ending { margin-top: 12px; }
   .forecast-flow:has(.export-arrow) .ending-capacity { font-size: .85em; color: var(--muted); }
-  /* Spoilage is taken on the way down, so it is a box on the arrow in its own colour, sharing its outline the way
+  /* Spoilage is taken on the way down, so it is a box on the arrow in its colour, sharing its outline the way
      the trade balance shares the trade arrow's: its border is drawn beneath the arrow, its face above. */
+  /* It sits on the arrow beside the lower half of the routes, between the turn and the routes' foot, so it
+     adds no height of its own. */
   .forecast-flow:has(.export-arrow) .forecast-spoilage {
-    position: relative; display: flex; justify-content: center; width: 20%; margin: 6px 0 14px 80%;
-    padding: 0; background: none;
+    /* A band centred on the arrow (no transform, which would lift it out of the arrow's layers). */
+    position: absolute; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; background: none;
+    left: calc(anchor(--export-face center) - 50px); right: calc(anchor(--export-face center) - 50px);
+    top: calc(anchor(--routes-box top) * .6 + anchor(--routes-box bottom) * .4 + var(--arrow-width) / 2 + 3px);
+    bottom: calc(anchor(--routes-box bottom) - 4px);
   }
-  .forecast-flow:has(.export-arrow) .spoilage-face {
-    position: relative; z-index: 4; display: grid; justify-items: center; anchor-name: --spoilage-face;
-    padding: 3px 5px; border: 1px solid transparent; background: #eee8d5 padding-box; color: #5d5a4b;
-    font: 650 clamp(.62rem, 2.6vw, .83rem)/1.15 var(--serif); white-space: nowrap;
+  .forecast-flow:has(.export-arrow) .spoilage-chip {
+    position: relative; z-index: 4; anchor-name: --spoilage-face; border-radius: 0;
+    border: 1px solid transparent; background: #bedaac padding-box; color: #284936;
   }
-  .forecast-flow:has(.export-arrow) .spoilage-label { font: 400 .85em/1.2 var(--sans, system-ui), sans-serif; }
+  .forecast-flow:has(.export-arrow) .forecast-spoilage .popover { z-index: 5; left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
   .forecast-flow:has(.export-arrow) .forecast-spoilage::before {
     content: ''; position: absolute; z-index: 2; position-anchor: --spoilage-face;
     inset: anchor(top) anchor(right) anchor(bottom) anchor(left); border: 1px solid var(--forecast-line);
@@ -490,13 +496,13 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* With a surplus, the routes end flush with the green box, leaving room for the surplus arrow to come in. */
 /* Its right edge is where the green box ends when the shire trades, even when this green box is shorter. */
 .forecast-flow:has(.export-arrow) .forecast-routes { margin-left: max(0px, 75% - var(--route-width)); }
-/* With trade, the balance becomes a box on the trade arrow, in the row beneath the forecast box, centred on
-   the trade figure as the arrow is. Box and arrow share one outline: the box's border
+/* With trade, the balance becomes a box on the trade arrow, inside the forecast box beneath the trade figure
+   (beside any harvest notes, so it adds no row of its own), centred on the figure as the arrow is. Box and arrow share one outline: the box's border
    is drawn beneath the arrow, so the arrow's fill hides it where the arrow passes, and the box's fill and
    text are drawn above the arrow, hiding the arrow's lines inside the box. Nothing here may start a new
    stacking context, or the layers could not interleave with the arrow. */
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
-  grid-area: 3 / 5 / 4 / 6; padding-right: 20%;
+  grid-area: 2 / 5 / 3 / 6; padding-right: 20%; margin: 6px 0 8px;
 }
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) .chip-face {
   position: relative; z-index: 2; background: #f2e3c4; border: 1px solid var(--forecast-line); border-radius: 0;
@@ -554,8 +560,11 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .trust-trigger .arms { width: clamp(22px, 6vw, 36px); height: clamp(25px, 7vw, 38px); }
 .trust-trigger .vertical-fill { width: 6px; height: clamp(22px, 6vw, 29px); }
 .route-name { white-space: nowrap; font-size: clamp(.63rem, 2.46vw, .85rem); line-height: 1.1; overflow-wrap: anywhere; }
-.forecast-spoilage, .forecast-ending { padding-top: 6px; font-size: clamp(.72rem, 2.85vw, .91rem); }
-.forecast-spoilage { display: table; margin-top: 4px; padding: 1px 5px; color: var(--muted); background: #eee8d5; border-radius: 3px; }
+.forecast-ending { padding-top: 6px; font-size: clamp(.72rem, 2.85vw, .91rem); }
+.forecast-spoilage { margin-top: 4px; }
+.forecast-spoilage .forecast-chip-anchor { justify-content: start; }
+.forecast-spoilage .popover { left: 0; transform: none; --pointer: 20px !important; }
+.spoilage-chip { color: #5d5a4b; background: #eee8d5; border-radius: 3px; }
 .forecast-ending {
   display: flex; justify-content: space-between; align-items: baseline; gap: 5px;
   border-top: 1px solid var(--line); margin-top: 6px;

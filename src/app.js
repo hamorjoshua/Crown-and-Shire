@@ -275,8 +275,8 @@ function drawArrow(svg) {
   svg.querySelector('.fill').setAttribute('d', `${line} L${point(0, right + flare)} L${point(0, left - flare)} Z`);
 }
 
-// Down out of the box above, splitting at a curve: one branch turns left into the box beside, at its
-// middle, and the other runs on down to the figure below. The shaft runs down the right edge of the
+// Down out of the box above, splitting at a curve: one branch turns left into the box beside, two fifths
+// of the way down it, and the other runs on down to the figure below. The shaft runs down the right edge of the
 // drawing, centred an arrow's width in.
 function drawElbow(svg, width, height) {
   const { shaft, head, headLength } = ARROW;
@@ -284,7 +284,7 @@ function drawElbow(svg, width, height) {
   const routes = svg.closest('.forecast-flow').querySelector('.forecast-routes').getBoundingClientRect();
   const curve = 6;
   const x = width - 13;
-  const y = Math.min(Math.max((routes.top + routes.bottom) / 2 - top, 32), height - headLength - shaft - curve - 4);
+  const y = Math.min(Math.max(routes.top + routes.height * .4 - top, 32), height - headLength - shaft - curve - 4);
   const flare = Math.min(ARROW.flare, (y - shaft) / 3);
   const n = v => +v.toFixed(2);
   const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft - curve)}`
@@ -310,13 +310,19 @@ function needMark(risk) {
   return `<span class="need-mark need-${risk}" role="img" aria-label="${label}">${mark}\uFE0E</span>`;
 }
 
+// Spoilage reads as the loss alone, negated outside its parentheses; its note names it.
+function spoilageChip(spoilage) {
+  const amount = range(spoilage);
+  return forecastChip('spoilage', `−(${amount})`, `Spoilage, ${amount} grain`, 'Spoilage', 'spoilage-chip');
+}
+
 function forecastPanel(forecast, shire) {
   const outlook = forecast.shires[shire.id];
   const hasTrade = outlook.imports.high > 0;
   const risk = outlook.supplyRisk === 'secure' ? 'Enough grain' : 'Could run short';
   const routes = shireRoutes(state, shire.id);
   const stats = [
-    ['Grain on-hand', shire.grain, grainCapacity(shire)],
+    ['Grain <span class="nowrap">on-hand</span>', shire.grain, grainCapacity(shire)],
     ['Contentment', shire.contentment, 100],
     ['Households', shire.homes, householdCapacity(shire)],
   ];
@@ -356,7 +362,7 @@ function forecastPanel(forecast, shire) {
         <h3>Trade routes</h3>
       </section></div>
       ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="export-arrow">${flowArrow('left-elbow')}</div>` : ''}
-      <p class="forecast-spoilage"><span class="spoilage-face"><span class="spoilage-label">Spoilage</span> ${outlook.spoilage.high ? '−' : ''}${range(outlook.spoilage)}</span></p>
+      ${outlook.spoilage.high ? `<div class="forecast-spoilage">${spoilageChip(outlook.spoilage)}</div>` : ''}
       <div class="forecast-ending"><p>${icon(SEASON_ICONS[forecast.turn % 4])} Expected on-hand at end of ${dateLabel(forecast.turn)}</p>
         <span class="ending-figure"><strong>${range(outlook.closing)}</strong> <span class="ending-capacity">/${range(outlook.closingCapacity)}</span></span>
       </div>
