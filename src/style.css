@@ -431,7 +431,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   border: 1px solid var(--forecast-line); padding: 3px; background: #fbf6e6; white-space: nowrap;
   font: 650 clamp(.6rem, 2.7vw, .94rem)/1.2 var(--serif);
 }
-.harvest-modifiers { grid-area: 2 / 3; }
+.harvest-modifiers { grid-area: 2 / 3; display: grid; gap: 4px; padding-block: 4px 8px; }
 .trade-balance { grid-area: 2 / 4; }
 /* The box hugs its figures; with a trade balance on the arrow it keeps room for the arrowhead above that box. */
 /* An exportable surplus is offered from the need box, so it sits just beneath it. */
@@ -454,7 +454,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-equation:has(.surplus-arrow) { grid-template-rows: auto minmax(8px, auto) 0; }
   .forecast-equation .trade-balance:has(.surplus-chip) {
     position: absolute; grid-area: auto; margin: 0;
-    left: anchor(--need-box left); right: anchor(--need-box right); top: calc(anchor(--need-box bottom) + 12px);
+    left: anchor(--need-box left); right: anchor(--need-box right); top: calc(anchor(--need-box bottom) + 16px);
   }
   .forecast-flow:has(.export-arrow) .forecast-routes { anchor-name: --routes-box; }
   .export-arrow {
@@ -505,7 +505,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
    text are drawn above the arrow, hiding the arrow's lines inside the box. Nothing here may start a new
    stacking context, or the layers could not interleave with the arrow. */
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
-  grid-area: 2 / 5 / 3 / 6; padding-right: 20%; margin: 6px 0 8px;
+  grid-area: 2 / 5 / 3 / 6; padding-right: 20%; margin: 14px 0 8px;
 }
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) .chip-face {
   position: relative; z-index: 2; background: #f2e3c4; border: 1px solid var(--forecast-line); border-radius: 0;
@@ -523,7 +523,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   }
 }
 .forecast-chip-anchor { position: relative; display: grid; justify-content: center; }
-.forecast-chip { width: max-content; border: 0; background: transparent; padding: 0; }
+/* Chips are as tall as they look (still a 24px target), so they add no hidden height to the forecast. */
+.forecast-chip { width: max-content; min-width: 0; min-height: 24px; border: 0; background: transparent; padding: 0; }
 .chip-face { display: inline-flex; align-items: center; gap: 3px; padding: 4px; white-space: nowrap; border-radius: 8px; font: 650 clamp(.62rem, 2.6vw,.83rem)/1.15 var(--serif); }
 .chip-face svg { width: 13px; height: 13px; stroke-width: 2; }
 .risk-chip { background: #e5c9b6; color: #583625; }
