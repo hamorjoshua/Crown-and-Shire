@@ -443,13 +443,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
     position: absolute; grid-area: auto; margin: 0;
     left: anchor(--need-box left); right: anchor(--need-box right); top: calc(anchor(--need-box bottom) + 12px);
   }
-  .forecast-flow:has(.export-arrow) .forecast-routes {
-    anchor-name: --routes-box; margin-left: max(0px, (75% - var(--route-width)) / 2);
-  }
-  /* With imports too, the routes stay under the trade figure, ending where the green box does. */
-  .forecast-flow:has(.export-arrow):has(.trade-operator) .forecast-routes {
-    margin-left: max(0px, 72% - var(--route-width));
-  }
+  .forecast-flow:has(.export-arrow) .forecast-routes { anchor-name: --routes-box; }
   .export-arrow {
     display: block; position: absolute; z-index: 3; fill: #bedaac;
     top: calc(anchor(--export-face bottom) - 1px);
@@ -462,6 +456,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .forecast-equation:has(.surplus-chip):has(.popover:not([hidden])) { z-index: 4; }
   .forecast-equation .trade-balance:has(.surplus-chip) .popover { left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
 }
+/* With a surplus, the routes end flush with the green box, leaving room for the surplus arrow to come in. */
+.forecast-flow:has(.export-arrow) .forecast-routes { margin-left: max(0px, 75% - var(--route-width)); }
 /* With trade, the balance becomes a box on the trade arrow, in the row beneath the forecast box, centred on
    the trade figure as the arrow is. Box and arrow share one outline: the box's border
    is drawn beneath the arrow, so the arrow's fill hides it where the arrow passes, and the box's fill and
@@ -502,7 +498,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   display: flex;
 }
 .forecast-routes {
-  width: var(--route-width); margin-left: calc((100% - var(--route-width)) * .68);
+  /* Centred under the trade figure's place (as the trade arrow is), whether or not the shire trades. */
+  width: var(--route-width); margin-left: clamp(0px, 63.6% - var(--route-width) / 2, 100% - var(--route-width));
   background: #f2e3c4; border: 1px solid var(--forecast-line); padding: 5px 3px;
 }
 .shire-detail .forecast-routes h3 { margin-top: 5px; text-align: center; font: 550 .73rem/1.25 var(--serif); }
