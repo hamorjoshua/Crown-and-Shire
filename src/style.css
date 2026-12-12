@@ -544,6 +544,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .trade-funnel svg { width: 100%; height: 100%; }
 .route-band {
   --route-width: min(100%, calc(var(--columns) * clamp(53px, 15vw, 77px) + 8px));
+  /* With four routes or fewer there is room to spare, so each gets a wider share. */
+  &:not([style*="--columns:5"]) { --route-width: min(100%, calc(var(--columns) * clamp(62px, 18vw, 92px) + 8px)); }
   display: flex;
 }
 .forecast-routes {
@@ -554,8 +556,12 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   background: #f2e3c4; border: 1px solid var(--forecast-line); padding: 5px 12px 5px 2px;
 }
 .route-crests, .order-row { position: relative; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
-/* One column exactly as wide as the route's share, so a long name overflows evenly and cannot shift its crest. */
-.route-crest { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 44px auto; justify-items: center; text-align: center; }
+/* Each route spans the three shared rows (import figure, crest, name), so every name sits on one baseline
+   whether or not the route above it shows a figure. One column exactly as wide as the route's share, so a long
+   name overflows evenly and cannot shift its crest. */
+.route-crests { grid-template-rows: auto 44px auto; }
+.route-crest { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
+.route-crest > .trust-trigger { align-self: center; }
 .route-import { min-height: 1.3em; font-size: .69rem; }
 .route-import b { padding: 1px 5px; border-radius: 8px; background: #eee4c6; color: #47432e; }
 .route-import .route-export { background: #bedaac; color: #284936; }
@@ -573,6 +579,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .trust-trigger .arms { width: clamp(22px, 6vw, 36px); height: clamp(25px, 7vw, 38px); }
 .trust-trigger .vertical-fill { width: 6px; height: clamp(22px, 6vw, 29px); }
 .route-name { white-space: nowrap; font-size: clamp(.63rem, 2.46vw, .85rem); line-height: 1.1; overflow-wrap: anywhere; }
+/* Five names share a narrow row, so on small screens they run a touch smaller and tighter. */
+[style*="--columns:5"] .route-name { font-size: clamp(.56rem, 2.3vw, .85rem); letter-spacing: -.01em; }
 .forecast-ending { padding-top: 6px; font-size: clamp(.72rem, 2.85vw, .91rem); }
 .forecast-spoilage { margin-top: 4px; }
 .forecast-spoilage .forecast-chip-anchor { justify-content: start; }

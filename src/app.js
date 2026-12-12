@@ -316,11 +316,38 @@ function spoilageChip(spoilage) {
   return forecastChip('spoilage', `−(${amount})`, `Spoilage, ${amount} grain`, 'Spoilage', 'spoilage-chip');
 }
 
+// Orders a shire's route crests so their names have the most room. Kingsbridge and Reedmere never sit side by
+// side (no shire has only those two neighbours, so it is always possible). Then the widest pair of neighbouring
+// names is as narrow as it can be, and the widest names go to the ends, where they have the box's edge to spare.
+// Ties keep the map's order. A shire has at most five routes, so every order is tried.
+const nameWidths = new Map();
+function nameWidth(name) {
+  if (!nameWidths.has(name)) {
+    const context = (nameWidth.canvas ??= document.createElement('canvas')).getContext('2d');
+    context.font = `16px ${getComputedStyle(document.body).fontFamily}`;
+    nameWidths.set(name, context.measureText(name).width);
+  }
+  return nameWidths.get(name);
+}
+function arrangeRoutes(routes) {
+  const orders = list => list.length < 2 ? [list]
+    : list.flatMap((item, i) => orders([...list.slice(0, i), ...list.slice(i + 1)]).map(rest => [item, ...rest]));
+  const cost = order => {
+    const ids = order.map(({ id }) => id);
+    const apart = ids.some((id, i) => i && [id, ids[i - 1]].sort().join() === 'kingsbridge,reedmere') ? 1 : 0;
+    const widths = order.map(({ name }) => nameWidth(name));
+    const crowding = Math.max(0, ...widths.slice(1).map((width, i) => width + widths[i]));
+    return [apart, Math.round(crowding), -Math.round(widths[0] + widths.at(-1)), ...order.map(route => routes.indexOf(route))];
+  };
+  const better = (a, b) => { const i = a.findIndex((v, k) => v !== b[k]); return i >= 0 && a[i] < b[i]; };
+  return orders(routes).reduce((best, order) => better(cost(order), cost(best)) ? order : best);
+}
+
 function forecastPanel(forecast, shire) {
   const outlook = forecast.shires[shire.id];
   const hasTrade = outlook.imports.high > 0;
   const risk = outlook.supplyRisk === 'secure' ? 'Enough grain' : 'Could run short';
-  const routes = shireRoutes(state, shire.id);
+  const routes = arrangeRoutes(shireRoutes(state, shire.id));
   const stats = [
     ['Grain <span class="nowrap">on-hand</span>', shire.grain, grainCapacity(shire)],
     ['Contentment', shire.contentment, 100],
