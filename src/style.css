@@ -140,15 +140,33 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .realm-business { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-4); }
 .realm-main { display: grid; gap: var(--space-2); min-width: 0; }
 .shire-strip {
-  position: relative; display: flex; max-width: 720px; height: var(--shire-strip-height); margin: 0 auto var(--space-2);
+  /* Borrow height from the gap below the names so the map stays in place. */
+  --portrait-size: clamp(39px, 10.25vw, 42px);
+  --strip-gap: var(--space-2);
+  --row-height: calc(var(--portrait-size) + 21px);
+  position: relative; display: flex; max-width: 720px; height: var(--row-height);
+  margin: 0 auto calc(var(--shire-strip-height) + var(--strip-gap) - var(--row-height));
   overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-inline: contain;
 }
 .shire-strip-button {
   position: relative; flex: 1 0 auto; display: grid; place-items: center; align-content: center; gap: 1px;
-  padding: 4px 4px 5px; border: 0; border-radius: 0; background: none; scroll-snap-align: center;
+  padding: 3px .35em 4px; border: 0; border-radius: 0; background: none; scroll-snap-align: center;
   color: #402e21; font: 500 clamp(10px, 2.57vw, 12px)/1.18 var(--serif); letter-spacing: -.028em; white-space: nowrap;
 }
-.shire-strip-button .block-print { width: 35px; height: 35px; }
+.shire-strip-button .block-print {
+  width: var(--portrait-size); height: var(--portrait-size);
+  /* Let the name determine the button width, even for the shortest name. */
+  margin-inline: calc((35px - var(--portrait-size)) / 2);
+  transform: translateX(var(--portrait-offset, 0%));
+}
+/* Balance the silhouettes above their labels when all six Shires share a row. */
+@media (min-width: 366px) {
+  .shire-strip-button[data-value="highfell"] { padding-inline-end: .54em; --portrait-offset: -5.5%; }
+  .shire-strip-button[data-value="greenholt"] { padding-inline-start: .54em; --portrait-offset: 7%; }
+  .shire-strip-button[data-value="kingsbridge"],
+  .shire-strip-button[data-value="reedmere"] { --portrait-offset: 3%; }
+  .shire-strip-button[data-value="thornabbey"] { padding-inline-end: .48em; --portrait-offset: -5%; }
+}
 .shire-strip-button:focus-visible { outline-offset: -3px; }
 .shire-strip-button[aria-current] { color: var(--wine); background: linear-gradient(0deg, #c4904722, transparent); }
 .shire-strip-button[aria-current]::after {
@@ -1093,7 +1111,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 @media (max-width: 540px) and (max-height: 876px) {
   .header-inner { min-height: 52px; }
   .masthead { padding-top: 5px; }
-  .shire-strip { margin-bottom: 5px; }
+  .shire-strip { --portrait-size: clamp(39px, 10.25vw, 41px); --strip-gap: 5px; }
   .map-key { padding-block: 4px; font-size: 11px; line-height: 1.18; }
   .land-table thead th { height: 25px; }
   .land-table tfoot th { height: 29px; }
@@ -1105,9 +1123,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 @media (max-width: 409px) {
   .clock-toggle { width: 74px; margin-right: 2px; }
   .clock-advance { min-width: 72px; margin-left: 7px; padding-inline: 5px; }
-}
-@media (max-width: 400px) {
-  .shire-strip-button { padding-inline: 3px; }
 }
 @media (max-width: 390px) {
   .pin-label { font-size: 11px; padding-inline: 5px; }
@@ -1131,7 +1146,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .land-table td { font-size: 12.5px; }
 }
 @media (max-width: 365px) {
-  .shire-strip-button { min-width: 72px; font-size: 11px; }
+  .shire-strip-button { min-width: 72px; font-size: 11px; padding-inline: 3px; }
   .back-button span { display: none; }
   .clock-toggle { width: 62px; gap: 2px; font-size: 12px; }
   .clock-advance { min-width: 65px; margin-left: 5px; padding-inline: 4px; font-size: 12px; }
