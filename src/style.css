@@ -345,7 +345,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-equation {
   --route-gap: 20px;
   /* z-index lifts chip notes above the trade-route band that follows. */
-  position: relative; z-index: 2; isolation: isolate; align-items: start; grid-template-rows: auto minmax(32px,auto);
+  position: relative; z-index: 2; isolation: isolate; /* Row 3 (flexible) takes any extra height of the need box, so the green box (rows 1–2) hugs its figures. */
+  align-items: start; grid-template-rows: auto minmax(8px, auto) 1fr;
   margin-bottom: var(--route-gap);
 }
 .forecast-equation::before {
@@ -391,7 +392,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   top: calc(9px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + (var(--line) - var(--arrow-width)) / 2);
   width: calc(100% + 1px + var(--arrow-reach)); height: var(--arrow-width);
 }
-.forecast-demand { grid-area: 1 / 7 / 3; border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
+.forecast-demand { grid-area: 1 / 7 / 4; border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
 /* The supply total sits under the need it is measured against. */
 .supply-subtotal {
   display: inline-block; margin: 5px 2px 0;
@@ -400,8 +401,10 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 }
 .harvest-modifiers { grid-area: 2 / 3; }
 .trade-balance { grid-area: 2 / 4; }
+/* The box hugs its figures; with a trade balance on the arrow it keeps room for the arrowhead above that box. */
+.forecast-equation:has(.trade-operator):has(.demand-chip) { grid-template-rows: auto minmax(30px, auto) 1fr; }
 /* An exportable surplus is offered from the need box, so it sits just beneath it. */
-.trade-balance:has(.surplus-chip) { grid-area: 3 / 7; margin-top: -6px; }
+.trade-balance:has(.surplus-chip) { grid-area: 4 / 7; margin-top: -6px; }
 /* With trade, the balance becomes a box on the trade arrow, straddling the line where the arrow enters the
    forecast, centred on the trade figure as the arrow is. Box and arrow share one outline: the box's border
    is drawn beneath the arrow, so the arrow's fill hides it where the arrow passes, and the box's fill and
