@@ -51,6 +51,7 @@ try {
 }
 
 let selectedShire = 'reedmere';
+let mapShire = selectedShire;
 let selectedPetition;
 let tab = 'realm';
 let watching = false;
@@ -191,11 +192,11 @@ function mapEnvironment(movements) {
   </div>`;
 }
 
-function forecastPaths(forecast) {
-  const shire = forecast.shires[selectedShire];
+function forecastPaths(forecast, shireId) {
+  const shire = forecast.shires[shireId];
   return shire.partners.map((partner) => {
     const from = shireInfo(partner.id) ?? SHIRES.find(({ name }) => name === partner.name);
-    return from ? `<div class="map-trail future-trade" aria-hidden="true" style="${routeStyle(from, shireInfo(selectedShire))}"></div>` : '';
+    return from ? `<div class="map-trail future-trade" aria-hidden="true" style="${routeStyle(from, shireInfo(shireId))}"></div>` : '';
   }).join('');
 }
 
@@ -474,7 +475,7 @@ function forecastPanel(forecast, shire) {
 function realmMap(forecast, movements) {
   const hasRisk = SHIRES.some(({ id }) => forecast.shires[id].risk !== 'secure');
   const royalRoads = state.shires.filter(s => s.roadTo || s.project?.to);
-  const blocked = shireRoutes(state, selectedShire).filter((route) => route.embargo);
+  const blocked = mapShire ? shireRoutes(state, mapShire).filter((route) => route.embargo) : [];
   const latest = state.chronicle[0];
   return `<div class="panel board-panel">
     <div class="realm-map season-${SEASONS[state.turn % 4].toLowerCase()}${state.speed ? '' : ' clock-paused'}" role="group" aria-label="Realm map">
@@ -486,9 +487,9 @@ function realmMap(forecast, movements) {
         const label = `Royal road from ${shireInfo(s.id).name} to ${to.name}, ${status}`;
         return `<div class="map-trail royal-road ${status}" style="${style}"></div><span class="map-closure road-marker" role="img" aria-label="${label}" title="${label}" style="${style}">${icon(status === 'open' ? 'route' : 'wrench')}</span>`;
       }).join('')}
-      ${forecastPaths(forecast)}
+      ${mapShire ? forecastPaths(forecast, mapShire) : ''}
       ${blocked.map((route) => {
-        const style = routeStyle(shireInfo(route.id), shireInfo(selectedShire));
+        const style = routeStyle(shireInfo(route.id), shireInfo(mapShire));
         return `<div class="map-trail blocked-trade" aria-hidden="true" style="${style}"></div><span class="map-closure" aria-hidden="true" style="${style}">${icon('minus')}</span>`;
       }).join('')}
 
@@ -501,15 +502,15 @@ function realmMap(forecast, movements) {
         return button('map-shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
           `<span class="pin-label">${info.name}${watching && risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
             ${shire.project ? `<span class="pin-works" aria-hidden="true">${icon('wrench')}</span>` : ''}`,
-          `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
-          `data-value="${info.id}" aria-pressed="${info.id === selectedShire}" style="--x:${info.x}%;--y:${info.y}%" `);
+          `map-pin ${status.toLowerCase()}${info.id === mapShire ? ' chosen' : ''}`,
+          `data-value="${info.id}" aria-pressed="${info.id === mapShire}" style="--x:${info.x}%;--y:${info.y}%" `);
       }).join('')}
     </div>
     <div class="map-key"><span class="map-weather-label">${icon(WEATHER_ICONS[state.weather])} ${weatherName(state.weather)}</span>
       ${watching && hasRisk ? '<span><b class="risk-key">!</b> Grain at risk</span>' : ''}
       ${royalRoads.length ? `<span>${icon('route')} Royal road · ${icon('wrench')} Building or worn</span>` : ''}
       ${movements.length ? '<span><i class="key-trade"></i> Grain moved</span>' : ''}
-      ${forecast.shires[selectedShire].partners.length ? '<span><i class="key-forecast"></i> Possible route</span>' : ''}
+      ${forecast.shires[mapShire]?.partners.length ? '<span><i class="key-forecast"></i> Possible route</span>' : ''}
       ${blocked.map(({ name, embargo }) => `<span><i class="key-blocked"></i> ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
     </div>
     ${watching ? '' : realmLedger(forecast)}
@@ -1024,7 +1025,7 @@ function realmLedger(forecast) {
     totalCapacity += capacity;
     totalCommons += commons;
     const { risk } = forecast.shires[shire.id];
-    const classes = [commons === 0 && 'strained', shire.id === selectedShire && 'map-chosen'].filter(Boolean).join(' ');
+    const classes = [commons === 0 && 'strained', shire.id === mapShire && 'map-chosen'].filter(Boolean).join(' ');
     return `<tr${classes ? ` class="${classes}"` : ''}>
       <th scope="row">${button('shire', '', `${shireMiniature(shire.id)}<span>${shireInfo(shire.id).name}</span>`,
         'register-name', `data-value="${shire.id}"`)}</th>
@@ -1383,10 +1384,12 @@ app.addEventListener('click', (event) => {
       break;
     case 'map-shire':
       // On the map a shire is only picked out: its routes are drawn and its ledger row marked.
-      selectedShire = value;
-      message = `${shireInfo(value).name} shown on the map.`;
+      mapShire = mapShire === value ? null : value;
+      if (mapShire) selectedShire = mapShire;
+      message = mapShire ? `${shireInfo(value).name} shown on the map.` : `${shireInfo(value).name} deselected.`;
       break;
     case 'shire':
+      mapShire = value;
       selectedShire = value;
       changeTab('shire', target);
       panelFocus = target.dataset.section || 'shire-heading';
