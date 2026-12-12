@@ -268,8 +268,8 @@ function forecastPanel(forecast, shire) {
           <dl class="supply-trade"><dt>Trade</dt><dd>${range(outlook.imports)}</dd></dl>
           <div class="trade-funnel">${funnel()}</div>` : ''}
         <p class="supply-subtotal">= ${range(outlook.supply)}</p>
-        <div class="harvest-modifiers">${harvestChips(outlook)}</div>
         <div class="trade-balance">${tradeChip(outlook)}</div>
+        <div class="harvest-modifiers">${harvestChips(outlook)}</div>
         <span class="demand-arrow" aria-hidden="true">→</span>
         <div class="forecast-demand"><dl><dt>Need</dt><dd>${number(outlook.need)}</dd></dl>
           <p class="forecast-risk ${outlook.supplyRisk}">${outlook.supplyRisk === 'secure' ? `${icon('check')} ` : ''}${risk}</p>
