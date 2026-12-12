@@ -356,7 +356,7 @@ function forecastPanel(forecast, shire) {
         <h3>Trade routes</h3>
       </section></div>
       ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="export-arrow">${flowArrow('left-elbow')}</div>` : ''}
-      <p class="forecast-spoilage">Spoilage ${outlook.spoilage.high ? '−' : ''}${range(outlook.spoilage)}</p>
+      <p class="forecast-spoilage"><span class="spoilage-face"><span class="spoilage-label">Spoilage</span> ${outlook.spoilage.high ? '−' : ''}${range(outlook.spoilage)}</span></p>
       <div class="forecast-ending"><p>${icon(SEASON_ICONS[forecast.turn % 4])} Expected on-hand at end of ${dateLabel(forecast.turn)}</p>
         <span class="ending-figure"><strong>${range(outlook.closing)}</strong> <span class="ending-capacity">/${range(outlook.closingCapacity)}</span></span>
       </div>

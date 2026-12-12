@@ -467,6 +467,22 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   }
   .forecast-flow:has(.export-arrow) .ending-figure strong { anchor-name: --ending-figure; }
   .forecast-flow:has(.export-arrow) .ending-capacity { font-size: .85em; color: var(--muted); }
+  /* Spoilage is taken on the way down, so it is a box on the arrow, in its colour, sharing its outline the way
+     the trade balance shares the trade arrow's: its border is drawn beneath the arrow, its face above. */
+  .forecast-flow:has(.export-arrow) .forecast-spoilage {
+    position: relative; display: flex; justify-content: center; width: 20%; margin: 6px 0 14px 80%;
+    padding: 0; background: none;
+  }
+  .forecast-flow:has(.export-arrow) .spoilage-face {
+    position: relative; z-index: 4; display: grid; justify-items: center; anchor-name: --spoilage-face;
+    padding: 3px 5px; border: 1px solid transparent; background: #bedaac padding-box; color: #284936;
+    font: 650 clamp(.62rem, 2.6vw, .83rem)/1.15 var(--serif); white-space: nowrap;
+  }
+  .forecast-flow:has(.export-arrow) .spoilage-label { font: 400 .85em/1.2 var(--sans, system-ui), sans-serif; }
+  .forecast-flow:has(.export-arrow) .forecast-spoilage::before {
+    content: ''; position: absolute; z-index: 2; position-anchor: --spoilage-face;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left); border: 1px solid var(--forecast-line);
+  }
   /* An open note on the surplus lifts the forecast row over the arrow, and keeps inside the panel's right edge. */
   .forecast-equation:has(.surplus-chip):has(.popover:not([hidden])) { z-index: 4; }
   .forecast-equation .trade-balance:has(.surplus-chip) .popover { left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
