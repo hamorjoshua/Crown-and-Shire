@@ -400,19 +400,21 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 }
 .harvest-modifiers { grid-area: 2 / 3; }
 .trade-balance { grid-area: 2 / 4; }
+/* An exportable surplus is offered from the need box, so it sits just beneath it. */
+.trade-balance:has(.surplus-chip) { grid-area: 3 / 7; margin-top: -6px; }
 /* With trade, the balance becomes a box on the trade arrow, straddling the line where the arrow enters the
    forecast, centred on the trade figure as the arrow is. Box and arrow share one outline: the box's border
    is drawn beneath the arrow, so the arrow's fill hides it where the arrow passes, and the box's fill and
    text are drawn above the arrow, hiding the arrow's lines inside the box. Nothing here may start a new
    stacking context, or the layers could not interleave with the arrow. */
-.forecast-equation:has(.trade-operator) .trade-balance {
+.forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
   position: absolute; grid-area: 2 / 5 / 3 / 6; left: 0; right: 0; bottom: -22px; padding-right: 20%;
 }
-.forecast-equation:has(.trade-operator) .trade-balance .chip-face {
+.forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) .chip-face {
   position: relative; z-index: 2; background: #f2e3c4; border: 1px solid var(--forecast-line); border-radius: 0;
 }
 @supports (anchor-name: --a) {
-  .forecast-equation:has(.trade-operator) .trade-balance {
+  .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
     .forecast-chip { position: relative; }
     .chip-face { anchor-name: --trade-face; border-color: transparent; background-clip: padding-box; }
     /* The border, traced around the box but layered beneath the arrow (z-index 1). */
