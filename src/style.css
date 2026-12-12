@@ -185,6 +185,9 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .attention-list .disclosure-body { padding: 0; background: var(--ground); }
 .attention-list .attention-link span { flex: 2; }
 .realm-map { position: relative; width: 100%; aspect-ratio: 1.65; isolation: isolate; overflow: hidden; container-type: size; background: #d0bf88 url('/realm.webp') center 54% / 100% 100% no-repeat; }
+.realm-map.season-spring { background-image: url('./art/maps/realm-spring.webp'); }
+.realm-map.season-autumn { background-image: url('./art/maps/realm-autumn.webp'); }
+.realm-map.season-winter { background-image: url('./art/maps/realm-winter.webp'); }
 .realm-map::before { content: ''; position: absolute; z-index: 2; inset: 6px; border: 1px solid #6b553762; outline: 1px solid #fbebc36b; pointer-events: none; }
 .map-pin { position: absolute; z-index: 3; left: var(--x); top: var(--y); transform: translate(-50%, -50%); border: 0; background: none; padding: 0 5px; display: inline-grid; place-items: center; }
 .map-pin[data-value="thornabbey"] { left: min(var(--x), calc(100% - 3.7rem - var(--space-3))); }
