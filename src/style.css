@@ -351,15 +351,16 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 .trade-operator { grid-area: 1 / 4; }
 .supply-trade { grid-area: 1 / 5; }
 /* An empty label line sets each operator on the same line as the figures it adds. */
-.supply-operator, .trade-operator { align-self: start; padding-top: 9px; }
-.supply-operator::before, .trade-operator::before {
+.supply-operator, .trade-operator, .demand-arrow { align-self: start; padding-top: 9px; }
+.supply-operator::before, .trade-operator::before, .demand-arrow::before {
   content: '\a0'; display: block; font: 400 clamp(.63rem, 2.65vw, .88rem)/1.22 'DM Sans Variable', system-ui, sans-serif;
 }
 .forecast-equation dd, .supply-operator, .trade-operator {
   font: 600 clamp(.93rem, 3.8vw, 1.46rem)/1.25 var(--serif); white-space: nowrap;
 }
 .supply-harvest svg { width: 13px; height: 13px; }
-.demand-arrow { grid-area: 1 / 6; align-self: end; font-size: 1.1rem; line-height: 1.15; }
+/* The arrow keeps its own size, centred on the figures' line. */
+.demand-arrow { grid-area: 1 / 6; font-size: 1.1rem; line-height: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25); }
 .forecast-demand { grid-area: 1 / 7 / 3; border: 1px solid var(--forecast-line); background: #ebc8ba; padding-bottom: 6px; }
 .forecast-risk { padding: 3px; color: #365039; font-size: clamp(.62rem, 2.5vw, .82rem); line-height: 1.15; }
 .forecast-risk svg { width: 12px; height: 12px; }
