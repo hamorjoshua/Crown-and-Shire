@@ -587,8 +587,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .route-crest { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
 .route-crest > .trust-trigger { align-self: center; }
 .route-import { font-size: .69rem; }
-/* The pill row has a fixed height with the pill centred in it, so no browser's baseline rules for buttons
-   can add space above the pills. */
+/* Each pill is centred in that set row. */
 .route-crest > .route-import { align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 0; line-height: 1.15; }
 /* Imports in a deeper tan than the routes box, exports in the surplus green, so both read as pills. */
 .route-import b { padding: 1px 5px; border-radius: 8px; background: #e3c998; color: #47432e; }
