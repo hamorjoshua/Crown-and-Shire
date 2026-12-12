@@ -994,6 +994,11 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
 .local-stats > div, .forecast-equation::before, .forecast-demand, .forecast-routes,
 .demand-chip, .surplus-chip, .vertical-fill { box-shadow: var(--lift); }
 svg.flow-arrow { filter: var(--lift-drop); }
+/* Each arrow's shadow is cut off at the end where it leaves its box, so its blur cannot spill back over that box
+   as a faint seam. */
+svg.flow-arrow[data-dir="right"] { clip-path: inset(-6px -6px -6px 0); }
+svg.flow-arrow[data-dir="down"], svg.flow-arrow[data-dir="left-elbow"] { clip-path: inset(0 -6px -6px -6px); }
+svg.flow-arrow[data-dir="up"] { clip-path: inset(-6px -6px 0 -6px); }
 @supports (anchor-name: --a) {
   .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
     .chip-face { box-shadow: none; }
