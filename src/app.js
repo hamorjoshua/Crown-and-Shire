@@ -390,7 +390,7 @@ function forecastPanel(forecast, shire) {
       ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="export-arrow">${flowArrow('left-elbow')}</div>` : ''}
       ${outlook.spoilage.high ? `<div class="forecast-spoilage">${spoilageChip(outlook.spoilage)}</div>` : ''}
       <div class="forecast-ending"><span class="ending-date">End of ${dateLabel(forecast.turn)}</span>
-        <span class="ending-figure">${forecastChip('ending', range(outlook.closing), 'Expected On-hand', 'Expected On-hand', 'ending-chip')}<span class="ending-capacity">/${range(outlook.closingCapacity)}</span></span>
+        <span class="ending-figure">${forecastChip('ending', `${range(outlook.closing)}<span class="ending-capacity">/${range(outlook.closingCapacity)}</span>`, 'Expected On-hand', 'Expected On-hand', 'ending-chip')}</span>
       </div>
     </div>
   </section>`;
