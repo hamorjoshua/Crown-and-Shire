@@ -307,6 +307,10 @@ function drawElbow(svg, width, height) {
 function placeExport(flow) {
   const chip = flow.querySelector('.surplus-chip');
   if (!chip || !flow.querySelector('.export-arrow')) return;
+  // The short arrow from the need box down into the surplus box ends on that box's top edge, so it is measured too.
+  const equation = flow.querySelector('.forecast-equation');
+  const bottom = equation.getBoundingClientRect().bottom - parseFloat(getComputedStyle(equation).borderBottomWidth);
+  equation.style.setProperty('--surplus-bottom', `${+(bottom - chip.getBoundingClientRect().top).toFixed(2)}px`);
   const box = flow.getBoundingClientRect();
   const face = chip.getBoundingClientRect();
   const style = getComputedStyle(flow);

@@ -556,7 +556,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   .surplus-arrow {
     display: block; position: absolute; z-index: 1; width: var(--arrow-width); fill: var(--need); --forecast-line: var(--need-line);
     left: anchor(--need-box center); translate: -50% 0;
-    top: calc(anchor(--need-box bottom) - 1px); bottom: anchor(--surplus-face top);
+    /* Its foot is measured by placeExport, not anchored to the surplus box: see there. */
+    top: calc(anchor(--need-box bottom) - 1px); bottom: var(--surplus-bottom);
   }
   .surplus-arrow svg, .export-arrow svg { width: 100%; height: 100%; }
   /* The forecast row ends with the green box; the need box and the surplus hang past it, beside the routes,
