@@ -580,15 +580,16 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* Each route spans the three shared rows (import figure, crest, name), so every name sits on one baseline
    whether or not the route above it shows a figure. One column exactly as wide as the route's share, so a long
    name overflows evenly and cannot shift its crest. */
-.route-crests { grid-template-rows: auto 44px auto; }
-/* With no import or export figures, their row closes. */
-.route-crests:not(:has(.route-import b)) > .route-crest > .route-import { height: 0; } /* Shifted sideways by centreRoutes. */
+/* The figures' row has a set height (one pill, .69rem at 1.4 lines) rather than one taken from its contents,
+   so no browser can open space above the pills; with no figures it closes. Shifted sideways by centreRoutes. */
+.route-crests { grid-template-rows: calc(.69rem * 1.4) 44px auto; }
+.route-crests:not(:has(.route-import b)) { grid-template-rows: 0 44px auto; }
 .route-crest { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
 .route-crest > .trust-trigger { align-self: center; }
 .route-import { font-size: .69rem; }
 /* The pill row has a fixed height with the pill centred in it, so no browser's baseline rules for buttons
    can add space above the pills. */
-.route-crest > .route-import { align-self: start; display: flex; align-items: center; justify-content: center; height: 1.4em; line-height: 1.15; }
+.route-crest > .route-import { align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 0; line-height: 1.15; }
 /* Imports in a deeper tan than the routes box, exports in the surplus green, so both read as pills. */
 .route-import b { padding: 1px 5px; border-radius: 8px; background: #e3c998; color: #47432e; }
 .route-import .route-export { background: #bedaac; color: #284936; }
