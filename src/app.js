@@ -1019,8 +1019,9 @@ function capacityMark(homes, capacity) {
   if (homes < capacity * 0.9) return '';
   const full = homes >= capacity;
   const label = full ? 'At capacity' : 'Near capacity';
-  return `<svg class="capacity-mark${full ? ' full' : ''}" viewBox="0 0 16 16" role="img" aria-label="${label}">
+  return `<svg class="capacity-mark${full ? ' full' : ''}" viewBox="-4 -4 24 24" role="img" aria-label="${label}">
     <title>${label}</title>
+    <rect x="-3" y="-3" width="22" height="22" stroke-width="1.5"/>
     <path d="M2 2h12" stroke-width="${full ? 3 : 1.5}"/>
     <path d="${full ? 'M8 14V3m-4 4 4-4 4 4' : 'M8 14V7m-4 4 4-4 4 4'}"/>
   </svg>`;
