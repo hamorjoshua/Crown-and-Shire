@@ -476,15 +476,9 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
     right: calc(anchor(--export-face center) - var(--arrow-width) / 2);
     bottom: calc(anchor(--ending-figure top) + 3px);
   }
-  /* The season's closing figure sits under the need column, where the surplus arrow comes down to it, with
-     its capacity beneath. */
-  .forecast-flow:has(.export-arrow) .ending-figure {
-    /* Centred under the need box, reaching 5px into the panel's padding so a wide pill can stay centred. */
-    display: flex; flex: none; justify-content: center; min-width: calc(20% + 10px); margin-right: -5px;
-  }
-  .forecast-flow:has(.export-arrow) .ending-chip { padding-inline: 6px; }
+  /* The surplus arrow comes down onto the closing pill, which stays flush right as in every layout, so the
+     arrow may land off its centre. */
   .forecast-flow:has(.export-arrow) .ending-chip { anchor-name: --ending-figure; }
-  .forecast-flow:has(.export-arrow) .ending-figure .forecast-chip-anchor { justify-content: center; }
   .forecast-flow:has(.export-arrow) .forecast-ending { margin-top: 12px; }
   /* Spoilage is taken on the way down, so it is a box on the arrow in its colour, sharing its outline the way
      the trade balance shares the trade arrow's: its border is drawn beneath the arrow, its face above. */
