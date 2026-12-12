@@ -992,6 +992,8 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 
 /* Carry the paper stock into the installed app’s status area. */
 html { background-color: #fcf8ed; }
+/* No rubber-band pull past the top or bottom of the page (iOS Safari 16+), nor pull-to-refresh. */
+html, body { overscroll-behavior: none; }
 body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height: env(safe-area-inset-top); background: #fcf8ed; pointer-events: none; }
 .site-header { padding-top: env(safe-area-inset-top); }
 @media (display-mode: standalone) and (max-width: 760px) and (orientation: portrait) {
