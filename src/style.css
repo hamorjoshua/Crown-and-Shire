@@ -519,13 +519,20 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* Its right edge is where the green box ends when the shire trades, even when this green box is shorter. */
 .forecast-flow:has(.export-arrow) .forecast-routes { margin-left: max(0px, 75% - var(--route-width)); }
 /* With trade, the balance becomes a box on the trade arrow, inside the forecast box beneath the trade figure
-   (beside any harvest notes, so it adds no row of its own; it sits on the box's foot, sharing its bottom edge,
+   (beside any harvest notes, so it adds no row of its own; it sits across the box's foot,
    so the box ends under the notes), centred on the figure as the arrow is. Box and arrow share one outline: the box's border
    is drawn beneath the arrow, so the arrow's fill hides it where the arrow passes, and the box's fill and
    text are drawn above the arrow, hiding the arrow's lines inside the box. Nothing here may start a new
    stacking context, or the layers could not interleave with the arrow. */
 .forecast-equation:has(.trade-operator) .trade-balance:has(.demand-chip) {
   grid-area: 2 / 5 / 3 / 6; align-self: end; padding-right: 20%; margin: 0;
+  /* Lowered by half its height, so it straddles the box's foot and the arrow above it has room to read. A
+     relative offset starts no stacking context; the gap to the routes grows by the same amount. */
+  position: relative; top: var(--balance-drop);
+}
+.forecast-equation:has(.trade-operator):has(.harvest-modifiers .forecast-chip) {
+  --balance-drop: calc(clamp(.62rem, 2.6vw, .83rem) * 1.15 / 2 + 5px);
+  --route-gap: calc(16px + var(--balance-drop));
 }
 /* With no harvest notes there is nothing for it to sit beside, so the green box closes under the figures and
    the balance rides the arrow below it, in the gap above the routes. */
