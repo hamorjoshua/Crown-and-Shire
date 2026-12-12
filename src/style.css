@@ -1178,16 +1178,39 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
 
 /* Shire header: status over the banner; land and reeve cards under the forecast */
 .shire-scene > .status { position: absolute; right: 12px; bottom: 12px; box-shadow: 0 1px 3px rgb(40 30 10 / .25); }
-.shire-facts { display: grid; gap: var(--space-2); max-width: 680px; margin: var(--space-3) auto 0; }
-@media (min-width: 560px) { .shire-facts { grid-template-columns: 1fr 1fr; } }
-.fact-card { padding: var(--space-3); border-radius: 10px; background: #f4eedc; text-align: center; }
-.fact-card h3 { margin: 0 0 var(--space-1); color: #795a38; font-family: inherit; font-size: .78rem; font-weight: 700; line-height: 1.2; letter-spacing: .02em; }
-.fact-card strong { display: block; font: 530 1.08rem/1.25 var(--serif); color: var(--ink); }
-.fact-card ul { margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: .84rem; color: #5a513d; }
-.fact-card li { padding: 6px 0; }
-.fact-card li + li::before { content: ''; display: block; width: 40%; margin: 0 auto 6px; border-top: 1px solid rgb(121 90 56 / .22); }
-.fact-card em { display: block; margin-top: 2px; font: italic 500 .9rem/1.3 var(--serif); color: #795a38; }
-.fact-card p { margin: var(--space-2) 0 0; font-size: .84rem; color: #5a513d; }
-.reeve-mood { display: inline-block; max-width: 100%; margin-top: var(--space-3); padding: 8px 14px 9px; border-radius: 12px; background: #4a3d29; color: #f4eedc; }
-.reeve-mood em { margin: 0; color: #ecd59c; }
-.reeve-mood p { margin: 2px 0 0; color: #f4eedc; }
+.shire-facts {
+  --plate: clamp(76px,24vw,120px);
+  max-width: 680px; margin: 24px auto 4px;
+  border-block: 1px solid var(--line); color: var(--ink);
+  font-size: .875rem; line-height: 1.36;
+}
+.shire-facts > section:not(.road-entry) {
+  display: grid; grid-template-columns: var(--plate) minmax(0,1fr);
+  align-items: center; gap: clamp(11px,3.6vw,20px); padding: 12px 2px;
+}
+.almanac-print { display: block; position: relative; aspect-ratio: 1; width: 100%; }
+.almanac-print .woodcut { position: absolute; inset: 2%; width: 96%; height: 96%; object-fit: cover; }
+.almanac-print::after { content: ''; position: absolute; inset: 0; background: url('./art/ornaments/almanac-frame.svg') center / contain no-repeat; }
+.shire-facts h3 {
+  margin: 0 0 4px; color: #52613e; font: 730 .67rem/1.25 'DM Sans Variable',sans-serif;
+  letter-spacing: .12em; text-transform: uppercase;
+}
+.shire-facts strong {display: block; font: 540 clamp(1.04rem,4.5vw,1.32rem)/1.18 var(--serif); letter-spacing: -.02em;}
+.shire-facts ul { margin: 5px 0 0; padding: 0; list-style: none; font-size: .86rem; color: #544938; }
+.shire-facts li {text-wrap: pretty;}
+.shire-facts li + li { margin-top: 3px; }
+.shire-facts li:not(:only-child) { padding-left: 11px; position: relative; }
+.shire-facts li:not(:only-child)::before { content: ''; position: absolute; left: 1px; top:.53em; width: 4px; height: 4px; rotate: 45deg; background:#99805a; }
+.reeve-entry { border-top: 1px solid var(--hairline); }
+.reeve-entry h3 { color: #7c4936; }
+.reeve-entry p { margin: 5px 0 0; font-weight: 610; font-size: .875rem; }
+.reeve-entry .opposed {color: #983e28;}
+.reeve-entry .friendly {color: #415b34;}
+.reeve-entry .wary {color: #81591d;}
+.road-entry {display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: baseline; padding: 9px 12px; background:#f4efdf; border-top: 1px solid var(--hairline);}
+.road-entry h3 {margin:0;color:#605037; font-size: .64rem; letter-spacing:.095em;}
+.road-entry p {margin:0 0 0 auto; color:#493e2f;font-size:.835rem;font-weight:530;}
+@media (max-width:359px) {
+ .shire-facts > section:not(.road-entry) {padding-inline: 1px;}
+ .road-entry {padding-inline: 6px;}
+}

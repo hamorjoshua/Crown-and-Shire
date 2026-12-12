@@ -758,24 +758,38 @@ const LAND_TRAITS = {
 };
 
 function reeveDisposition(shire) {
+  if (shire.claimant) return 'Backs the rival claimant';
+  if (shire.friction >= 7) return 'Aggrieved · Ready to raise a dispute';
+  if (shire.friction >= 6) return 'Hostile';
+  if (shire.friction >= 3) return 'Wary';
+  return 'Cooperative';
+}
+
+function roadNotes(shire) {
   const loss = Math.floor(shire.friction / 3);
-  const roads = loss ? `Roads in and out carry ${loss} fewer grain.` : 'Roads run at full capacity.';
-  if (shire.claimant) return ['Backs the rival claimant', roads];
-  if (shire.friction >= 7) return ['Aggrieved', `${roads} Ready to raise a dispute.`];
-  if (shire.friction >= 6) return ['Hostile', roads];
-  if (shire.friction >= 3) return ['Wary', roads];
-  return ['Cooperative', roads];
+  const notes = [];
+  if (loss) notes.push(`Friction −${loss} grain`);
+  if (shire.tollFranchiseUntil > state.turn) notes.push('Chartered toll');
+  else if (shire.toll) notes.push(`Toll −${shire.toll * 2} grain`);
+  return notes.length ? notes.join(' · ') : 'No local penalty';
 }
 
 function shireFacts(shire, info) {
-  const [mood, effect] = reeveDisposition(shire);
-  const toll = !shire.toll ? '' : shire.tollFranchiseUntil > state.turn ? ' Levies a chartered road toll.'
-    : ` Levies a road toll that takes ${shire.toll * 2} grain off each road.`;
+  const tone = shire.claimant || shire.friction >= 6 ? 'opposed' : shire.friction >= 3 ? 'wary' : 'friendly';
   return `<div class="shire-facts">
-    <section class="fact-card"><h3>Land</h3><strong>${info.terrain}</strong>
-      <ul>${(LAND_TRAITS[info.id] ?? []).map(trait => `<li>${trait}</li>`).join('')}</ul></section>
-    <section class="fact-card"><h3>Shire reeve</h3><strong>${info.reeve} of ${info.name}</strong>
-      <div class="reeve-mood"><em>${mood}</em><p>${effect}${toll}</p></div></section>
+    <section class="land-entry">
+      <span class="almanac-print">${woodcut(`landscapes/${info.id}`)}</span>
+      <div><h3>Land</h3><strong>${info.terrain}</strong>
+        <ul>${LAND_TRAITS[info.id].map(trait => `<li>${trait}</li>`).join('')}</ul>
+      </div>
+    </section>
+    <section class="reeve-entry">
+      <span class="almanac-print">${woodcut(`reeve-scenes/${info.id}`)}</span>
+      <div><h3>Shire reeve</h3><strong>${info.reeve} of ${info.name}</strong>
+        <p class="${tone}">${reeveDisposition(shire)}</p>
+      </div>
+    </section>
+    <section class="road-entry"><h3>Road capacity</h3><p>${roadNotes(shire)}</p></section>
   </div>`;
 }
 
