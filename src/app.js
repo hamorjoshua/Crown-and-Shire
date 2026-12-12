@@ -552,14 +552,23 @@ function petitionPanel(forecast) {
   </div>`;
 }
 
-function testimony(petition, detail, words) {
+function petitioner(petition) {
   const shire = shireInfo(petition.shire);
   const traders = petition.kind === 'appeal';
+  return {
+    portrait: woodcut(traders ? 'trade/merchants' : `reeves/${shire.id}`),
+    speaker: traders ? 'The traders' : `Reeve ${shire.reeve}`,
+    place: shire.name,
+  };
+}
+
+function testimony(petition, detail) {
+  const { portrait, speaker, place } = petitioner(petition);
   return `<div class="testimony">
-    ${woodcut(traders ? 'trade/merchants' : `reeves/${shire.id}`)}
+    ${portrait}
     <div class="petition-subject">${strip(detail.subject)}</div><h3>${strip(detail.title)}</h3>
-    <blockquote class="petition-cause"><p>“${strip(words)}”</p>
-      <cite>${traders ? 'The traders' : `Reeve ${shire.reeve}`} of ${shire.name}</cite></blockquote>
+    <blockquote class="petition-cause"><p>“${strip(petition.cause)}”</p>
+      <cite>${speaker} of ${place}</cite></blockquote>
   </div>`;
 }
 
@@ -582,7 +591,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
     return words ? `<p>${shireMiniature(id)}<span><strong>${shireInfo(id).reeve} of ${shireInfo(id).name}</strong>“${strip(words)}”</span></p>` : '';
   }).join('');
   return `<div class="petition-paper">
-    ${testimony(petition, detail, petition.cause)}
+    ${testimony(petition, detail)}
     <p class="hearing-deadline"><strong>Rule within ${seasons(remaining)}</strong><br><b>Without a ruling</b> · ${strip(consequence)}</p>
     ${history ? `<div class="hearing-history">${history}</div>` : ''}
     <div class="hearing-links">${parties.map(id => button('shire', '', `View ${shireInfo(id).name}`, 'text-button', `data-value="${id}"`)).join('')}
@@ -842,8 +851,15 @@ function attentionGroups(forecast) {
 
 function featuredPetition({ petition, detail, remaining }) {
   const request = petition.cause.match(/[^.!?]+[.!?]*$/)?.[0].trim() || petition.cause;
+  const { portrait, speaker, place } = petitioner(petition);
+  const byline = detail.title.includes(place) ? speaker : `${speaker} of ${place}`;
   return `<article class="dispatch">
-    ${testimony(petition, detail, request)}
+    <h3>${strip(detail.title)}</h3>
+    <div class="dispatch-speaker">
+      ${portrait}
+      <div class="petition-subject">${byline}</div>
+      <blockquote class="petition-cause"><p>“${strip(request)}”</p></blockquote>
+    </div>
     <div class="dispatch-order"><span class="deadline">${icon('clock-3')} ${seasons(remaining)} left</span>
       ${button('docket', '', `Hear petition ${icon('arrow-right')}`, 'primary', `data-value="${strip(petition.id)}"`)}</div>
   </article>`;
@@ -856,7 +872,7 @@ function courtDispatch() {
     <div class="panel-header"><h2 id="dispatch-title">Before the Crown</h2>
       ${docket.length ? button('case-list', `View docket, ${docket.length} pending`, `${docket.length} pending ${icon('chevron-right')}`, 'docket-count') : ''}</div>
     ${docket.length ? featuredPetition(docket[0]) : `<div class="quiet-court"><h3>The court is quiet</h3><p>All petitions have been heard.</p></div>`}
-    ${next ? button('docket', '', `${shireMiniature(next.petition.shire)}<span><small>${strip(next.detail.subject)}</small><strong>${strip(next.detail.title)}</strong></span>${icon('chevron-right')}`,
+    ${next ? button('docket', '', `${shireMiniature(next.petition.shire)}<span><small><b>Next</b> &nbsp;·&nbsp; ${strip(next.detail.subject)}</small><strong>${strip(next.detail.title)}</strong></span>${icon('chevron-right')}`,
       'next-case', `data-value="${strip(next.petition.id)}"`) : ''}
   </section>`;
 }

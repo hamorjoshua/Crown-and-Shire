@@ -247,15 +247,24 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .status.thriving, .save-indicator { color: #445e43; }
 .status.thriving i, .save-indicator i { background: #59774d; }
 
-.dispatch-panel { position: relative; overflow: hidden; border-top: 3px solid var(--wine); background: var(--surface); }
-.docket-count, .deadline { font-size: .76rem; color: #74483a; font-weight: 700; }
-.dispatch { position: relative; padding: var(--panel-inset); }
+.dispatch-panel { container-type: inline-size; overflow: hidden; }
+.dispatch-panel .panel-header { min-height: 48px; padding-block: 2px; }
+.docket-count, .deadline { font-size: 13px; color: #74483a; font-weight: 700; }
+.dispatch { position: relative; padding: 16px 18px 14px; }
+.dispatch h3 { margin-bottom: 14px; font: 515 clamp(21px, 6cqw, 26px)/1.14 var(--serif); letter-spacing: -.038em; text-wrap: balance; }
+.dispatch-speaker { display: grid; grid-template-columns: clamp(74px, 23cqw, 96px) 1fr; column-gap: 15px; padding-bottom: 14px; }
+.dispatch-speaker .woodcut { grid-row: 1 / 3; width: 100%; aspect-ratio: 5 / 6; align-self: start; }
+.dispatch-speaker .petition-subject {
+  align-self: end; color: var(--wine); font-size: clamp(10px, 2.9cqw, 11.5px); letter-spacing: .11em; line-height: 1.35;
+}
+.dispatch-speaker .petition-cause { align-self: start; margin: 6px 0 0; }
+.dispatch-speaker .petition-cause p { font: 415 clamp(15px, 4.4cqw, 17px)/1.35 var(--serif); letter-spacing: -.012em; text-wrap: pretty; }
+.dispatch-order .primary { font-size: 13.5px; padding-inline: 14px; }
 .testimony { display: flow-root; }
 .testimony > .woodcut { float: left; width: 33%; max-width: 144px; aspect-ratio: 1; margin: 0 var(--space-3) var(--space-2) 0; object-position: center top; }
 .testimony .petition-subject { padding-top: var(--space-1); }
 .testimony h3 { text-wrap: pretty; }
 .petition-paper .testimony { border-bottom: 3px double var(--line); padding-bottom: var(--space-3); }
-.dispatch .testimony { padding-bottom: var(--space-3); }
 
 .petition-subject { color: #795a38; }
 .testimony h3, .quiet-court h3, .petition-empty h3 { font: 520 clamp(1.4rem, 2.2vw, 1.9rem)/1.1 var(--serif); letter-spacing: -.045em; margin-top: 3px; }
@@ -263,7 +272,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .petition-cause p { font: 420 1.07rem/1.48 var(--serif); color: #433e32; }
 .petition-cause cite { display: block; margin-top: var(--space-2); font-size: .76rem; font-weight: 640; color: #706650; font-style: normal; }
 .dispatch-order { border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: space-between; align-items: center; padding-top: var(--space-3); }
-.deadline { display: flex; align-items: center; gap: var(--space-2); }
+.deadline { display: flex; align-items: center; gap: 6px; }
 .deadline svg { width: 15px; height: 15px; }
 .attention-panel { background-color: #f3eddf; }
 .attention-panel > p { padding: var(--panel-inset); }
@@ -823,13 +832,31 @@ html:has(.away-layer) { overflow: hidden; }
 #announcement.receipt { position: fixed; z-index: 8; inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--space-4) auto; width: max-content; max-width: min(420px, calc(100vw - var(--space-6))); height: auto; min-height: 48px; padding: var(--space-3) var(--panel-inset); margin: 0; overflow: visible; clip-path: none; white-space: normal; color: #fff1d3; background: var(--forest); border: 1px solid #ae945e; border-radius: 3px; font-size: .85rem; pointer-events: none; }
 
 .dispatch .primary::after { content: ''; position: absolute; inset: 0; }
-.docket-count { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: var(--space-1); border: 0; background: none; padding: var(--space-1); }
+.docket-count { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: 2px; border: 0; background: none; padding: 4px 0; }
 .docket-count svg, .next-case > svg, .chronicle-link > svg { width: 14px; height: 14px; }
 .next-case, .chronicle-link { width: 100%; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--panel-inset); border: 0; background: transparent; text-align: left; }
-.next-case { border-top: 1px solid var(--hairline); }
+.next-case { border-top: 1px solid var(--hairline); padding: 13px 18px; gap: 11px; background: rgb(236 227 206 / .30); }
 .next-case span, .chronicle-link span { flex: 1; }
 .next-case strong, .chronicle-link strong { display: block; font: 520 1.02rem/1.25 var(--serif); }
 .next-case small, .chronicle-link small, .policy-copy small { display: block; color: var(--muted); font-size: .81rem; line-height: 1.4; }
+.next-case small { font-size: 12px; line-height: 1.28; margin-bottom: 4px; }
+.next-case small b { color: var(--wine); font-size: 10px; text-transform: uppercase; letter-spacing: .09em; }
+.next-case strong { font-size: 16px; line-height: 1.2; letter-spacing: -.018em; text-wrap: balance; }
+.next-case .block-print { width: 30px; height: 34px; }
+@container (max-width: 340px) {
+  .dispatch { padding: 12px; }
+  .dispatch-order .primary { padding-inline: 9px; font-size: 12.5px; }
+  .deadline { font-size: 12px; gap: 4px; }
+  .next-case { padding: 12px; gap: 8px; }
+  .next-case strong { font-size: 15px; }
+}
+@container (max-width: 330px) {
+  .dispatch-speaker { grid-template-columns: 68px 1fr; column-gap: 11px; }
+  .dispatch-speaker .woodcut { align-self: center; }
+  .dispatch h3 { margin-bottom: 10px; }
+  .dispatch-panel .panel-header h2 { font-size: 18px; }
+  .docket-count { font-size: 12px; }
+}
 .next-case:hover, .chronicle-link:hover, .policy-choice:enabled:hover { background: #eee6d3; }
 .chronicle-link small { margin-top: var(--space-1); }
 .policy-choice { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; justify-content: normal; border: 0; border-bottom: 1px solid var(--hairline); background: none; text-align: left; }
@@ -880,7 +907,6 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #805221
 .dispatch, .petition-paper { --paper-stock: var(--surface); --paper-wash: rgb(249 244 233 / .30); }
 .petition-paper { border-bottom: 4px double #a78a61; }
 .petition-subject { color: #783f31; }
-.dispatch-order { border-top: 3px double #c2ad87; }
 .ruling-panel { padding: var(--panel-inset); background: #eee8d9; }
 .directives h4, .commission-picker h3 { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); }
 .directives h4::after, .commission-picker h3::after { content: ''; flex: 1; height: 5px; border-block: 1px solid #b0a588; }
@@ -894,7 +920,7 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #805221
 .directive .block-print { width: 40px; height: 46px; }
 .directive:disabled .block-print { filter: saturate(.4); }
 .register-name .block-print { width: clamp(22px, 6.6vw, 29px); height: 30px; }
-.hearing-history .block-print, .next-case .block-print, .docket-item .block-print { width: 28px; height: 32px; }
+.hearing-history .block-print, .docket-item .block-print { width: 28px; height: 32px; }
 .policy-choice { padding-inline: var(--space-2); }
 .policy-choice:disabled { background: #dfe6d6; }
 .policy-status { display: inline-flex; gap: var(--space-1); align-items: center; justify-content: center; background: #f5f1df; border-radius: 0; }
@@ -1002,7 +1028,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .watch-button svg { width: 16px; }
   .pin-label { font-size: .76rem; }
 
-  .dispatch h3 { font-size: 1.55rem; }
   .testimony > .woodcut { width: 29%; max-width: 112px; max-height: 117px; }
 
   .directive-icon { width: 32px; height: 34px; }
