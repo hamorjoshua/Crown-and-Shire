@@ -27,7 +27,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
   event.respondWith(caches.open(key).then(async (cache) => {
     if (request.mode === 'navigate') {
-      try { return await fetch(request); } catch { return await cache.match(home, { ignoreVary: true }) || Response.error(); }
+      // Ask the server every time (no-cache revalidates rather than trusting the browser's copy), so a new
+      // release shows on the next load; the cached page is only the offline fallback.
+      try { return await fetch(request, { cache: 'no-cache' }); } catch { return await cache.match(home, { ignoreVary: true }) || Response.error(); }
     }
     return await cache.match(request, { ignoreVary: true }) || fetch(request);
   }));
