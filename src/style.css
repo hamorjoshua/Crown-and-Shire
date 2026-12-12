@@ -366,26 +366,12 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 .supply-harvest dd { anchor-name: --harvest-figure; }
 .supply-trade dd { anchor-name: --trade-figure; }
 @supports (anchor-name: --a) {
-  .forecast-equation { anchor-scope: --opening-figure, --harvest-figure, --trade-figure, --trade-plus, --trade-chip; }
+  .forecast-equation { anchor-scope: --opening-figure, --harvest-figure, --trade-figure; }
   .supply-opening dd, .supply-harvest dd, .supply-trade dd { width: max-content; margin-inline: auto; }
   .supply-operator, .trade-operator { position: absolute; padding: 0; top: anchor(--harvest-figure top); translate: -50% 0; }
   .supply-operator::before, .trade-operator::before { content: none; }
   .supply-operator { left: calc((anchor(--opening-figure right) + anchor(--harvest-figure left)) / 2); }
-  .trade-operator { left: calc((anchor(--harvest-figure right) + anchor(--trade-figure left)) / 2); anchor-name: --trade-plus; }
-  /* The trade balance sits directly under the plus that adds trade. */
-  .forecast-equation:has(.trade-operator) .trade-balance { position: absolute; position-anchor: --trade-plus; left: anchor(center); translate: -50% 0; z-index: 2; }
-  .forecast-equation:has(.trade-operator) .trade-balance .forecast-chip { anchor-name: --trade-chip; }
-  /* Positioned chips no longer size their row, so keep it as tall as their 44px tap target. */
-  .forecast-equation:has(.trade-operator):has(.trade-balance .forecast-chip) { grid-template-rows: auto minmax(44px, auto); }
-  /* Harvest chips stay centred under the harvest figure, but shift left rather than crowd the trade chip.
-     The box is symmetric about the figure and ends 6px before the trade chip; a wider chip overflows to the left. */
-  .forecast-equation:has(.trade-operator):has(.trade-balance .forecast-chip) .harvest-modifiers {
-    position: absolute;
-    left: calc(2 * anchor(--harvest-figure center) - anchor(--trade-chip left) + 6px);
-    right: calc(anchor(--trade-chip left) + 6px);
-    display: flex; flex-direction: column; align-items: safe center; direction: rtl;
-  }
-  .forecast-equation:has(.trade-operator):has(.trade-balance .forecast-chip) .harvest-modifiers > * { direction: ltr; }
+  .trade-operator { left: calc((anchor(--harvest-figure right) + anchor(--trade-figure left)) / 2); }
 }
 /* The arrow keeps its own size, centred on the figures' line. */
 .demand-arrow { grid-area: 1 / 6; font-size: 1.1rem; line-height: calc(clamp(.93rem, 3.8vw, 1.46rem) * 1.25); }
@@ -400,6 +386,15 @@ svg.forecast-funnel { display: block; fill: var(--parchment); stroke: var(--fore
 }
 .harvest-modifiers { grid-area: 2 / 3; }
 .trade-balance { grid-area: 2 / 4; }
+/* With trade, the balance becomes a box on the trade arrow, straddling the line where the arrow enters the
+   forecast. It shares the arrow's fill and outline and is centred on the trade figure, as the arrow is. */
+.forecast-equation:has(.trade-operator) .trade-balance {
+  position: absolute; grid-area: 2 / 5 / 3 / 6; left: 0; right: 0; bottom: 0; padding-right: 20%;
+  translate: 0 50%; z-index: 2;
+}
+.forecast-equation:has(.trade-operator) .trade-balance .chip-face {
+  background: #f2e3c4; border: 1px solid var(--forecast-line); border-radius: 0;
+}
 .forecast-chip-anchor { position: relative; display: grid; justify-content: center; }
 .forecast-chip { width: max-content; border: 0; background: transparent; padding: 0; }
 .chip-face { display: inline-flex; align-items: center; gap: 3px; padding: 4px; white-space: nowrap; border-radius: 8px; font: 650 clamp(.62rem, 2.6vw,.83rem)/1.15 var(--serif); }
