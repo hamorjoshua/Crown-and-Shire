@@ -569,7 +569,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* Each route spans the three shared rows (import figure, crest, name), so every name sits on one baseline
    whether or not the route above it shows a figure. One column exactly as wide as the route's share, so a long
    name overflows evenly and cannot shift its crest. */
-.route-crests { grid-template-rows: auto 44px auto; }
+.route-crests { grid-template-rows: auto 44px auto; } /* Shifted sideways by centreRoutes. */
 .route-crest { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
 .route-crest > .trust-trigger { align-self: center; }
 .route-import { font-size: .69rem; }
@@ -624,9 +624,10 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* Five names share a narrow row, so on small screens they run a touch smaller and tighter. */
 [style*="--columns:5"] .route-name { font-size: clamp(.56rem, 2.3vw, .85rem); letter-spacing: -.01em; }
 .forecast-ending { padding-top: 6px; font-size: clamp(.72rem, 2.85vw, .91rem); }
-.forecast-spoilage { margin-top: 4px; }
+/* Without a surplus arrow to ride, spoilage opens the season's closing row, at its left end. */
+.forecast-ending .forecast-spoilage { margin-right: auto; }
 .forecast-spoilage .forecast-chip-anchor { justify-content: start; }
-.forecast-spoilage .popover { left: 0; transform: none; --pointer: 20px !important; }
+.forecast-spoilage .popover { left: 0; transform: none; width: max-content; --pointer: 20px !important; }
 .spoilage-chip { color: #5d5a4b; background: #eee8d5; border-radius: 3px; }
 /* The closing figure is a pill, named by the date before it; the pill explains itself on a tap. */
 .forecast-ending {
@@ -639,7 +640,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .ending-figure .forecast-chip-anchor { justify-content: end; }
 .ending-capacity { font-size: .85em; font-weight: 500; color: var(--muted); }
 .ending-chip { padding: 2px 8px; gap: 0; border-radius: 999px; background: #eee8d5; color: inherit; font-family: inherit; font-size: 1em; font-weight: 700; line-height: 1.25; }
-.forecast-ending .popover { left: auto; right: 0; transform: none; width: max-content; max-width: 170px; z-index: 5; --pointer: calc(100% - 20px) !important; }
+.ending-figure .popover { left: auto; right: 0; transform: none; width: max-content; max-width: 170px; z-index: 5; --pointer: calc(100% - 20px) !important; }
 .shire-orders { padding-block: 12px; text-align: center; }
 .shire-orders h3 { margin-bottom: 5px; }
 .royal-orders { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: var(--space-3); }

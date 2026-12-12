@@ -295,9 +295,30 @@ function drawElbow(svg, width, height) {
 }
 
 const arrowObserver = new ResizeObserver(entries => entries.forEach(({ target }) => drawArrow(target)));
+const routesObserver = new ResizeObserver(entries => entries.forEach(({ target }) => centreRoutes(target)));
 function observeArrows() {
   arrowObserver.disconnect();
   app.querySelectorAll('svg.flow-arrow').forEach(svg => arrowObserver.observe(svg));
+  routesObserver.disconnect();
+  app.querySelectorAll('.forecast-routes').forEach(box => routesObserver.observe(box));
+}
+document.fonts?.ready.then(() => app.querySelectorAll('.forecast-routes').forEach(centreRoutes));
+
+// Centres a routes box's pills, crests, trust bars and names as one group. Each bar hangs to the right of its
+// crest and a long name spreads past both sides of it, so centring the columns alone leaves the group off
+// centre; the row is shifted by what is left over (relative positioning, which starts no stacking context).
+function centreRoutes(box) {
+  const row = box.querySelector('.route-crests');
+  if (!row) return;
+  row.style.left = '';
+  const parts = [...row.querySelectorAll('.route-import b, .trust-trigger, .route-name')]
+    .map(part => part.getBoundingClientRect()).filter(rect => rect.width);
+  if (!parts.length) return;
+  const outer = box.getBoundingClientRect();
+  const style = getComputedStyle(box);
+  const middle = (outer.left + parseFloat(style.borderLeftWidth) + outer.right - parseFloat(style.borderRightWidth)) / 2;
+  const shift = middle - (Math.min(...parts.map(rect => rect.left)) + Math.max(...parts.map(rect => rect.right))) / 2;
+  row.style.left = `${shift.toFixed(1)}px`;
 }
 
 // Whether supply meets need in every outcome (a check), in none (a cross), or only in some (a question).
@@ -354,6 +375,8 @@ function arrangeRoutes(routes) {
 function forecastPanel(forecast, shire) {
   const outlook = forecast.shires[shire.id];
   const hasTrade = outlook.imports.high > 0;
+  // A surplus with no trade demand is offered down an arrow into the routes and on to the season's close.
+  const exporting = !outlook.tradeDemand.high && outlook.tradeSurplus.high > 0;
   const routes = arrangeRoutes(shireRoutes(state, shire.id));
   // Soft hyphens let these labels break, hyphenated, only on screens too narrow for the whole word.
   const stats = [
@@ -375,7 +398,7 @@ function forecastPanel(forecast, shire) {
           <div class="trade-funnel">${flowArrow('up')}</div>` : ''}
         <div class="harvest-modifiers">${harvestChips(outlook)}</div>
         <div class="trade-balance">${tradeChip(outlook)}</div>
-        ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="surplus-arrow">${flowArrow('down')}</div>` : ''}
+        ${exporting ? `<div class="surplus-arrow">${flowArrow('down')}</div>` : ''}
         <span class="demand-arrow" aria-hidden="true">${flowArrow('right')}</span>
         <div class="forecast-demand"><dl><dt>Need</dt><dd>${needFigure(number(outlook.need), outlook.supplyRisk)}</dd></dl>
           <div class="supply-subtotal">${button('popover', `On-hand subtotal, ${range(outlook.supply)}`, range(outlook.supply), 'subtotal-trigger', popoverControl('subtotal'))}${popover('subtotal', 'On-hand subtotal', 'On-hand subtotal')}</div>
@@ -395,9 +418,9 @@ function forecastPanel(forecast, shire) {
           }).join('')}
         </div>
       </section></div>
-      ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="export-arrow">${flowArrow('left-elbow')}</div>` : ''}
-      ${outlook.spoilage.high ? `<div class="forecast-spoilage">${spoilageChip(outlook.spoilage)}</div>` : ''}
-      <div class="forecast-ending"><span class="ending-date">End of ${dateLabel(forecast.turn)}</span>
+      ${exporting ? `<div class="export-arrow">${flowArrow('left-elbow')}</div>` : ''}
+      ${outlook.spoilage.high && exporting ? `<div class="forecast-spoilage">${spoilageChip(outlook.spoilage)}</div>` : ''}
+      <div class="forecast-ending">${outlook.spoilage.high && !exporting ? `<span class="forecast-spoilage">${spoilageChip(outlook.spoilage)}</span>` : ''}<span class="ending-date">End of ${dateLabel(forecast.turn)}</span>
         <span class="ending-figure">${forecastChip('ending', `${range(outlook.closing)}<span class="ending-capacity">/${range(outlook.closingCapacity)}</span>`, 'Expected On-hand', 'Expected On-hand', 'ending-chip')}</span>
       </div>
     </div>
