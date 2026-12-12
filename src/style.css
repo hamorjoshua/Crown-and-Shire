@@ -125,7 +125,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .realm-main { display: grid; gap: var(--space-2); min-width: 0; }
 .shire-strip { display: flex; justify-content: space-evenly; }
 .shire-strip-button { display: grid; place-items: center; border: 0; background: none; padding: 0; border-radius: 3px; }
-.shire-strip-button .charge { width: 40px; height: 40px; transition: translate .15s; }
+.shire-strip-button .charge { width: 30px; height: 30px; transition: translate .15s; }
 .shire-strip-button:hover .charge { translate: 0 -2px; }
 .realm-overview .realm-map {
   --reserved-height: 530px;
