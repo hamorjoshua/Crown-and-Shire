@@ -1203,7 +1203,9 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
 .shire-facts li:not(:only-child)::before { content: ''; position: absolute; left: 1px; top:.53em; width: 4px; height: 4px; rotate: 45deg; background:#99805a; }
 .reeve-entry { border-top: 1px solid var(--hairline); }
 .reeve-entry h3 { color: #7c4936; }
-.reeve-entry p { margin: 5px 0 0; font-weight: 610; font-size: .875rem; }
+.reeve-disposition { margin-top: 6px; }
+.reeve-disposition dt { font-weight: 650; }
+.reeve-disposition dd { margin-top: 2px; color: #544938; font-size: .86rem; text-wrap: pretty; }
 .reeve-entry .opposed {color: #983e28;}
 .reeve-entry .friendly {color: #415b34;}
 .reeve-entry .wary {color: #81591d;}

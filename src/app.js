@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import royalArms from './art/ornaments/royal-arms.webp?url';
 import { charge, print, woodcut } from './illustrations.js';
 import {
-  REPAIR_AGE, workTerms, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
+  LOW_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
   claimantRequest, petitionMemory, newRealm, number, petitionDetails, rule, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { forecastSeason, summarizeAbsence } from './observatory.js';
@@ -757,12 +757,27 @@ const LAND_TRAITS = {
   thornabbey: ['Can build the abbey grain fair, which keeps a share of grain shipped out'],
 };
 
-function reeveDisposition(shire) {
-  if (shire.claimant) return 'Backs the rival claimant';
-  if (shire.friction >= 7) return 'Aggrieved · Ready to raise a dispute';
-  if (shire.friction >= 6) return 'Hostile';
-  if (shire.friction >= 3) return 'Wary';
-  return 'Cooperative';
+function reeveDisposition(shire, name) {
+  if (shire.claimant) return {
+    tone: 'opposed', label: 'Backs the rival claimant',
+    detail: `${name} refuses court orders while legitimacy is below ${LOW_AUTHORITY}.`,
+  };
+  if (shire.friction >= 7) return {
+    tone: 'opposed', label: 'Aggrieved',
+    detail: `${name} may bring a dispute over road tolls before the Crown.`,
+  };
+  if (shire.friction >= 6) return {
+    tone: 'opposed', label: 'Hostile',
+    detail: `Below ${LOW_AUTHORITY} legitimacy, a grievance can lead ${name} to defy the court.`,
+  };
+  if (shire.friction >= 3) return {
+    tone: 'wary', label: 'Wary',
+    detail: `${name} still honors court rulings, but friction limits grain shipments.`,
+  };
+  return {
+    tone: 'friendly', label: 'Cooperative',
+    detail: `${name} upholds court rulings even when the Crown’s authority is weak.`,
+  };
 }
 
 function roadNotes(shire) {
@@ -775,7 +790,7 @@ function roadNotes(shire) {
 }
 
 function shireFacts(shire, info) {
-  const tone = shire.claimant || shire.friction >= 6 ? 'opposed' : shire.friction >= 3 ? 'wary' : 'friendly';
+  const { tone, label, detail } = reeveDisposition(shire, info.reeve);
   return `<div class="shire-facts">
     <section class="land-entry">
       <span class="almanac-print">${woodcut(`landscapes/${info.id}`)}</span>
@@ -786,7 +801,10 @@ function shireFacts(shire, info) {
     <section class="reeve-entry">
       <span class="almanac-print">${woodcut(`reeve-scenes/${info.id}`)}</span>
       <div><h3>Shire reeve</h3><strong>${info.reeve} of ${info.name}</strong>
-        <p class="${tone}">${reeveDisposition(shire)}</p>
+        <dl class="reeve-disposition">
+          <dt class="${tone}">${label}</dt>
+          <dd>${detail}</dd>
+        </dl>
       </div>
     </section>
     <section class="road-entry"><h3>Road capacity</h3><p>${roadNotes(shire)}</p></section>
