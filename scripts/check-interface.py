@@ -164,6 +164,44 @@ def check_opening_decisions(page, opening):
     assert "granary" in reedmere["built"] and state["policy"] == "roads"
 
 
+def check_order_press(browser, url):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    page = context.new_page()
+    page.clock.install(time=1_000_000)
+    page.clock.pause_at(1_001_000)
+    fixture = json.loads((UI / "saves/new.json").read_text())
+    fixture.update(speed=1, elapsed=23999)
+    page.add_init_script("localStorage.setItem('crown-and-shire-v1', " + json.dumps(json.dumps(fixture)) + ");")
+    page.goto(url)
+    page.locator('.shire-strip-button[data-value="greenholt"]').tap()
+    price = page.get_by_role("button", name="Build Granary, 30 silver", exact=True)
+    price.scroll_into_view_if_needed()
+    box = price.bounding_box()
+    face = price.locator(".order-face")
+    resting = face.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(0, 0)
+    page.mouse.up()
+    expect(price).to_be_enabled()
+    expect(page.locator(".is-held")).to_have_count(0)
+
+    # Crossing a season boundary must not replace the pressed control before release.
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.clock.run_for(1500)
+    expect(face).to_have_css("background-color", "rgb(66, 87, 57)")
+    assert face.bounding_box() == resting and price.bounding_box() == box
+    assert page.evaluate("JSON.parse(localStorage.getItem('crown-and-shire-v1')).silver") == fixture["silver"]
+    page.mouse.up()
+    expect(page.locator(".is-held")).to_have_count(0)
+    expect(page.locator("#works .order-progress")).to_contain_text("Building")
+    state = page.evaluate("JSON.parse(localStorage.getItem('crown-and-shire-v1'))")
+    assert state["turn"] == fixture["turn"] + 1
+    assert next(s for s in state["shires"] if s["id"] == "greenholt")["project"]["kind"] == "granary"
+    context.close()
+
+
 def check_undo_receipts(browser, url):
     context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
     page = context.new_page()
@@ -440,6 +478,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
+        check_order_press(browser, args.url)
         check_undo_receipts(browser, args.url)
         check_return_report(browser, args.url)
         check_exhausted_commons(browser, args.url)

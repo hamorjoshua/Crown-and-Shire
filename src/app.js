@@ -697,6 +697,13 @@ const royalOrders = {
   inquiry: { label: 'Storage inquiry', plate: 'rulings/charter' },
 };
 
+function orderPrice(cost, repair = false) {
+  const price = `<b>${cost}</b> silver`;
+  return repair
+    ? `<span class="order-face repair">Repair<span>${price}</span></span>`
+    : `<span class="order-face">${price}</span>`;
+}
+
 function shireOrder({ key, label, fullName, art, control, details }, column, columns) {
   return `<div class="shire-order">
     ${button('popover', `${fullName} details`, `${art}<span>${strip(label)}</span>`, 'order-icon', popoverControl(key))}
@@ -716,7 +723,7 @@ function initiativePanel() {
       const { label, plate } = royalOrders[kind];
       return shireOrder({
         key: `royal-${kind}`, label, fullName: label, art: print(plate),
-        control: button('royal-action', `${label}, ${action.cost} silver`, `${action.cost}s`, 'order-price',
+        control: button('royal-action', `${label}, ${action.cost} silver`, orderPrice(action.cost), 'order-price',
           `data-value="${kind}" data-shire="${selectedShire}" ${reason ? 'disabled' : ''}`),
         details: `<p>${strip(action.text)}</p>${reason ? `<p class="muted">${reason}</p>` : ''}`,
       }, column, actions.length);
@@ -837,7 +844,9 @@ function localWorks(shire, info) {
           : kind === 'kiln' && !repairable && !terms.eligible ? 'Needs a working granary.' : '');
       const name = destination ? `Road to ${shireInfo(destination).name}` : work.name;
       const left = building ? project.completes - state.turn : 0;
-      const status = building ? `${left}s left` : repairable ? `Repair ${cost}s` : built ? 'Built' : `${cost}s`;
+      const status = building
+        ? `<span class="order-progress">${project.repair ? 'Repairing' : 'Building'}<br>${seasons(left)}</span>`
+        : built && !repairable ? '<span class="order-built">✓ Built</span>' : orderPrice(cost, repairable);
       const controlLabel = building ? `${name}, ${seasons(left)} left` : repairable ? `Repair ${name}, ${cost} silver`
         : built ? `${name}, built` : roadChoices ? `Choose a road destination, ${cost} silver` : `Build ${name}, ${cost} silver`;
       const description = terms.text ?? `${work.description} ${seasons(work.duration)} to build. Costs 1 silver in local dues each season in service.`;
@@ -1251,6 +1260,33 @@ receipts.addEventListener('click', event => {
   announcement.textContent = `Undone. ${result.receipt.label}`;
 });
 
+// Only the native click places an order. Keep the feedback visible on touch
+// screens even when the browser clears :active during a long press.
+let heldOrder;
+function releaseOrder() {
+  heldOrder?.classList.remove('is-held');
+  heldOrder = null;
+}
+app.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  releaseOrder();
+  heldOrder = event.target.closest('.shire-orders button:enabled');
+  heldOrder?.classList.add('is-held');
+});
+window.addEventListener('pointermove', event => {
+  if (!heldOrder || !event.isPrimary) return;
+  if (!(event.buttons & 1)) return releaseOrder();
+  const inside = heldOrder.contains(document.elementFromPoint(event.clientX, event.clientY));
+  heldOrder.classList.toggle('is-held', inside);
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  window.addEventListener(type, event => { if (event.isPrimary) releaseOrder(); });
+}
+window.addEventListener('blur', releaseOrder);
+window.addEventListener('pointerout', event => {
+  if (event.isPrimary && !event.relatedTarget) releaseOrder();
+});
+
 let receiptTimer;
 app.addEventListener('click', (event) => {
   const target = event.target.closest('button[data-action]');
@@ -1436,7 +1472,11 @@ window.addEventListener('pageshow', (event) => {
 updateReceipts();
 if (awayStartedAt === null) save();
 render();
-window.setInterval(() => step(Date.now()), 200);
+window.setInterval(() => {
+  // A season redraw replaces the button under the finger. The next step
+  // accounts for all elapsed time when the press ends.
+  if (!heldOrder?.isConnected) step(Date.now());
+}, 200);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {

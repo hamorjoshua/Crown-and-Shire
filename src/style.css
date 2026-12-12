@@ -775,24 +775,63 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .ending-capacity { font-size: .85em; font-weight: 500; color: #66573e; }
 .ending-chip { padding: 2px 8px; gap: 0; border-radius: 3px; background: #e8ddc4; color: #392c1b; font-family: inherit; font-size: 1em; font-weight: 700; line-height: 1.25; }
 .ending-figure .popover { left: auto; right: 0; transform: none; width: max-content; max-width: 170px; z-index: 5; --pointer: calc(100% - 20px) !important; }
-.shire-orders { padding-block: 12px; text-align: center; }
-.shire-orders h3 { margin-bottom: 5px; }
-.royal-orders { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: var(--space-3); }
-.order-cooldown { color: var(--muted); margin-bottom: 5px; font-size: .79rem; }
+.shire-orders { padding-top: 12px; max-width: 680px; margin-inline: auto; text-align: center; }
+.shire-orders h3 {
+  display: flex; align-items: center; gap: 12px; margin: 0 1px 7px;
+  font: 540 clamp(16px, 4.36vw, 21px)/1.2 var(--serif); letter-spacing: -.02em;
+}
+.shire-orders h3::before, .shire-orders h3::after {
+  content: ''; flex: 1; height: 6px; background: #b29258;
+  clip-path: polygon(0 calc(50% - .5px), calc(100% - 5.5px) calc(50% - .5px), calc(100% - 3px) 0,
+    100% 50%, calc(100% - 3px) 100%, calc(100% - 5.5px) calc(50% + .5px), 0 calc(50% + .5px));
+}
+.shire-orders h3::after { transform: scaleX(-1); }
+.royal-orders { padding-block: 6px; border-bottom: 1px solid var(--line); margin-bottom: var(--space-3); }
+.royal-orders:has(.order-cooldown) h3 { margin-bottom: 3px; }
+.order-cooldown { color: #724432; margin-bottom: 5px; font-size: 12px; font-weight: 600; }
 .royal-orders .order-row { max-width: 580px; margin-inline: auto; }
-.shire-order { display: grid; grid-template-rows: 1fr auto; justify-items: center; min-width: 0; padding-inline: 1px; }
+.shire-order { display: grid; grid-template-rows: 1fr 44px; justify-items: center; min-width: 0; padding-inline: 1px; }
+.shire-orders button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .order-icon {
-  display: grid; justify-items: center; align-content: start; gap: 4px; width: 100%; padding: 3px 0 6px;
-  border: 0; background: none; color: var(--forecast-ink); font-size: clamp(.68rem, 2.7vw, .9rem); line-height: 1.1;
+  display: grid; justify-items: center; align-content: start; gap: 4px; width: 100%; padding: 3px 0 1px;
+  border: 0; background: none; color: #382d20; font: 550 clamp(10.4px, 2.86vw, 14px)/1.14 var(--serif); letter-spacing: -.025em;
 }
-.order-icon .block-print, .order-icon svg { width: clamp(31px, 9vw, 58px); height: clamp(33px, 9vw, 54px); }
+.royal-orders .order-icon { font-size: clamp(11.2px, 3.15vw, 15px); }
+.order-icon .block-print { width: clamp(38px, 11.7vw, 62px); height: clamp(38px, 11.7vw, 62px); }
+.order-icon:is([data-value="work-market"], [data-value="work-road"], [data-value="royal-visit"]) img { transform: scale(1.07); }
 .order-icon:hover span, .order-icon[aria-expanded="true"] span { text-decoration: underline; text-underline-offset: 2px; }
-.order-price {
-  min-width: 44px; min-height: 44px; max-width: 100%; padding: 2px 4px; border: 0; border-radius: 5px;
-  color: #fff6e2; background: var(--forest); font-size: clamp(.68rem, 2.8vw, .89rem); line-height: 1.1;
+/* Keep the printed face and its full 44px target stationary during a hold. */
+.order-price { display: grid; place-items: center; width: 100%; height: 44px; padding: 0; border: 0; background: none; }
+.order-face {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; align-content: center; gap: 3px;
+  width: min(calc(100% - 5px), 66px); height: 29px; padding-top: 1px; border: 1px solid #899474; border-radius: 3px;
+  background: #e5e9d7; color: #34472a; font-size: clamp(10px, 2.48vw, 12px); line-height: 1.05; font-weight: 550;
 }
-.order-price:enabled:hover { background: #37594a; }
-.order-price:disabled { background: #e2e2d1; color: #555b4b; }
+.order-face b { font: 600 clamp(14px, 3.6vw, 17px)/1.05 var(--serif); font-variant-numeric: lining-nums; }
+.royal-orders .order-face { width: min(77px, 90%); }
+.order-face.repair { height: 36px; flex-direction: column; align-items: center; gap: 0; }
+.order-face.repair b { font-size: 13px; }
+.order-price:disabled .order-face { color: #786f60; border-color: #d3c9b8; background: transparent; }
+.order-built { color: #52613e; font-size: 12px; font-weight: 650; }
+.order-progress { color: #824731; font-size: 11px; font-weight: 630; line-height: 1.18; }
+.order-price:enabled:is(.is-held, :focus-visible:active) .order-face,
+.road-choice:enabled:is(.is-held, :focus-visible:active) {
+  background: #425739; border-color: #33472b; color: #fffaf1;
+}
+.order-icon:is(.is-held, :focus-visible:active) { color: var(--wine); }
+.order-icon:is(.is-held, :focus-visible:active) img { filter: brightness(.84); }
+@media (max-width: 390px) {
+  .order-price .order-face { width: min(calc(100% - 3px), 66px); column-gap: 2px; }
+}
+@media (max-width: 380px) {
+  .order-face { letter-spacing: -.02em; }
+  .order-icon { font-size: 10.3px; }
+}
+@media (max-width: 359px) {
+  .order-face { height: 35px; flex-direction: column; align-items: center; gap: 1px; padding-top: 0; line-height: 1; }
+  .order-face b { line-height: 1; }
+  .order-progress { font-size: 10px; }
+}
 .popover {
   position: absolute; z-index: 4; inset-inline: 0; top: 100%; margin-top: 7px; text-align: left;
   color: var(--ink); background: #fbf6e8; border: 1px solid #627a63; border-radius: 4px;
