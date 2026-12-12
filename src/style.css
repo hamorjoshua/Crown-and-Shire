@@ -324,8 +324,9 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .local-stats > div:last-child { grid-column: 7; margin-inline: -3%; }
 .nowrap { white-space: nowrap; }
 .local-stats dt, .forecast-equation dt { font-size: clamp(.63rem, 2.65vw, .88rem); line-height: 1.22; }
-/* A long label may use most of the side padding, so it stays centred rather than overflowing to one side. */
-.local-stats dt { margin-inline: -4px; }
+/* A long label may use all but 1px of the side padding, so it stays centred, and breaks at its soft hyphen only
+   when it would otherwise touch the border. */
+.local-stats dt { margin-inline: -5px; }
 .local-stats dd { display: flex; justify-content: center; align-items: center; gap: 3px; margin-top: 5px; }
 .local-stats strong { font: 650 clamp(.98rem, 4.6vw, 1.75rem)/1 var(--serif); }
 .local-stats small { font-size: .55em; }

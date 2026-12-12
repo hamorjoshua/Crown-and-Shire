@@ -348,10 +348,11 @@ function forecastPanel(forecast, shire) {
   const hasTrade = outlook.imports.high > 0;
   const risk = outlook.supplyRisk === 'secure' ? 'Enough grain' : 'Could run short';
   const routes = arrangeRoutes(shireRoutes(state, shire.id));
+  // Soft hyphens let these labels break, hyphenated, only on screens too narrow for the whole word.
   const stats = [
     ['Grain <span class="nowrap">on-hand</span>', shire.grain, grainCapacity(shire)],
-    ['Contentment', shire.contentment, 100],
-    ['Households', shire.homes, householdCapacity(shire)],
+    ['Content&shy;ment', shire.contentment, 100],
+    ['House&shy;holds', shire.homes, householdCapacity(shire)],
   ];
   return `<section class="shire-forecast" id="forecast" tabindex="-1" aria-label="${shireInfo(shire.id).name} next season grain forecast">
     <dl class="local-stats">${stats.map(([label, value, capacity]) => `<div>
