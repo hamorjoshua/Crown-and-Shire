@@ -20,11 +20,13 @@ GEOMETRY = """() => {
       if (getComputedStyle(cell).whiteSpace !== 'nowrap' || cell.scrollWidth > cell.clientWidth + 1)
         return 'Wrapping or clipped ledger value: ' + cell.textContent;
     }
-    for (const crest of register.querySelectorAll('.arms')) {
-      const mark = crest.getBoundingClientRect();
-      const name = crest.nextElementSibling.getBoundingClientRect();
+    const animals = register.querySelectorAll('.register-name .block-print');
+    if (animals.length !== register.tBodies[0].rows.length) return 'Missing ledger miniature';
+    for (const animal of animals) {
+      const mark = animal.getBoundingClientRect();
+      const name = animal.nextElementSibling.getBoundingClientRect();
       if (mark.right > name.left || mark.bottom <= name.top || mark.top >= name.bottom)
-        return 'Misaligned ledger crest';
+        return 'Misaligned ledger miniature';
     }
   }
   for (const header of document.querySelectorAll('.panel-header')) {
@@ -219,9 +221,9 @@ def masthead_layout(page):
 
 def check_ledger(page, state):
     ledger = page.get_by_role("table", name="Realm ledger")
-    expect(page.locator(".realm-map + .land-table")).to_have_count(1)
+    expect(page.locator(".realm-map + .map-key + .land-table")).to_have_count(1)
     expect(page.locator(".board-panel .panel-header, .realm-summary, .view-switch, .board-panel .watch-button")).to_have_count(0)
-    expect(ledger.get_by_role("columnheader")).to_have_text(["Shire", "Homes", "Commons", "Grain"])
+    expect(ledger.get_by_role("columnheader")).to_have_text(["Shire", "Homes", "Commons left", "Grain"])
     expect(ledger.locator("tbody tr")).to_have_count(len(state["shires"]))
     footer = ledger.locator("tfoot")
     bounds = footer.bounding_box()
@@ -235,9 +237,9 @@ def check_ledger(page, state):
         assert occupied == shire["homes"] and int(values[2]) == shire["grain"]
         homes += occupied
         capacity += available
-        commons += int(values[1].removesuffix(" left")) if values[1] != "Strained" else 0
+        commons += int(values[1]) if values[1] != "Strained" else 0
         grain += shire["grain"]
-    expect(footer.locator("th, td")).to_have_text(["Realm", f"{homes}/{capacity}", f"{commons} left", f"{grain:,}"])
+    expect(footer.locator("th, td")).to_have_text(["Realm", f"{homes}/{capacity}", str(commons), f"{grain:,}"])
 
     # The grain cell is at the far edge of the name button's touch target.
     layout = masthead_layout(page)
@@ -259,7 +261,7 @@ def check_exhausted_commons(browser, url):
     page.goto(url)
     row = page.locator(".land-table tbody tr.strained")
     expect(row.locator("th, td")).to_have_text(["Highfell", "51/102", "Strained", "23"])
-    expect(page.locator(".land-table tfoot :is(th, td)")).to_have_text(["Realm", "382/599", "196 left", "214"])
+    expect(page.locator(".land-table tfoot :is(th, td)")).to_have_text(["Realm", "382/599", "196", "214"])
     check_widths(page, "Exhausted commons", (320, *PHONE_WIDTHS))
     page.close()
 

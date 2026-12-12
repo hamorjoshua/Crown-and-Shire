@@ -51,8 +51,6 @@ try {
 }
 
 let selectedShire = 'reedmere';
-// The shire last picked on the realm map, marked in the ledger beneath it; opening a shire's page clears it.
-let mapShire;
 let selectedPetition;
 let tab = 'realm';
 let watching = false;
@@ -95,15 +93,17 @@ function save(now = Date.now()) {
   }
 }
 
-const shireCharges = { highfell: 'ram', greenholt: 'oak', kingsbridge: 'bridge',
-  barleywick: 'sheaf', reedmere: 'reeds', thornabbey: 'abbey' };
 const policyCharges = { customary: 'scales', light: 'remitted-penny', roads: 'fingerpost', levy: 'purse' };
 
 const shireMarks = import.meta.glob('./art/shire-marks/*.svg', { eager: true, query: '?raw', import: 'default' });
 
-function arms(id) {
-  const mark = shireMarks[`./art/shire-marks/${shireCharges[id]}.svg`];
-  return `<span class="arms shire-mark" data-shire="${id}" aria-hidden="true">${mark}</span>`;
+function shireMiniature(id) {
+  return print(`shire-miniatures/${id}`);
+}
+
+function shireRibbon(id) {
+  const mark = shireMarks[`./art/shire-marks/${id}.svg`];
+  return `<span class="shire-mark" data-shire="${id}" aria-hidden="true">${mark}</span>`;
 }
 
 function header() {
@@ -182,7 +182,7 @@ function mapEnvironment(movements) {
   return `<div class="map-environment" data-turn="${state.turn}" data-weather="${state.weather}" aria-hidden="true">
     <div class="map-weather weather-${state.weather}"></div>
     ${movements.map(({ from, to, grain }, index) =>
-      `<div class="map-trail past-trade" style="${routeStyle(from, to)}"></div><span class="caravan" style="${routeStyle(from, to)};--stagger:${index % 4};--direction:${to.x >= from.x ? 1 : -1}">${icon('cart')}<b>${grain}</b></span>`).join('')}
+      `<div class="map-trail past-trade" style="${routeStyle(from, to)}"></div><span class="caravan" style="${routeStyle(from, to)};--stagger:${index % 4}">${icon('season-wheat')}<b>${grain}</b></span>`).join('')}
   </div>`;
 }
 
@@ -281,15 +281,15 @@ function drawArrow(svg) {
 }
 
 // Down out of the box above, splitting at a curve: one branch turns left into the box beside, level with
-// the middle of its crests, and the other runs on down to the figure below. The shaft runs down the right edge of the
+// the middle of its ribbons, and the other runs on down to the figure below. The shaft runs down the right edge of the
 // drawing, centred an arrow's width in.
 function drawElbow(svg, width, height) {
   const { shaft, head, headLength } = ARROW;
   const top = svg.getBoundingClientRect().top;
-  const crest = svg.closest('.forecast-flow').querySelector('.route-crest .trust-trigger').getBoundingClientRect();
+  const ribbon = svg.closest('.forecast-flow').querySelector('.route-ribbon .trust-trigger').getBoundingClientRect();
   const curve = 6;
   const x = width - 13;
-  const y = Math.min(Math.max((crest.top + crest.bottom) / 2 - top, ARROW.flare + shaft + curve + 2), height - headLength - shaft - curve - 4);
+  const y = Math.min(Math.max((ribbon.top + ribbon.bottom) / 2 - top, ARROW.flare + shaft + curve + 2), height - headLength - shaft - curve - 4);
   const flare = Math.min(ARROW.flare, (y - shaft) / 3);
   const n = v => +v.toFixed(2);
   const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft - curve)}`
@@ -314,11 +314,11 @@ function observeArrows() {
 }
 document.fonts?.ready.then(() => app.querySelectorAll('.forecast-routes').forEach(centreRoutes));
 
-// Centres a routes box's pills, crests, trust bars and names as one group. Each bar hangs to the right of its
-// crest and a long name spreads past both sides of it, so centring the columns alone leaves the group off
+// Centres a routes box's pills, ribbons, trust bars and names as one group. Each bar hangs to the right of its
+// ribbon and a long name spreads past both sides of it, so centring the columns alone leaves the group off
 // centre; the row is shifted by what is left over (relative positioning, which starts no stacking context).
 function centreRoutes(box) {
-  const row = box.querySelector('.route-crests');
+  const row = box.querySelector('.route-ribbons');
   if (!row) return;
   row.style.left = '';
   const parts = [...row.querySelectorAll('.route-import b, .trust-trigger, .route-name')]
@@ -355,7 +355,7 @@ function spoilageChip(spoilage) {
   return forecastChip('spoilage', `−(${amount})`, `Spoilage, ${amount} grain`, 'Spoilage', 'spoilage-chip');
 }
 
-// Orders a shire's route crests so their names have the most room. Kingsbridge and Reedmere never sit side by
+// Orders a shire's route ribbons so their names have the most room. Kingsbridge and Reedmere never sit side by
 // side (no shire has only those two neighbours, so it is always possible). Then the widest pair of neighbouring
 // names is as narrow as it can be, and the widest names go to the ends, where they have the box's edge to spare.
 // Ties keep the map's order. A shire has at most five routes, so every order is tried.
@@ -415,13 +415,13 @@ function forecastPanel(forecast, shire) {
         </div>
       </div>
       <div class="route-band" style="--columns:${routes.length}"><section class="forecast-routes" aria-label="Trade routes">
-        <div class="route-crests">
+        <div class="route-ribbons">
           ${routes.map(({ id, name, trust }, column) => {
             const imports = outlook.partners.find(partner => partner.id === id)?.imports;
             const key = `trust-${id}`;
-            return `<div class="route-crest">
+            return `<div class="route-ribbon">
               <span class="route-import">${imports?.high ? routePill(`import-${id}`, `+${range(imports)}`, 'Import', 'route-imported') : outlook.exportsTo[id] ? routePill(`export-${id}`, range(outlook.exportsTo[id]), 'Export', 'route-export') : ''}</span>
-              ${button('popover', `${name} route trust`, `${arms(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
+              ${button('popover', `${name} route trust`, `${shireRibbon(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
               <span class="route-name">${name}</span>
               ${popover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}
             </div>`;
@@ -439,6 +439,7 @@ function forecastPanel(forecast, shire) {
 }
 
 function realmMap(forecast, movements) {
+  const hasRisk = SHIRES.some(({ id }) => forecast.shires[id].risk !== 'secure');
   const royalRoads = state.shires.filter(s => s.roadTo || s.project?.to);
   const blocked = shireRoutes(state, selectedShire).filter((route) => route.embargo);
   const latest = state.chronicle[0];
@@ -465,20 +466,24 @@ function realmMap(forecast, movements) {
         if (shire.project) works.push(`${WORKS[shire.project.kind].name} under construction`);
         const risk = forecast.shires[info.id].risk;
         return button('map-shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
-          `<span class="pin-label">${arms(info.id)}<span>${info.name}</span>${risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
+          `<span class="pin-label">${shireRibbon(info.id)}<span>${info.name}</span>${watching && risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
             ${works.length ? `<span class="pin-works" aria-hidden="true">${shire.built.map((kind) => icon(WORKS[kind].icon)).join('')}${shire.project ? icon('wrench') : ''}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === selectedShire ? ' chosen' : ''}`,
           `data-value="${info.id}" aria-pressed="${info.id === selectedShire}" style="--x:${info.x}%;--y:${info.y}%" `);
       }).join('')}
     </div>
-    ${watching ? '' : realmLedger()}
     <div class="map-key"><span class="map-weather-label">${icon(WEATHER_ICONS[state.weather])} ${weatherName(state.weather)}</span>
-      ${SHIRES.some(({ id }) => forecast.shires[id].risk !== 'secure') ? '<span><b class="risk-key">!</b> Grain at risk</span>' : ''}
+      ${watching && hasRisk ? '<span><b class="risk-key">!</b> Grain at risk</span>' : ''}
       ${royalRoads.length ? `<span>${icon('route')} Royal road · ${icon('wrench')} Building or worn</span>` : ''}
-      ${movements.length ? '<span><i class="key-trade"></i> Grain moved this season</span>' : ''}
-      ${forecast.shires[selectedShire].partners.length ? '<span><i class="key-forecast"></i> Possible grain route</span>' : ''}
-      ${blocked.map(({ id, name, embargo }) => `<span class="blocked-key"><i class="key-blocked"></i> ${arms(id)} ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
+      ${movements.length ? '<span><i class="key-trade"></i> Grain moved</span>' : ''}
+      ${forecast.shires[selectedShire].partners.length ? '<span><i class="key-forecast"></i> Possible route</span>' : ''}
+      ${blocked.map(({ id, name, embargo }) => `<span class="blocked-key"><i class="key-blocked"></i> ${shireRibbon(id)} ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
     </div>
+    ${watching ? '' : realmLedger(forecast)}
+    ${!watching && hasRisk ? `<div class="risk-note"><strong>Next season</strong>
+      <span>${grainWarning('short')} Expected shortage</span>
+      <span>${grainWarning('at-risk')} Possible shortage</span>
+    </div>` : ''}
     ${watching && latest ? `<div class="map-event">${icon(CHRONICLE_ICONS[latest.type] ?? 'book-open')} <strong>${strip(latest.title)}</strong></div>` : ''}
   </div>`;
 }
@@ -535,7 +540,7 @@ function petitionPanel(forecast) {
     <section class="panel docket-panel" aria-labelledby="docket-title">
       <div class="panel-header"><div class="panel-heading"><h2 id="docket-title" tabindex="-1">The Docket</h2></div></div>
       <div class="settings-list">${docket.length ? docket.map(({ petition, detail, remaining }) =>
-        button('petition', '', `${arms(petition.shire)}<span><strong>${strip(detail.title)}</strong><small>Rule within ${seasons(remaining)}</small></span>${icon('chevron-right')}`,
+        button('petition', '', `${shireMiniature(petition.shire)}<span><strong>${strip(detail.title)}</strong><small>Rule within ${seasons(remaining)}</small></span>${icon('chevron-right')}`,
           'docket-item', `data-value="${strip(petition.id)}" aria-controls="hearing" aria-pressed="${active.petition === petition}"`)).join('')
         : '<p class="muted empty-docket">New petitions will appear here.</p>'}
       </div>
@@ -574,7 +579,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
   const parties = [petition.shire, petition.other].filter(Boolean);
   const history = parties.map(id => {
     const words = petitionMemory(petition, state.shires.find(shire => shire.id === id));
-    return words ? `<p>${arms(id)}<span><strong>${shireInfo(id).reeve} of ${shireInfo(id).name}</strong>“${strip(words)}”</span></p>` : '';
+    return words ? `<p>${shireMiniature(id)}<span><strong>${shireInfo(id).reeve} of ${shireInfo(id).name}</strong>“${strip(words)}”</span></p>` : '';
   }).join('');
   return `<div class="petition-paper">
     ${testimony(petition, detail, petition.cause)}
@@ -624,7 +629,7 @@ function watchActivity(movements) {
     </div>
     ${movements.length ? `<div class="watch-trade">
       <h3>Grain on the roads</h3>
-      <ul>${movements.map(({ from, to, grain }) => `<li><span>${arms(from.id)} ${from.name} to ${arms(to.id)} ${to.name}</span><strong>${grain} grain</strong></li>`).join('')}</ul>
+      <ul>${movements.map(({ from, to, grain }) => `<li><span>${shireRibbon(from.id)} ${from.name} to ${shireRibbon(to.id)} ${to.name}</span><strong>${grain} grain</strong></li>`).join('')}</ul>
     </div>` : ''}
   </section>`;
 }
@@ -802,7 +807,7 @@ function localWorks(shire, info) {
         ${built && age >= REPAIR_AGE ? `<p class="muted">${shire.worn?.includes(kind) ? 'Out of service' : 'Ageing'} · ${seasons(age)} old.${cost < repairCost(kind) ? ' Includes Greenholt’s timber discount.' : ''}</p>` : ''}
         ${reason ? `<p class="muted">${reason}</p>` : ''}
         ${roadChoices ? `<div class="road-choices">${routes.map(({ to, eligible, effect }) =>
-          button('work', '', `<strong>${arms(to)} Road to ${shireInfo(to).name}</strong>
+          button('work', '', `<strong>${shireRibbon(to)} Road to ${shireInfo(to).name}</strong>
             <small>${eligible ? strip(effect) : 'This neighbor already sponsors this route.'}</small>`, 'road-choice',
           `data-value="road" data-to="${to}" ${!eligible || unavailable ? 'disabled' : ''}`)).join('')}</div>` : ''}`;
       return shireOrder({
@@ -851,7 +856,7 @@ function courtDispatch() {
     <div class="panel-header"><h2 id="dispatch-title">Before the Crown</h2>
       ${docket.length ? button('case-list', `View docket, ${docket.length} pending`, `${docket.length} pending ${icon('chevron-right')}`, 'docket-count') : ''}</div>
     ${docket.length ? featuredPetition(docket[0]) : `<div class="quiet-court"><h3>The court is quiet</h3><p>All petitions have been heard.</p></div>`}
-    ${next ? button('docket', '', `${arms(next.petition.shire)}<span><small>${strip(next.detail.subject)}</small><strong>${strip(next.detail.title)}</strong></span>${icon('chevron-right')}`,
+    ${next ? button('docket', '', `${shireMiniature(next.petition.shire)}<span><small>${strip(next.detail.subject)}</small><strong>${strip(next.detail.title)}</strong></span>${icon('chevron-right')}`,
       'next-case', `data-value="${strip(next.petition.id)}"`) : ''}
   </section>`;
 }
@@ -876,7 +881,11 @@ function attention(groups) {
   </section>`;
 }
 
-function realmLedger() {
+function grainWarning(risk) {
+  return risk === 'secure' ? '' : `<span class="caution ${risk}" aria-hidden="true"></span>`;
+}
+
+function realmLedger(forecast) {
   const { grain, homes } = gameStats(state);
   let totalCapacity = 0;
   let totalCommons = 0;
@@ -885,19 +894,20 @@ function realmLedger() {
     const commons = remainingCommons(shire);
     totalCapacity += capacity;
     totalCommons += commons;
-    const classes = [commons === 0 && 'strained', shire.id === mapShire && 'map-chosen'].filter(Boolean).join(' ');
+    const { risk } = forecast.shires[shire.id];
+    const classes = [commons === 0 && 'strained', shire.id === selectedShire && 'map-chosen'].filter(Boolean).join(' ');
     return `<tr${classes ? ` class="${classes}"` : ''}>
-      <th scope="row">${button('shire', '', `${arms(shire.id)}<span>${shireInfo(shire.id).name}</span>`,
+      <th scope="row">${button('shire', '', `${shireMiniature(shire.id)}<span>${shireInfo(shire.id).name}</span>`,
         'register-name', `data-value="${shire.id}"`)}</th>
-      <td>${shire.homes}/${capacity}</td>
-      <td>${commons === 0 ? 'Strained' : `${commons} left`}</td>
-      <td>${shire.grain}</td>
+      <td>${shire.homes}<span class="of">/${capacity}</span></td>
+      <td class="commons">${commons === 0 ? 'Strained' : commons}</td>
+      <td class="stock" aria-label="${shire.grain} grain on hand. ${FORECAST_LABELS[risk]} next season.">${grainWarning(risk)}<span class="grain-count">${shire.grain}</span></td>
     </tr>`;
   });
   return `<table class="land-table" aria-label="Realm ledger">
-    <thead><tr><th scope="col">Shire</th><th scope="col">Homes</th><th scope="col">Commons</th><th scope="col">Grain</th></tr></thead>
+    <thead><tr><th scope="col">Shire</th><th scope="col">Homes</th><th scope="col" class="commons">Commons left</th><th scope="col">Grain</th></tr></thead>
     <tbody>${rows.join('')}</tbody>
-    <tfoot><tr><th scope="row">Realm</th><td>${homes}/${totalCapacity}</td><td>${totalCommons} left</td><td>${number(grain)}</td></tr></tfoot>
+    <tfoot><tr><th scope="row">Realm</th><td>${homes}<span class="of">/${totalCapacity}</span></td><td class="commons">${totalCommons}</td><td>${number(grain)}</td></tr></tfoot>
   </table>`;
 }
 
@@ -1211,12 +1221,10 @@ app.addEventListener('click', (event) => {
     case 'map-shire':
       // On the map a shire is only picked out: its routes are drawn and its ledger row marked.
       selectedShire = value;
-      mapShire = value;
       message = `${shireInfo(value).name} shown on the map.`;
       break;
     case 'shire':
       selectedShire = value;
-      mapShire = undefined;
       changeTab('shire', target);
       panelFocus = target.dataset.section || 'shire-heading';
       message = `${shireInfo(value).name} selected.`;

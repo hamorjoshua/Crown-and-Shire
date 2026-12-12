@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9;stroke-width:1">
+  <path fill="#775125" d="M1 1H23V26L12 22.5 1 26Z"/>
+  <g transform="translate(4.5 4.4) scale(.9375)" fill="currentColor">
+    <path d="M8 .2Q3.9 4 8 6.3Q12.1 4 8 .2ZM1.5 3.1Q1 8.2 7.1 8.8Q7 4.9 1.5 3.1ZM14.5 3.1Q15 8.2 8.9 8.8Q9 4.9 14.5 3.1ZM1.4 8.5Q1.4 13.1 7 13.5V16H9V13.5Q14.6 13.1 14.6 8.5 9.7 9.4 8 12 6.3 9.4 1.4 8.5Z"/>
+  </g>
+</svg>

@@ -54,7 +54,7 @@ svg { width: 18px; height: 18px; stroke-width: 1.7; flex: none; vertical-align: 
 .royal-arms { width: 46px; height: 54px; }
 .header-inner::after { content: ''; order: 2; flex: 1; align-self: center; height: 8px; background: var(--line); }
 .wordmark i { color: var(--wine); font-weight: 430; }
-.arms { display: inline-grid; flex: none; place-items: center; width: 28px; height: 32px; }
+.shire-mark { display: inline-grid; flex: none; place-items: center; width: 28px; height: 32px; vertical-align: middle; }
 .main-nav { display: flex; align-items: stretch; }
 .nav-button { position: relative; display: flex; gap: var(--space-2); align-items: center; justify-content: center; padding: var(--space-3); color: #d1d1c2; font-size: .86rem; font-weight: 650; }
 .nav-button:hover, .tool:hover { color: #fff5db; background-color: #ffffff0a; }
@@ -158,29 +158,33 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
    202px to separate the 44px pin targets at 22% and 44% of its height. */
 .realm-overview .realm-map {
   --reserved-height: 530px;
-  /* The shire row's height is reserved too, so the map and ledger still fit the screen. */
-  max-height: max(202px, calc(100svh - var(--reserved-height) - var(--shire-strip-height) - var(--space-2) - env(safe-area-inset-top)));
+  /* Allow for the illustrated index and a single line of map keys. */
+  max-height: max(202px, calc(100svh - var(--reserved-height) - var(--shire-strip-height) - 30px - env(safe-area-inset-top)));
   background-size: cover;
 }
 .attention-list .disclosure { border-top: none; }
 .attention-list .disclosure-button { padding-inline: var(--panel-inset); }
 .attention-list .disclosure-body { padding: 0; background: var(--ground); }
 .attention-list .attention-link span { flex: 2; }
-.realm-map { position: relative; width: 100%; aspect-ratio: 1.65; isolation: isolate; overflow: hidden; container-type: size; background: #d0bf88 url('/realm.webp') center / 100% 100% no-repeat; }
+.realm-map { position: relative; width: 100%; aspect-ratio: 1.65; isolation: isolate; overflow: hidden; container-type: size; background: #d0bf88 url('/realm.webp') center 54% / 100% 100% no-repeat; }
 .realm-map::before { content: ''; position: absolute; z-index: 2; inset: 6px; border: 1px solid #6b553762; outline: 1px solid #fbebc36b; pointer-events: none; }
 .map-pin { position: absolute; z-index: 3; left: var(--x); top: var(--y); transform: translate(-50%, -50%); border: 0; background: none; padding: 0 5px; display: inline-grid; place-items: center; }
 .map-pin[data-value="thornabbey"] { left: min(var(--x), calc(100% - 3.7rem - var(--space-3))); }
-.pin-label { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--ink); background: #fff7e8; border: 1px solid #c1a467; border-radius: 2px; padding: 3px 8px 3px 4px; outline: 1px solid #746245; font: 510 clamp(.75rem, 1.15vw, 1rem)/1.15 var(--serif); white-space: nowrap; }
-.shire-mark { vertical-align: middle; }
+.pin-label {
+  position: relative; display: flex; align-items: center; gap: 3px; height: 23px; padding: 0 6px 0 2px;
+  color: var(--ink); background: #fff8e9; border: 1px solid #68522c; border-radius: 2px;
+  font: 520 clamp(.75rem, 1.15vw, 1rem)/1.1 var(--serif); letter-spacing: -.02em; white-space: nowrap;
+}
 .shire-mark svg { width: 100%; height: 100%; }
 .watch-trade .shire-mark, .road-choice .shire-mark, .blocked-key .shire-mark { width: 18px; height: 18px; }
-.pin-label .arms { width: 18px; height: 21px; }
-.map-pin.chosen .pin-label { color: var(--surface); background: var(--wine); border-color: #edd29a; }
+.pin-label .shire-mark { width: 16px; height: 19px; align-self: flex-start; margin-top: -1px; }
+.map-pin.chosen .pin-label { color: var(--surface); background: var(--wine); border-color: #fff3d1; outline: 1px solid #663c25; }
+.map-pin.chosen .shire-mark { filter: drop-shadow(0 1px #fff6d5); }
 .map-pin:hover .pin-label, .map-pin:focus-visible .pin-label { outline: 2px solid #f5de9d; }
 .map-pin:focus-visible { outline-offset: -3px; }
 .pin-risk, .risk-key { display: inline-grid; place-items: center; background: #904838; color: #fff4dd; border: 1px solid #f4dea7; border-radius: 50%; width: 15px; height: 15px; font: 800 10px/1 sans-serif; }
 .pin-risk { position: absolute; right: -4px; top: -8px; }
-.pin-works { position: absolute; top: 82%; display: inline-flex; gap: 2px; padding: 2px 4px; color: #4c442f; background: #f4e6bc; border: 1px solid #b4a16f; border-radius: 2px; }
+.pin-works { position: absolute; top: 77%; display: inline-flex; gap: 2px; padding: 2px 4px; color: #4c442f; background: #f4e6bc; border: 1px solid #b4a16f; border-radius: 2px; }
 .pin-works svg { width: 11px; height: 11px; }
 
 .map-environment { position: absolute; inset: 0; pointer-events: none; }
@@ -199,14 +203,19 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .map-trail { position: absolute; left: calc(var(--sx) * 1%); top: calc(var(--sy) * 1%);
   width: hypot(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqh)); transform: rotate(atan2(calc(var(--dy) * 1cqh), calc(var(--dx) * 1cqw))); transform-origin: left center;
   pointer-events: none; border-top: 2px solid #ffe4a4b3; }
-.past-trade { opacity: .85; }
-.future-trade { border-top: 2px dashed #d6f4ee; z-index: 1; margin-top: 4px; }
+.past-trade { border-color: #ffe398; box-shadow: 0 0 0 1px #58401896; }
+.future-trade { border-top: 2px dashed #d8f8eb; z-index: 1; margin-top: 4px; filter: drop-shadow(0 1px #28574c) drop-shadow(0 -1px #28574c); }
 .blocked-trade { border-top: 3px dotted #bd5740; z-index: 1; margin-top: 4px; }
 .map-closure { position: absolute; left: calc((var(--sx) + var(--dx) * .5) * 1%); top: calc((var(--sy) + var(--dy) * .5) * 1%); translate: -50% -50%; z-index: 1; width: 20px; height: 20px; display: grid; place-items: center; pointer-events: none; color: #fff3d8; background: #923e31; border: 1px solid #fae2ae; border-radius: 50%; }
 .map-closure svg { width: 11px; height: 11px; stroke-width: 2.4; }
-.caravan { position: absolute; left: calc(var(--sx) * 1%); top: calc(var(--sy) * 1%); translate: -50% -50%; z-index: 1; pointer-events: none; animation: caravan-journey 8s linear infinite; animation-delay: calc(-1.1s * (var(--stagger) + 2)); }
-.caravan svg { width: 23px; height: 23px; padding: 2px; border: 1px solid #6b5331; background: #ffe7ac; color: #453b27; transform: scaleX(var(--direction)); }
-.caravan b { position: absolute; right: -4px; bottom: -4px; padding: 0 3px; border: 1px solid #8e7548; border-radius: 2px; background: #ffedbd; color: #463717; font-size: .6rem; line-height: 1.25; }
+.caravan {
+  position: absolute; left: calc(var(--sx) * 1%); top: calc(var(--sy) * 1%); translate: -50% -50%; z-index: 1;
+  display: flex; align-items: center; gap: 1px; height: 17px; padding: 0 4px 0 2px; pointer-events: none;
+  background: #ffedbb; border: 1px solid #654423; color: #553813; border-radius: 10px;
+  animation: caravan-journey 8s linear infinite; animation-delay: calc(-1.1s * (var(--stagger) + 2));
+}
+.caravan svg { width: 12px; height: 13px; }
+.caravan b { font: 650 11px/1 var(--serif); }
 @keyframes caravan-journey {
   0%, 100% { opacity: 0; }
   18%, 84% { opacity: 1; }
@@ -220,9 +229,13 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 
 .map-key, .map-event, .watch-totals { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; padding: var(--space-3) var(--panel-inset); border-top: 1px solid var(--line); background: #f5efdf; color: #655c47; font-size: .76rem; }
 .map-key span, .watch-totals span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.map-key {
+  justify-content: space-around; gap: 4px 6px; padding: 6px 5px; background: #faf5e8;
+  font-size: clamp(10px, 2.72vw, 12px); color: #534631; line-height: 1.25;
+}
 .map-weather-label { font-weight: 730; }
-.map-key i { width: 17px; border-top: 2px solid #987034; }
-.map-key .key-forecast { border-top: 2px dashed #487e78; }
+.map-key i { width: 17px; border-top: 2px solid #936623; }
+.map-key .key-forecast { border-top: 2px dashed #346556; }
 .map-key .key-blocked { border-top: 2px dotted #963f30; }
 .map-key svg, .map-event svg, .watch-totals svg { width: 15px; height: 15px; }
 .map-event { background: #e6e8d9; color: #394c3f; }
@@ -275,10 +288,10 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .land-table :is(th, td) { padding: 0 var(--space-2); }
 .land-table tr > :first-child { text-align: left; padding-left: var(--panel-inset); }
 .land-table tr > :last-child { padding-right: var(--panel-inset); }
-.land-table thead { background: var(--band); color: var(--forest); border-block: 1px solid var(--frame); }
-.land-table thead th { height: 32px; }
+.land-table thead { background: #ebe3cd; color: var(--forest); border-block: 1px solid #c8b796; }
+.land-table thead th { height: 28px; font-size: clamp(9px, 2.46vw, 11px); letter-spacing: .045em; }
 .land-table tbody tr { position: relative; border-bottom: 1px solid var(--hairline); }
-.land-table .register-name { justify-content: start; padding: 0; color: var(--ink); font: 520 1rem/1.1 var(--serif); }
+.land-table .register-name { justify-content: start; gap: 7px; padding: 0; color: var(--ink); font: 520 1rem/1.1 var(--serif); }
 /* Stretch the name button's hit area across the row without losing table semantics. */
 .land-table .register-name::after { content: ''; position: absolute; inset: 0; }
 /* Hover only where there is a pointer (a tapped row would stay lit on a phone), and keyboard focus only when
@@ -286,11 +299,27 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 @media (hover: hover) { .land-table tbody tr:hover { background: var(--band); } }
 .land-table tbody tr:has(.register-name:focus-visible) { background: var(--band); }
 /* The shire picked on the map. */
-.land-table tbody tr.map-chosen { background: var(--band); box-shadow: inset 4px 0 var(--wine); }
+.land-table tbody tr.map-chosen { background-color: #f5e6ce; box-shadow: inset 3px 0 var(--wine); }
+.map-chosen .register-name { color: var(--wine); }
+.land-table .commons { text-align: center; }
+.land-table .of { color: #695f4e; font-weight: 450; font-size: .92em; }
+.grain-count { display: inline-block; min-width: 1.9ch; }
+.caution {
+  display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%;
+  font: 800 10px/1 sans-serif; border: 1px solid var(--wine); background: var(--wine); color: var(--surface);
+}
+.caution::before { content: '!'; }
+.caution.at-risk { background: #fff4d6; border-color: #966321; color: #875303; }
+.stock .caution { margin-right: 2px; vertical-align: 1px; }
+.risk-note {
+  display: flex; align-items: center; justify-content: space-around; flex-wrap: wrap; gap: 5px;
+  padding: 9px 6px; border-top: 1px solid var(--line); font-size: clamp(10px, 2.75vw, 12px); color: #594b3a;
+}
+.risk-note > span { display: flex; gap: 4px; align-items: center; }
 .land-table .strained { background: color-mix(in srgb, var(--wine) 10%, var(--surface)); }
-.land-table .strained td:nth-child(3) { color: var(--wine); font-weight: 700; }
-.land-table tfoot { border-top: 2px solid var(--umber); background: var(--band); font-weight: 750; }
-.land-table tfoot th { font: 650 1.05rem/1.2 var(--serif); height: 40px; }
+.land-table .strained .commons { color: var(--wine); font-weight: 700; }
+.land-table tfoot { border-top: 1.5px solid #65503c; background: var(--band); font-weight: 750; }
+.land-table tfoot th { font: 650 1.05rem/1.2 var(--serif); height: 35px; }
 .watch-trade { padding: var(--panel-inset); border-top: 1px solid var(--line); }
 .watch-trade h3, .reference-section h3, .shire-detail h3 { font: 520 1.2rem/1.22 var(--serif); letter-spacing: -.025em; }
 .watch-trade li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); font-size: .85rem; }
@@ -499,7 +528,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
    and the surplus box turns into an arrow that runs down and across into the trade routes it is offered to. */
 .surplus-arrow, .export-arrow { display: none; }
 @supports (anchor-name: --a) {
-  .forecast-flow { position: relative; anchor-scope: --routes-box, --export-face, --ending-figure, --route-crest; }
+  .forecast-flow { position: relative; anchor-scope: --routes-box, --export-face, --ending-figure, --route-ribbon; }
   .forecast-demand { anchor-name: --need-box; }
   .surplus-chip { anchor-name: --surplus-face, --export-face; border: 1px solid var(--forecast-line); }
   .surplus-arrow {
@@ -519,7 +548,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
     left: anchor(--need-box left); right: anchor(--need-box right); top: calc(anchor(--need-box bottom) + 16px);
   }
   .forecast-flow:has(.export-arrow) .forecast-routes { anchor-name: --routes-box; }
-  .forecast-flow:has(.export-arrow) .route-crest:first-child .trust-trigger { anchor-name: --route-crest; }
+  .forecast-flow:has(.export-arrow) .route-ribbon:first-child .trust-trigger { anchor-name: --route-ribbon; }
   .export-arrow {
     display: block; position: absolute; z-index: 3; fill: #bedaac;
     top: calc(anchor(--export-face bottom) - 1px);
@@ -539,7 +568,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
     /* A band centred on the arrow (no transform, which would lift it out of the arrow's layers). */
     position: absolute; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; background: none;
     left: calc(anchor(--export-face center) - 50px); right: calc(anchor(--export-face center) - 50px);
-    top: calc(anchor(--route-crest center) + var(--arrow-width) / 2 + 3px);
+    top: calc(anchor(--route-ribbon center) + var(--arrow-width) / 2 + 3px);
     bottom: calc(anchor(--routes-box bottom) - 4px);
   }
   .forecast-flow:has(.export-arrow) .spoilage-chip {
@@ -619,23 +648,23 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-routes {
   /* Centred under the trade figure's place (as the trade arrow is), whether or not the shire trades. */
   width: var(--route-width); margin-left: clamp(0px, 63.6% - var(--route-width) / 2, 100% - var(--route-width));
-  /* Each crest is centred in its column with its trust bar hanging 10px to its right, so the right padding is
-     10px more than the left, and the row of crests and bars sits evenly in the box. */
+  /* Each ribbon is centred in its column with its trust bar hanging 10px to its right, so the right padding is
+     10px more than the left, and the row of ribbons and bars sits evenly in the box. */
   background: #f2e3c4; border: 1px solid var(--forecast-line); padding: 5px 12px 5px 2px;
 }
-.route-crests, .order-row { position: relative; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
-/* Each route spans the three shared rows (import figure, crest, name), so every name sits on one baseline
+.route-ribbons, .order-row { position: relative; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
+/* Each route spans the three shared rows (import figure, ribbon, name), so every name sits on one baseline
    whether or not the route above it shows a figure. One column exactly as wide as the route's share, so a long
-   name overflows evenly and cannot shift its crest. */
+   name overflows evenly and cannot shift its ribbon. */
 /* The figures' row has a set height (one pill, .69rem at 1.4 lines) rather than one taken from its contents,
    so no browser can open space above the pills; with no figures it closes. Shifted sideways by centreRoutes. */
-.route-crests { grid-template-rows: calc(.69rem * 1.4) 44px auto; }
-.route-crests:not(:has(.route-import b)) { grid-template-rows: 0 44px auto; }
-.route-crest { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
-.route-crest > .trust-trigger { align-self: center; }
+.route-ribbons { grid-template-rows: calc(.69rem * 1.4) 44px auto; }
+.route-ribbons:not(:has(.route-import b)) { grid-template-rows: 0 44px auto; }
+.route-ribbon { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
+.route-ribbon > .trust-trigger { align-self: center; }
 .route-import { font-size: .69rem; }
 /* Each pill is centred in that set row. */
-.route-crest > .route-import { align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 0; line-height: 1.15; }
+.route-ribbon > .route-import { align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 0; line-height: 1.15; }
 /* Imports in a deeper tan than the routes box, exports in the surplus green, so both read as pills. */
 .route-import b { padding: 1px 5px; border-radius: 8px; background: #e3c998; color: #47432e; }
 .route-import .route-export { background: #bedaac; color: #284936; }
@@ -674,11 +703,11 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .need-short { color: #9a3b2a; }
 .need-at-risk { color: #8a6416; }
 .trust-trigger {
-  /* Left padding matches the trust bar and its gap, so the crest itself is centred under its import figure. */
+  /* Left padding matches the trust bar and its gap, so the ribbon itself is centred under its import figure. */
   display: flex; align-items: center; justify-content: center; gap: 4px;
   padding: 0 0 0 10px; border: 0; background: none;
 }
-.trust-trigger .arms { width: clamp(22px, 6vw, 36px); height: clamp(25px, 7vw, 38px); }
+.trust-trigger .shire-mark { width: clamp(22px, 6vw, 36px); height: clamp(25px, 7vw, 38px); }
 .trust-trigger .vertical-fill { width: 6px; height: clamp(22px, 6vw, 29px); }
 .route-name { white-space: nowrap; font-size: clamp(.63rem, 2.46vw, .85rem); line-height: 1.1; overflow-wrap: anywhere; }
 /* Five names share a narrow row, so on small screens they run a touch smaller and tighter. */
@@ -729,8 +758,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   position: absolute; bottom: 100%; left: var(--pointer); width: 13px; height: 7px;
   content: ''; background: #627a63; transform: translateX(-50%); clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
-.route-crest > .popover { background: none; border: 0; box-shadow: none; pointer-events: none; }
-.route-crest > .popover .popover-content {
+.route-ribbon > .popover { background: none; border: 0; box-shadow: none; pointer-events: none; }
+.route-ribbon > .popover .popover-content {
   position: relative; inset-inline-start: clamp(0px, calc(var(--pointer) - 56px), calc(100% - 112px)); width: 112px;
   text-align: center; background: #fbf6e8; border: 1px solid #627a63; border-radius: 4px;
    pointer-events: auto;
@@ -798,7 +827,7 @@ html:has(.away-layer) { overflow: hidden; }
 .docket-count svg, .next-case > svg, .chronicle-link > svg { width: 14px; height: 14px; }
 .next-case, .chronicle-link { width: 100%; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--panel-inset); border: 0; background: transparent; text-align: left; }
 .next-case { border-top: 1px solid var(--hairline); }
-.next-case span:not(.arms), .chronicle-link span { flex: 1; }
+.next-case span, .chronicle-link span { flex: 1; }
 .next-case strong, .chronicle-link strong { display: block; font: 520 1.02rem/1.25 var(--serif); }
 .next-case small, .chronicle-link small, .policy-copy small { display: block; color: var(--muted); font-size: .81rem; line-height: 1.4; }
 .next-case:hover, .chronicle-link:hover, .policy-choice:enabled:hover { background: #eee6d3; }
@@ -844,7 +873,6 @@ button.primary:hover { background: #793722; }
 .setting-button:enabled:hover, .watch-button:hover, .small-button:hover { background: var(--band); color: var(--ink); }
 button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #805221; outline-offset: -3px; }
 .realm-map::before { inset: 5px; border: 1px solid #51432b85; outline: 1px solid #fcf3dcaa; }
-.map-key { background: var(--surface); color: var(--muted); }
 .status { padding: 2px 6px; border: 1px solid #a49b7d; color: #57482e; background: #ebe4ce; white-space: nowrap; }
 .status i { border-radius: 0; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
 .status.thriving { background: #e0e8d2; border-color: #91a081; }
@@ -865,7 +893,8 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #805221
 .charge { display: block; width: 100%; height: 100%; object-fit: contain; }
 .directive .block-print { width: 40px; height: 46px; }
 .directive:disabled .block-print { filter: saturate(.4); }
-.hearing-history .arms, .register-name .arms { width: 28px; height: 32px; }
+.register-name .block-print { width: clamp(22px, 6.6vw, 29px); height: 30px; }
+.hearing-history .block-print, .next-case .block-print, .docket-item .block-print { width: 28px; height: 32px; }
 .policy-choice { padding-inline: var(--space-2); }
 .policy-choice:disabled { background: #dfe6d6; }
 .policy-status { display: inline-flex; gap: var(--space-1); align-items: center; justify-content: center; background: #f5f1df; border-radius: 0; }
@@ -971,9 +1000,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .watch-grid .realm-map { aspect-ratio: 1.2; }
   .panel h2 { font-size: 1.22rem; }
   .watch-button svg { width: 16px; }
-  .pin-label { font-size: .76rem; gap: 3px; padding: 3px 5px 3px 3px; }
-  .pin-label .arms { width: 16px; height: 18px; }
-  .map-key { font-size: .71rem; }
+  .pin-label { font-size: .76rem; }
 
   .dispatch h3 { font-size: 1.55rem; }
   .testimony > .woodcut { width: 29%; max-width: 112px; max-height: 117px; }
@@ -1005,16 +1032,19 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .realm-overview .realm-map { --reserved-height: calc(524px + var(--mobile-nav-height)); }
   .land-table { --panel-inset: clamp(7px, 2.8vw, 14px); font-size: clamp(.78rem, 3.6vw, .95rem); }
   .land-table :is(th, td) { padding-inline: .8vw; }
-  .land-table .register-name { gap: 5px; font-size: clamp(.78rem, 3.72vw, 1rem); letter-spacing: -.02em; }
-  .land-table thead th { font-size: clamp(.56rem, 2.6vw, .67rem); letter-spacing: .06em; }
-  .land-table .arms { width: min(6vw, 28px); height: min(7vw, 32px); }
+  .land-table .register-name { font-size: clamp(.78rem, 3.72vw, 1rem); letter-spacing: -.02em; }
   .directive, .policy-choice { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   .directive-cost, .policy-status { grid-column: 2; justify-self: start; }
   .hearing-links > span { flex-basis: 100%; margin-inline-start: 0; }
 }
-@media (max-width: 540px) and (max-height: 820px) {
+@media (max-width: 540px) and (max-height: 876px) {
   .header-inner { min-height: 52px; }
-  .land-table tfoot th { height: 34px; }
+  .masthead { padding-top: 5px; }
+  .shire-strip { margin-bottom: 5px; }
+  .map-key { padding-block: 4px; font-size: 11px; line-height: 1.18; }
+  .land-table thead th { height: 25px; }
+  .land-table tfoot th { height: 29px; }
+  .land-table tbody tr { border: 0; background-image: linear-gradient(to top, var(--hairline) 1px, transparent 1px); }
 }
 @media (max-width: 430px) {
   .map-pin[data-value="kingsbridge"] { left: calc(var(--x) - var(--space-4)); }
@@ -1026,6 +1056,14 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 @media (max-width: 400px) {
   .shire-strip-button { padding-inline: 3px; }
 }
+@media (max-width: 390px) {
+  .pin-label { font-size: 11px; padding-right: 4px; gap: 2px; }
+  .map-pin { padding-inline: 2px; }
+  .land-table .register-name { gap: 3px; }
+  .land-table thead th { letter-spacing: 0; }
+  .land-table :is(th, td) { padding-inline: 2px; }
+  .land-table .stock { padding-right: 7px; }
+}
 @media (max-width: 380px) {
   .page-title { gap: 5px; }
   .dateline { font-size: 9.5px; }
@@ -1034,7 +1072,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 }
 @media (max-width: 375px) {
   .header-inner, main { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
-  .pin-label { font-size: .71rem; }
 }
 @media (max-width: 365px) {
   .shire-strip-button { min-width: 72px; font-size: 11px; }
@@ -1042,12 +1079,20 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .clock-toggle { width: 62px; gap: 2px; font-size: 12px; }
   .clock-advance { min-width: 65px; margin-left: 5px; padding-inline: 4px; font-size: 12px; }
 }
+@media (max-width: 360px) {
+  .register-name .block-print { width: 18px; }
+  .pin-label { font-size: 10.5px; }
+  .map-pin[data-value="thornabbey"] { left: calc(100% - 61px); }
+  .map-pin[data-value="kingsbridge"] { left: calc(var(--x) - 18px); }
+  .land-table thead th { font-size: 8.7px; }
+  .land-table :is(th, td) { padding-inline: 1px; }
+  .map-key i { width: 12px; }
+  .risk-note { justify-content: center; column-gap: 10px; }
+  .risk-note strong { flex-basis: 100%; text-align: center; }
+}
 @media (max-width: 350px) {
   .header-inner::after { display: none; }
   .land-table { --panel-inset: 5px; font-size: .75rem; }
-  .land-table .register-name { gap: 3px; }
-  .land-table .arms { width: 16px; height: 20px; }
-  .pin-label { flex-direction: column; gap: 1px; padding: 2px 5px; }
 }
 @media (max-width: 335px) {
   .clock-toggle { width: 44px; grid-template-columns: 13px; margin-right: 0; }
@@ -1096,7 +1141,7 @@ svg.flow-arrow[data-dir="up"] .shade { clip-path: inset(-6px -6px 0 -6px); }
   }
   .forecast-flow:has(.export-arrow) .forecast-spoilage::before { box-shadow: var(--lift); }
 }
-.popover:not(.route-crest > .popover), .route-crest > .popover .popover-content { box-shadow: 0 3px 10px rgb(50 40 20 / .2); }
+.popover:not(.route-ribbon > .popover), .route-ribbon > .popover .popover-content { box-shadow: 0 3px 10px rgb(50 40 20 / .2); }
 
 /* Shire header: status over the banner; land and reeve cards under the forecast */
 .shire-scene > .status { position: absolute; right: 12px; bottom: 12px; box-shadow: 0 1px 3px rgb(40 30 10 / .25); }
