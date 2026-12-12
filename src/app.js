@@ -275,22 +275,24 @@ function drawArrow(svg) {
   svg.querySelector('.fill').setAttribute('d', `${line} L${point(0, right + flare)} L${point(0, left - flare)} Z`);
 }
 
-// Down out of the box above, then a square corner and left into the box beside: the shaft runs down the
-// right edge of the drawing and the leg along its bottom, each centred an arrow's width in. The corner
-// curves: inner and outer edges are arcs about one centre, so the shaft keeps its width round the bend.
+// Down out of the box above, splitting at a curve: one branch turns left into the box beside, at its
+// middle, and the other runs on down to the figure below. The shaft runs down the right edge of the
+// drawing, centred an arrow's width in.
 function drawElbow(svg, width, height) {
   const { shaft, head, headLength } = ARROW;
+  const top = svg.getBoundingClientRect().top;
+  const routes = svg.closest('.forecast-flow').querySelector('.forecast-routes').getBoundingClientRect();
+  const curve = 6;
   const x = width - 13;
-  const y = height - 13;
+  const y = Math.min(Math.max((routes.top + routes.bottom) / 2 - top, 32), height - headLength - shaft - curve - 4);
   const flare = Math.min(ARROW.flare, (y - shaft) / 3);
   const n = v => +v.toFixed(2);
-  const inner = 5;
-  const outer = inner + 2 * shaft;
-  const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft - inner)}`
-    + ` A${inner} ${inner} 0 0 1 ${n(x - shaft - inner)} ${n(y - shaft)} L${headLength} ${n(y - shaft)} L${headLength} ${n(y - head)} L0 ${n(y)} L${headLength} ${n(y + head)}`
-    + ` L${headLength} ${n(y + shaft)} L${n(x + shaft - outer)} ${n(y + shaft)}`
-    + ` A${outer} ${outer} 0 0 0 ${n(x + shaft)} ${n(y + shaft - outer)} L${n(x + shaft)} ${n(flare)}`
-    + ` Q${n(x + shaft)} .5 ${n(x + shaft + flare)} .5`;
+  const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft - curve)}`
+    + ` A${curve} ${curve} 0 0 1 ${n(x - shaft - curve)} ${n(y - shaft)} L${headLength} ${n(y - shaft)} L${headLength} ${n(y - head)} L0 ${n(y)} L${headLength} ${n(y + head)}`
+    + ` L${headLength} ${n(y + shaft)} L${n(x - shaft - curve)} ${n(y + shaft)}`
+    + ` A${curve} ${curve} 0 0 1 ${n(x - shaft)} ${n(y + shaft + curve)} L${n(x - shaft)} ${n(height - headLength)}`
+    + ` L${n(x - head)} ${n(height - headLength)} L${n(x)} ${n(height)} L${n(x + head)} ${n(height - headLength)}`
+    + ` L${n(x + shaft)} ${n(height - headLength)} L${n(x + shaft)} ${n(flare)} Q${n(x + shaft)} .5 ${n(x + shaft + flare)} .5`;
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.querySelector('.line').setAttribute('d', line);
   svg.querySelector('.fill').setAttribute('d', `${line} L${n(x + shaft + flare)} 0 L${n(x - shaft - flare)} 0 Z`);
@@ -350,7 +352,7 @@ function forecastPanel(forecast, shire) {
       ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="export-arrow">${flowArrow('left-elbow')}</div>` : ''}
       <p class="forecast-spoilage">Spoilage ${outlook.spoilage.high ? '−' : ''}${range(outlook.spoilage)}</p>
       <div class="forecast-ending"><p>${icon(SEASON_ICONS[forecast.turn % 4])} Expected on-hand at end of ${dateLabel(forecast.turn)}</p>
-        <span><strong>${range(outlook.closing)}</strong> /${range(outlook.closingCapacity)}</span>
+        <span class="ending-figure"><strong>${range(outlook.closing)}</strong> <span class="ending-capacity">/${range(outlook.closingCapacity)}</span></span>
       </div>
     </div>
   </section>`;

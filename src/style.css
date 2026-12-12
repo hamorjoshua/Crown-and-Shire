@@ -436,7 +436,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
    and the surplus box turns into an arrow that runs down and across into the trade routes it is offered to. */
 .surplus-arrow, .export-arrow { display: none; }
 @supports (anchor-name: --a) {
-  .forecast-flow { position: relative; anchor-scope: --routes-box, --export-face; }
+  .forecast-flow { position: relative; anchor-scope: --routes-box, --export-face, --ending-figure; }
   .forecast-demand { anchor-name: --need-box; }
   .surplus-chip { anchor-name: --surplus-face, --export-face; border: 1px solid var(--forecast-line); }
   .surplus-arrow {
@@ -458,9 +458,15 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
     top: calc(anchor(--export-face bottom) - 1px);
     left: calc(anchor(--routes-box right) - var(--arrow-reach));
     right: calc(anchor(--export-face center) - var(--arrow-width) / 2);
-    /* The leg runs across the routes' middle, but always leaves the shaft room to drop first. */
-    bottom: min(anchor(--routes-box center) - var(--arrow-width) / 2, anchor(--export-face bottom) - 44px);
+    bottom: calc(anchor(--ending-figure top) + 3px);
   }
+  /* The season's closing figure sits under the need column, where the surplus arrow comes down to it, with
+     its capacity beneath. */
+  .forecast-flow:has(.export-arrow) .ending-figure {
+    display: flex; flex: none; flex-direction: column; align-items: center; width: 20%; line-height: 1.15;
+  }
+  .forecast-flow:has(.export-arrow) .ending-figure strong { anchor-name: --ending-figure; }
+  .forecast-flow:has(.export-arrow) .ending-capacity { font-size: .85em; color: var(--muted); }
   /* An open note on the surplus lifts the forecast row over the arrow, and keeps inside the panel's right edge. */
   .forecast-equation:has(.surplus-chip):has(.popover:not([hidden])) { z-index: 4; }
   .forecast-equation .trade-balance:has(.surplus-chip) .popover { left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
