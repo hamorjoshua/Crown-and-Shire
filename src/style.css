@@ -171,15 +171,13 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .map-pin { position: absolute; z-index: 3; left: var(--x); top: var(--y); transform: translate(-50%, -50%); border: 0; background: none; padding: 0 5px; display: inline-grid; place-items: center; }
 .map-pin[data-value="thornabbey"] { left: min(var(--x), calc(100% - 3.7rem - var(--space-3))); }
 .pin-label {
-  position: relative; display: flex; align-items: center; gap: 3px; height: 23px; padding: 0 6px 0 2px;
+  position: relative; display: flex; align-items: center; height: 23px; padding: 0 7px;
   color: var(--ink); background: #fff8e9; border: 1px solid #68522c; border-radius: 2px;
   font: 520 clamp(.75rem, 1.15vw, 1rem)/1.1 var(--serif); letter-spacing: -.02em; white-space: nowrap;
 }
 .shire-mark svg { width: 100%; height: 100%; }
-.watch-trade .shire-mark, .road-choice .shire-mark, .blocked-key .shire-mark { width: 18px; height: 18px; }
-.pin-label .shire-mark { width: 16px; height: 19px; align-self: flex-start; margin-top: -1px; }
+.watch-trade .shire-mark, .road-choice .shire-mark { width: 18px; height: 18px; }
 .map-pin.chosen .pin-label { color: var(--surface); background: var(--wine); border-color: #fff3d1; outline: 1px solid #663c25; }
-.map-pin.chosen .shire-mark { filter: drop-shadow(0 1px #fff6d5); }
 .map-pin:hover .pin-label, .map-pin:focus-visible .pin-label { outline: 2px solid #f5de9d; }
 .map-pin:focus-visible { outline-offset: -3px; }
 .pin-risk, .risk-key { display: inline-grid; place-items: center; background: #904838; color: #fff4dd; border: 1px solid #f4dea7; border-radius: 50%; width: 15px; height: 15px; font: 800 10px/1 sans-serif; }
@@ -210,12 +208,11 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .map-closure svg { width: 11px; height: 11px; stroke-width: 2.4; }
 .caravan {
   position: absolute; left: calc(var(--sx) * 1%); top: calc(var(--sy) * 1%); translate: -50% -50%; z-index: 1;
-  display: flex; align-items: center; gap: 1px; height: 17px; padding: 0 4px 0 2px; pointer-events: none;
+  display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; pointer-events: none;
+  font: 650 11px/1 var(--serif);
   background: #ffedbb; border: 1px solid #654423; color: #553813; border-radius: 10px;
   animation: caravan-journey 8s linear infinite; animation-delay: calc(-1.1s * (var(--stagger) + 2));
 }
-.caravan svg { width: 12px; height: 13px; }
-.caravan b { font: 650 11px/1 var(--serif); }
 @keyframes caravan-journey {
   0%, 100% { opacity: 0; }
   18%, 84% { opacity: 1; }
@@ -1113,7 +1110,7 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .shire-strip-button { padding-inline: 3px; }
 }
 @media (max-width: 390px) {
-  .pin-label { font-size: 11px; padding-right: 4px; gap: 2px; }
+  .pin-label { font-size: 11px; padding-inline: 5px; }
   .map-pin { padding-inline: 2px; }
   .land-table .register-name { gap: 3px; }
 }
