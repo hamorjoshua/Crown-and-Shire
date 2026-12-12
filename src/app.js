@@ -233,11 +233,8 @@ function tradeChip(outlook) {
   if (!demand.high && !surplus.high) return '';
   const label = demand.high ? 'Trade demand' : 'Exportable surplus';
   const amount = range(demand.high ? demand : surplus);
-  const details = [];
-  if (demand.high) details.push(`The shire could seek ${range(demand)} grain to reach its trade target of 108% of household need.`);
-  if (surplus.high) details.push(`It could offer ${range(surplus)} grain above its 138% reserve and any grain held by a keeper.`);
   return forecastChip('trade-balance', `${demand.high ? 'Δ' : 'S̸'} ${amount}`, `${label}, ${amount} grain`,
-    details.join(' '), demand.high ? 'demand-chip' : 'surplus-chip');
+    demand.high ? 'Demand' : 'Surplus', demand.high ? 'demand-chip' : 'surplus-chip');
 }
 
 // Every forecast arrow shares one drawing: a flare out of the box it leaves, a straight shaft and a head,
@@ -304,9 +301,21 @@ function observeArrows() {
 }
 
 // Whether supply meets need in every outcome (a check), in none (a cross), or only in some (a question).
+const NEED_MARKS = { secure: ['✓', 'Will meet needs'], short: ['✗', 'Will not meet needs'], 'at-risk': ['?', 'Might not meet needs'] };
 function needMark(risk) {
-  const [mark, label] = { secure: ['✓', 'Need met'], short: ['✗', 'Need not met'], 'at-risk': ['?', 'Need may not be met'] }[risk];
-  return `<span class="need-mark need-${risk}" role="img" aria-label="${label}">${mark}\uFE0E</span>`;
+  return `<span class="need-mark need-${risk}" aria-hidden="true">${NEED_MARKS[risk][0]}\uFE0E</span>`;
+}
+
+// The need figure and its mark open a note on whether supply meets need; the button covers the whole need line.
+function needFigure(need, risk) {
+  const label = NEED_MARKS[risk][1];
+  return `${button('popover', `Need ${need}, ${label.toLowerCase()}`, `<span class="need-figure">${need}${needMark(risk)}</span>`, 'need-trigger', popoverControl('need'))}
+    ${popover('need', label, label)}`;
+}
+
+// A route's import or export as a pill that names itself.
+function routePill(key, mark, label, style) {
+  return `<span class="route-pill-anchor">${button('popover', label, `<b class="${style}">${mark}</b>`, 'route-pill', popoverControl(key))}${popover(key, label, label)}</span>`;
 }
 
 // Spoilage reads as the loss alone, negated outside its parentheses; its note names it.
@@ -345,7 +354,6 @@ function arrangeRoutes(routes) {
 function forecastPanel(forecast, shire) {
   const outlook = forecast.shires[shire.id];
   const hasTrade = outlook.imports.high > 0;
-  const risk = outlook.supplyRisk === 'secure' ? 'Enough grain' : 'Could run short';
   const routes = arrangeRoutes(shireRoutes(state, shire.id));
   // Soft hyphens let these labels break, hyphenated, only on screens too narrow for the whole word.
   const stats = [
@@ -369,8 +377,8 @@ function forecastPanel(forecast, shire) {
         <div class="trade-balance">${tradeChip(outlook)}</div>
         ${!outlook.tradeDemand.high && outlook.tradeSurplus.high ? `<div class="surplus-arrow">${flowArrow('down')}</div>` : ''}
         <span class="demand-arrow" aria-hidden="true">${flowArrow('right')}</span>
-        <div class="forecast-demand"><dl><dt>Need</dt><dd><span class="need-figure">${number(outlook.need)}${needMark(outlook.supplyRisk)}</span></dd></dl>
-          <p class="supply-subtotal"><span class="sr-only">Supply </span>${range(outlook.supply)}<span class="sr-only">: ${risk.toLowerCase()}</span></p>
+        <div class="forecast-demand"><dl><dt>Need</dt><dd>${needFigure(number(outlook.need), outlook.supplyRisk)}</dd></dl>
+          <div class="supply-subtotal">${button('popover', `On-hand subtotal, ${range(outlook.supply)}`, range(outlook.supply), 'subtotal-trigger', popoverControl('subtotal'))}${popover('subtotal', 'On-hand subtotal', 'On-hand subtotal')}</div>
         </div>
       </div>
       <div class="route-band" style="--columns:${routes.length}"><section class="forecast-routes" aria-label="Trade routes">
@@ -379,7 +387,7 @@ function forecastPanel(forecast, shire) {
             const imports = outlook.partners.find(partner => partner.id === id)?.imports;
             const key = `trust-${id}`;
             return `<div class="route-crest">
-              <span class="route-import">${imports?.high ? `<b>+${range(imports)}</b>` : outlook.exportsTo[id] ? `<b class="route-export"><span class="sr-only">Could send </span>${range(outlook.exportsTo[id])}</b>` : ''}</span>
+              <span class="route-import">${imports?.high ? routePill(`import-${id}`, `+${range(imports)}`, 'Import', 'route-imported') : outlook.exportsTo[id] ? routePill(`export-${id}`, range(outlook.exportsTo[id]), 'Export', 'route-export') : ''}</span>
               ${button('popover', `${name} route trust`, `${arms(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
               <span class="route-name">${name}</span>
               ${popover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}

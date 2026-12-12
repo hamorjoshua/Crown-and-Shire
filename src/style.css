@@ -501,7 +501,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
     inset: anchor(top) anchor(right) anchor(bottom) anchor(left); border: 1px solid var(--forecast-line);
   }
   /* An open note on the surplus lifts the forecast row over the arrow, and keeps inside the panel's right edge. */
-  .forecast-equation:has(.surplus-chip):has(.popover:not([hidden])) { z-index: 4; }
+  .forecast-equation:has(.popover:not([hidden])) { z-index: 4; }
   .forecast-equation .trade-balance:has(.surplus-chip) .popover { left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
 }
 /* With a surplus, the routes end flush with the green box, leaving room for the surplus arrow to come in. */
@@ -575,6 +575,24 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 /* Imports in a deeper tan than the routes box, exports in the surplus green, so both read as pills. */
 .route-import b { padding: 1px 5px; border-radius: 8px; background: #e3c998; color: #47432e; }
 .route-import .route-export { background: #bedaac; color: #284936; }
+/* Each pill opens a note beneath it; its target reaches a little past the pill without adding height. */
+.route-pill-anchor { position: relative; display: inline-block; }
+.route-pill { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font: inherit; line-height: inherit; }
+.route-pill::after { content: ''; position: absolute; inset: -6px -4px; }
+.route-pill-anchor .popover, .forecast-demand .popover {
+  z-index: 5; inset-inline: auto; left: 50%; transform: translateX(-50%); width: max-content; max-width: 170px;
+  font: 400 1rem/1.4 "DM Sans Variable", system-ui, sans-serif; letter-spacing: normal;
+}
+.trade-balance .popover { width: max-content; }
+/* The need note and the subtotal note sit at the panel's right edge, so they open leftward. */
+.forecast-demand .popover { left: auto; right: calc(50% - 24px); transform: none; --pointer: calc(100% - 24px) !important; }
+.forecast-demand dl { position: relative; }
+.need-trigger { min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font: inherit; line-height: inherit; }
+/* The whole need line, label and figure, opens the note. */
+.need-trigger::after { content: ''; position: absolute; inset: -6px 0 0; }
+.supply-subtotal { position: relative; }
+.subtotal-trigger { min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font: inherit; line-height: inherit; }
+.subtotal-trigger::after { content: ''; position: absolute; inset: -4px; }
 /* The mark hangs to the right of the need figure, so the figure stays centred. */
 .need-figure { position: relative; }
 .need-mark { position: absolute; left: calc(100% + 3px); top: 50%; translate: 0 -50%; font: 700 .8em/1 system-ui, sans-serif; }
@@ -636,8 +654,8 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   position: absolute; bottom: 100%; left: var(--pointer); width: 13px; height: 7px;
   content: ''; background: #627a63; transform: translateX(-50%); clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
-.route-crest .popover { background: none; border: 0; box-shadow: none; pointer-events: none; }
-.route-crest .popover-content {
+.route-crest > .popover { background: none; border: 0; box-shadow: none; pointer-events: none; }
+.route-crest > .popover .popover-content {
   position: relative; inset-inline-start: clamp(0px, calc(var(--pointer) - 56px), calc(100% - 112px)); width: 112px;
   text-align: center; background: #fbf6e8; border: 1px solid #627a63; border-radius: 4px;
    pointer-events: auto;
