@@ -709,12 +709,13 @@ function selectedShirePanel(forecast) {
   const effects = shireEffects(state, shire.id);
   return `<section class="panel shire-panel">
     <header id="shire-heading" tabindex="-1">
-      <div class="shire-scene">${woodcut(`shires/${info.id}`)}<div class="reeve-vignette">${woodcut(`reeve-vignettes/${info.id}`)}</div></div>
-      <div class="shire-caption"><span class="status ${status.toLowerCase()}"><i></i>${status}</span><h2>${info.terrain}</h2>
-        <p class="reeve-byline"><small>Shire reeve</small><strong>${info.reeve} of ${info.name}</strong></p></div>
+      <h2 class="sr-only">${info.name}</h2>
+      <div class="shire-scene">${woodcut(`shires/${info.id}`)}<div class="reeve-vignette">${woodcut(`reeve-vignettes/${info.id}`)}</div>
+        <span class="status ${status.toLowerCase()}"><i></i>${status}</span></div>
     </header>
     <div class="shire-detail">
       ${forecastPanel(forecast, shire)}
+      ${shireFacts(shire, info)}
       ${localWorks(shire, info)}
       ${initiativePanel()}
       ${reevePanel(shire)}
@@ -723,6 +724,35 @@ function selectedShirePanel(forecast) {
           `<li><strong>${strip(label)}</strong>${expires != null ? `<span>Through ${dateLabel(expires)}</span>` : ''}<p>${strip(detail)}</p></li>`).join('')}</ul>` : ''}
     </div>
   </section>`;
+}
+
+const LAND_NOTES = {
+  highfell: 'A small harvest that frost cuts by 6 grain. The only shire that can build hillside terraces.',
+  greenholt: 'The only site for the royal timber yard.',
+  kingsbridge: 'The richest shire in silver, and the only one bordering all five others. The only site for the royal courthouse.',
+  barleywick: 'The largest harvest in the realm; dry seasons cut it by 9 grain. Can build a drying kiln.',
+  reedmere: 'Floods cost 20 grain and frost 7. Drainage ends flood losses and cuts frost to 2. Can build a drying kiln.',
+  thornabbey: 'The only site for the abbey grain fair, which keeps a share of grain shipped out.',
+};
+
+function reeveDisposition(shire) {
+  const loss = Math.floor(shire.friction / 3);
+  const roads = loss ? `Roads in and out carry ${loss} fewer grain.` : 'Roads run at full capacity.';
+  if (shire.claimant) return ['Backs the rival claimant', roads];
+  if (shire.friction >= 7) return ['Aggrieved', `${roads} Ready to raise a dispute.`];
+  if (shire.friction >= 6) return ['Hostile', roads];
+  if (shire.friction >= 3) return ['Wary', roads];
+  return ['Cooperative', roads];
+}
+
+function shireFacts(shire, info) {
+  const [mood, effect] = reeveDisposition(shire);
+  const toll = !shire.toll ? '' : shire.tollFranchiseUntil > state.turn ? ' Levies a chartered road toll.'
+    : ` Levies a road toll that takes ${shire.toll * 2} grain off each road.`;
+  return `<dl class="shire-facts">
+    <div><dt>Land</dt><dd><strong>${info.terrain}</strong><span>${LAND_NOTES[info.id] ?? ''}</span></dd></div>
+    <div><dt>Shire reeve</dt><dd><strong>${info.reeve} of ${info.name}</strong><span><b>${mood}.</b> ${effect}${toll}</span></dd></div>
+  </dl>`;
 }
 
 const WORK_LABELS = { timber: 'Timber yard', court: 'Court', fair: 'Grain fair', terraces: 'Terraces',

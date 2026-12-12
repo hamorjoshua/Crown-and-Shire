@@ -43,7 +43,7 @@ button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #9d6327
 svg { width: 18px; height: 18px; stroke-width: 1.7; flex: none; vertical-align: middle; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted, .save-indicator, .hearing-links { color: var(--muted); font-size: .85rem; }
-.dateline, .crown-accounts dt, .pace-label, .petition-subject, .reeve-byline small,
+.dateline, .crown-accounts dt, .pace-label, .petition-subject,
 .directives h4, .land-table thead th { font-size: .67rem; line-height: 1.4; letter-spacing: .12em; text-transform: uppercase; font-weight: 750; }
 .header-inner, main { max-width: 1392px; margin: 0 auto; padding-inline: clamp(var(--space-4), 4.6vw, 72px); }
 .header-inner { display: flex; align-items: stretch; min-height: 68px; gap: var(--space-5); }
@@ -215,7 +215,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .petition-paper .testimony { border-bottom: 3px double var(--line); padding-bottom: var(--space-3); }
 .dispatch .testimony { padding-bottom: var(--space-3); }
 
-.petition-subject, .reeve-byline small { color: #795a38; }
+.petition-subject { color: #795a38; }
 .testimony h3, .quiet-court h3, .petition-empty h3 { font: 520 clamp(1.4rem, 2.2vw, 1.9rem)/1.1 var(--serif); letter-spacing: -.045em; margin-top: 3px; }
 .petition-cause { margin: var(--space-3) 0 var(--space-1); }
 .petition-cause p { font: 420 1.07rem/1.48 var(--serif); color: #433e32; }
@@ -301,11 +301,6 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .shire-scene > .woodcut { display: block; width: 100%; height: 100%; object-fit: cover; }
 .reeve-vignette { position: absolute; left: 21%; bottom: 4%; width: 25%; height: 82%; }
 .reeve-vignette .woodcut { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
-.shire-caption { padding: var(--space-2) var(--panel-inset); }
-.shire-caption .status { margin-bottom: var(--space-1); }
-.reeve-byline { margin-top: var(--space-2); }
-.reeve-byline small, .reeve-byline strong { display: block; }
-.reeve-byline strong { font: 530 1.05rem/1.2 var(--serif); }
 /* The forecast reads from the current stores and households down to the trade and season-end balance. */
 .back-button {
   display: inline-flex; align-items: center; gap: 2px; padding: 0;
@@ -1028,3 +1023,14 @@ svg.flow-arrow[data-dir="up"] { clip-path: inset(-6px -6px 0 -6px); }
   .forecast-flow:has(.export-arrow) .forecast-spoilage::before { box-shadow: var(--lift); }
 }
 .popover:not(.route-crest > .popover), .route-crest > .popover .popover-content { box-shadow: 0 3px 10px rgb(50 40 20 / .2); }
+
+/* Shire header: status over the banner; land and reeve facts under the forecast */
+.shire-scene > .status { position: absolute; right: 12px; bottom: 12px; box-shadow: 0 1px 3px rgb(40 30 10 / .25); }
+.shire-facts { max-width: 680px; margin: var(--space-3) auto 0; border: 1px solid #c9bc98; background: #fbf7ea; box-shadow: var(--lift); }
+.shire-facts > div { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+.shire-facts > div + div { border-top: 1px solid #e2d8bd; }
+.shire-facts dt { color: #795a38; font-size: .74rem; font-weight: 700; padding-top: 2px; }
+.shire-facts dd { margin: 0; }
+.shire-facts strong { display: block; font: 530 1rem/1.25 var(--serif); }
+.shire-facts span { display: block; margin-top: 2px; font-size: .82rem; color: #5a513d; }
+.shire-facts span b { font-weight: 700; color: #3f3624; }
