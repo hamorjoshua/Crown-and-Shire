@@ -753,7 +753,7 @@ function shireFacts(shire, info) {
     <section class="fact-card"><h3>Land</h3><strong>${info.terrain}</strong>
       <ul>${(LAND_TRAITS[info.id] ?? []).map(trait => `<li>${trait}</li>`).join('')}</ul></section>
     <section class="fact-card"><h3>Shire reeve</h3><strong>${info.reeve} of ${info.name}</strong>
-      <em>${mood}</em><p>${effect}${toll}</p></section>
+      <div class="reeve-mood"><em>${mood}</em><p>${effect}${toll}</p></div></section>
   </div>`;
 }
 
