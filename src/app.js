@@ -284,7 +284,7 @@ function drawElbow(svg, width, height) {
   const crest = svg.closest('.forecast-flow').querySelector('.route-crest .trust-trigger').getBoundingClientRect();
   const curve = 6;
   const x = width - 13;
-  const y = Math.min(Math.max((crest.top + crest.bottom) / 2 - top, 32), height - headLength - shaft - curve - 4);
+  const y = Math.min(Math.max((crest.top + crest.bottom) / 2 - top, ARROW.flare + shaft + curve + 2), height - headLength - shaft - curve - 4);
   const flare = Math.min(ARROW.flare, (y - shaft) / 3);
   const n = v => +v.toFixed(2);
   const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft - curve)}`
