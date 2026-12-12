@@ -302,12 +302,11 @@ function forecastPanel(forecast, shire) {
         ${hasTrade ? `<span class="trade-operator" aria-hidden="true">+</span>
           <dl class="supply-trade"><dt>Trade</dt><dd>${range(outlook.imports)}</dd></dl>
           <div class="trade-funnel">${flowArrow('up')}</div>` : ''}
-        <p class="supply-subtotal">= ${range(outlook.supply)}</p>
         <div class="harvest-modifiers">${harvestChips(outlook)}</div>
         <div class="trade-balance">${tradeChip(outlook)}</div>
         <span class="demand-arrow" aria-hidden="true">${flowArrow('right')}</span>
         <div class="forecast-demand"><dl><dt>Need</dt><dd>${number(outlook.need)}</dd></dl>
-          <p class="forecast-risk ${outlook.supplyRisk}">${outlook.supplyRisk === 'secure' ? `${icon('check')} ` : ''}${risk}</p>
+          <p class="supply-subtotal"><span class="sr-only">Supply </span>${range(outlook.supply)}<span class="sr-only">: ${risk.toLowerCase()}</span></p>
         </div>
       </div>
       <div class="route-band" style="--columns:${routes.length}"><section class="forecast-routes" aria-label="Trade routes">
