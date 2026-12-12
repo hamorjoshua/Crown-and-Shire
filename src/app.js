@@ -485,7 +485,7 @@ function realmMap(forecast, movements) {
         const status = s.worn?.includes('road') ? 'worn' : s.roadTo ? 'open' : 'building';
         const style = routeStyle(shireInfo(s.id), to);
         const label = `Royal road from ${shireInfo(s.id).name} to ${to.name}, ${status}`;
-        return `<div class="map-trail royal-road ${status}" style="${style}"></div><span class="map-closure road-marker" role="img" aria-label="${label}" title="${label}" style="${style}">${icon(status === 'open' ? 'route' : 'wrench')}</span>`;
+        return `<div class="map-trail royal-road ${status}" style="${style}" role="img" aria-label="${label}"></div>`;
       }).join('')}
       ${mapShire ? forecastPaths(forecast, mapShire) : ''}
       ${blocked.map((route) => {
@@ -501,14 +501,14 @@ function realmMap(forecast, movements) {
         const risk = forecast.shires[info.id].risk;
         return button('map-shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
           `<span class="pin-label">${info.name}${watching && risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
-            ${shire.project ? `<span class="pin-works" aria-hidden="true">${icon('wrench')}</span>` : ''}`,
+            ${shire.project && shire.project.kind !== 'road' ? `<span class="pin-works" aria-hidden="true">${icon('wrench')}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === mapShire ? ' chosen' : ''}`,
           `data-value="${info.id}" aria-pressed="${info.id === mapShire}" style="--x:${info.x}%;--y:${info.y}%" `);
       }).join('')}
     </div>
     <div class="map-key"><span class="map-weather-label">${icon(WEATHER_ICONS[state.weather])} ${weatherName(state.weather)}</span>
       ${watching && hasRisk ? '<span><b class="risk-key">!</b> Grain at risk</span>' : ''}
-      ${royalRoads.length ? `<span>${icon('route')} Royal road · ${icon('wrench')} Building or worn</span>` : ''}
+      ${royalRoads.length ? `<span><i class="royal-road open"></i>Royal road</span><span><i class="royal-road building"></i>Road under construction</span><span><i class="royal-road worn"></i>Worn road</span>` : ''}
       ${movements.length ? '<span><i class="key-trade"></i> Grain moved</span>' : ''}
       ${forecast.shires[mapShire]?.partners.length ? '<span><i class="key-forecast"></i> Possible route</span>' : ''}
       ${blocked.map(({ name, embargo }) => `<span><i class="key-blocked"></i> ${name} road closed for ${embargo} ${embargo === 1 ? 'season' : 'seasons'}</span>`).join('')}
