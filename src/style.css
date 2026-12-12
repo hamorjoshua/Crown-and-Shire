@@ -467,7 +467,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   }
   .forecast-flow:has(.export-arrow) .ending-figure strong { anchor-name: --ending-figure; }
   .forecast-flow:has(.export-arrow) .ending-capacity { font-size: .85em; color: var(--muted); }
-  /* Spoilage is taken on the way down, so it is a box on the arrow, in its colour, sharing its outline the way
+  /* Spoilage is taken on the way down, so it is a box on the arrow in its own colour, sharing its outline the way
      the trade balance shares the trade arrow's: its border is drawn beneath the arrow, its face above. */
   .forecast-flow:has(.export-arrow) .forecast-spoilage {
     position: relative; display: flex; justify-content: center; width: 20%; margin: 6px 0 14px 80%;
@@ -475,7 +475,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   }
   .forecast-flow:has(.export-arrow) .spoilage-face {
     position: relative; z-index: 4; display: grid; justify-items: center; anchor-name: --spoilage-face;
-    padding: 3px 5px; border: 1px solid transparent; background: #bedaac padding-box; color: #284936;
+    padding: 3px 5px; border: 1px solid transparent; background: #eee8d5 padding-box; color: #5d5a4b;
     font: 650 clamp(.62rem, 2.6vw, .83rem)/1.15 var(--serif); white-space: nowrap;
   }
   .forecast-flow:has(.export-arrow) .spoilage-label { font: 400 .85em/1.2 var(--sans, system-ui), sans-serif; }

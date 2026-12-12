@@ -40,7 +40,8 @@ export function forecastSeason(state) {
       tradeDemand: spread(reports.map(report => Math.max(0, -report.tradeBalance))),
       tradeSurplus: spread(reports.map(report => Math.max(0, report.tradeBalance))),
       exports: spread(reports.map((report) => report.sent)),
-      supply: { low: shire.grain + harvest.low + imports.low, high: shire.grain + harvest.high + imports.high },
+      // The worst and best totals that can actually happen: a poor harvest draws larger imports.
+      supply: available,
       supplyRisk: available.high < need ? 'short' : available.low < need ? 'at-risk' : 'secure',
       spoilage: spread(reports.map((report) => report.loss)),
       closing: spread(reports.map((report) => report.closing)),
