@@ -811,10 +811,12 @@ function selectedShirePanel(forecast) {
   const info = shireInfo(selectedShire);
   const status = shireStatus(shire);
   const effects = shireEffects(state, shire.id);
+  const season = SEASONS[state.turn % SEASONS.length].toLowerCase();
+  const landscape = season === 'summer' ? info.id : `${info.id}-${season}`;
   return `<section class="panel shire-panel">
     <header id="shire-heading" tabindex="-1">
       <h2 class="sr-only">${info.name}</h2>
-      <div class="shire-scene">${woodcut(`shires/${info.id}`)}<div class="reeve-vignette">${woodcut(`reeve-vignettes/${info.id}`)}</div>
+      <div class="shire-scene">${woodcut(`shires/${landscape}`)}<div class="reeve-vignette">${woodcut(`reeve-vignettes/${info.id}`)}</div>
         <span class="status ${status.toLowerCase()}"><i></i>${status}</span></div>
     </header>
     <div class="shire-detail">
