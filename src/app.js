@@ -276,16 +276,20 @@ function drawArrow(svg) {
 }
 
 // Down out of the box above, then a square corner and left into the box beside: the shaft runs down the
-// right edge of the drawing and the leg along its bottom, each centred an arrow's width in.
+// right edge of the drawing and the leg along its bottom, each centred an arrow's width in. The corner
+// curves: inner and outer edges are arcs about one centre, so the shaft keeps its width round the bend.
 function drawElbow(svg, width, height) {
   const { shaft, head, headLength } = ARROW;
   const x = width - 13;
   const y = height - 13;
   const flare = Math.min(ARROW.flare, (y - shaft) / 3);
   const n = v => +v.toFixed(2);
-  const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft)}`
-    + ` L${headLength} ${n(y - shaft)} L${headLength} ${n(y - head)} L0 ${n(y)} L${headLength} ${n(y + head)}`
-    + ` L${headLength} ${n(y + shaft)} L${n(x + shaft)} ${n(y + shaft)} L${n(x + shaft)} ${n(flare)}`
+  const inner = 5;
+  const outer = inner + 2 * shaft;
+  const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft - inner)}`
+    + ` A${inner} ${inner} 0 0 1 ${n(x - shaft - inner)} ${n(y - shaft)} L${headLength} ${n(y - shaft)} L${headLength} ${n(y - head)} L0 ${n(y)} L${headLength} ${n(y + head)}`
+    + ` L${headLength} ${n(y + shaft)} L${n(x + shaft - outer)} ${n(y + shaft)}`
+    + ` A${outer} ${outer} 0 0 0 ${n(x + shaft)} ${n(y + shaft - outer)} L${n(x + shaft)} ${n(flare)}`
     + ` Q${n(x + shaft)} .5 ${n(x + shaft + flare)} .5`;
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.querySelector('.line').setAttribute('d', line);
