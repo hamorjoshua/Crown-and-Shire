@@ -362,7 +362,7 @@ function forecastPanel(forecast, shire) {
       <div class="forecast-equation">
         <dl class="supply-opening"><dt>On-hand</dt><dd>${number(outlook.opening)}</dd></dl>
         <span class="supply-operator" aria-hidden="true">+</span>
-        <dl class="supply-harvest"><dt>Harvest ${forecast.wetPossible ? `<span role="img" aria-label="Wet harvest possible">${icon('cloud-rain')}</span>` : ''}</dt><dd>${range(outlook.harvest)}</dd></dl>
+        <dl class="supply-harvest"><dt>Harvest ${forecast.wetPossible ? `<span class="wet-anchor">${button('popover', 'A wet season', icon('cloud-rain'), 'wet-trigger', popoverControl('wet-season'))}${popover('wet-season', 'A wet season', '<p>A wet season</p>')}</span>` : ''}</dt><dd>${range(outlook.harvest)}</dd></dl>
         ${hasTrade ? `<span class="trade-operator" aria-hidden="true">+</span>
           <dl class="supply-trade"><dt>Trade</dt><dd>${range(outlook.imports)}</dd></dl>
           <div class="trade-funnel">${flowArrow('up')}</div>` : ''}

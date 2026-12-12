@@ -385,7 +385,13 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .forecast-equation dd, .supply-operator, .trade-operator {
   font: 600 clamp(.93rem, 3.8vw, 1.46rem)/1.25 var(--serif); white-space: nowrap;
 }
-.supply-harvest svg { width: 13px; height: 13px; }
+/* The rain cloud is a button that opens its note. It is exactly the icon's size and middle-aligned, as the icon
+   was alone; an invisible margin round it makes it easier to tap without taking any room. */
+.supply-harvest svg { display: block; width: 13px; height: 13px; }
+.wet-anchor { position: relative; }
+.wet-trigger { position: relative; min-width: 0; min-height: 0; width: 13px; height: 13px; padding: 0; border: 0; background: none; vertical-align: middle; }
+.wet-trigger::after { content: ''; position: absolute; inset: -8px; }
+.wet-anchor .popover { z-index: 2; inset-inline: auto; left: 50%; transform: translateX(-50%); width: max-content; max-width: 170px; }
 /* Each plus sits at the midpoint of the gap between the figures it joins, whatever their widths. */
 .supply-opening dd { anchor-name: --opening-figure; }
 .supply-harvest dd { anchor-name: --harvest-figure; }
