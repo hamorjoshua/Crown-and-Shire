@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import royalArms from './art/ornaments/royal-arms.webp?url';
 import { charge, print, woodcut } from './illustrations.js';
 import {
-  LOW_AUTHORITY, REPAIR_AGE, workTerms, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
+  LOW_AUTHORITY, REPAIR_AGE, workTerms, goodCommons, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
   claimantRequest, petitionMemory, newRealm, number, petitionDetails, rule, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { forecastSeason, summarizeAbsence } from './observatory.js';
@@ -1015,21 +1015,33 @@ function grainWarning(risk) {
   </svg>`;
 }
 
+function commonsCell(id, name, plots, good, display = plots) {
+  const key = `commons-${id}`;
+  const detail = `${plots} common ${plots === 1 ? 'plot' : 'plots'} left, ${good} with good soil.`;
+  return `<td class="commons"><div class="commons-anchor">
+    ${button('popover', `${name}, ${plots} common plots left. Show soil quality`, display, 'commons-trigger', popoverControl(key))}
+    ${popover(key, `${name} commons`, detail)}
+  </div></td>`;
+}
+
 function realmLedger(forecast) {
   const { grain, homes } = gameStats(state);
   let totalCapacity = 0;
   let totalCommons = 0;
+  let totalGood = 0;
   const rows = state.shires.map(shire => {
     const capacity = householdCapacity(shire);
     const commons = remainingCommons(shire);
     totalCapacity += capacity;
     totalCommons += commons;
+    const good = goodCommons(shire);
+    totalGood += good;
     const { risk } = forecast.shires[shire.id];
     const classes = [commons === 0 && 'strained', shire.id === mapShire && 'map-chosen'].filter(Boolean).join(' ');
     return `<tr${classes ? ` class="${classes}"` : ''}>
       <th scope="row">${button('shire', '', `${shireMiniature(shire.id)}<span>${shireInfo(shire.id).name}</span>`,
         'register-name', `data-value="${shire.id}"`)}</th>
-      <td class="commons">${commons === 0 ? 'Strained' : commons}</td>
+      ${commonsCell(shire.id, shireInfo(shire.id).name, commons, good, commons === 0 ? 'Strained' : commons)}
       <td>${shire.homes}<span class="of">/${capacity}</span></td>
       <td class="stock" aria-label="${shire.grain} grain on hand. ${FORECAST_LABELS[risk]} next season."><span class="grain-count">${shire.grain}${grainWarning(risk)}</span></td>
     </tr>`;
@@ -1037,7 +1049,7 @@ function realmLedger(forecast) {
   return `<table class="land-table" aria-label="Realm ledger">
     <thead><tr><th scope="col">Shire</th><th scope="col" class="commons">Commons left</th><th scope="col">Homes</th><th scope="col">Grain</th></tr></thead>
     <tbody>${rows.join('')}</tbody>
-    <tfoot><tr><th scope="row">Realm</th><td class="commons">${totalCommons}</td><td>${homes}<span class="of">/${totalCapacity}</span></td><td>${number(grain)}</td></tr></tfoot>
+    <tfoot><tr><th scope="row">Realm</th>${commonsCell('realm', 'Realm', totalCommons, totalGood)}<td>${homes}<span class="of">/${totalCapacity}</span></td><td>${number(grain)}</td></tr></tfoot>
   </table>`;
 }
 

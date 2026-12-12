@@ -316,12 +316,14 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .land-table thead th { height: 28px; font-size: clamp(9px, 2.46vw, 11px); letter-spacing: .045em; }
 .land-table tbody tr { position: relative; border-bottom: 1px solid var(--hairline); }
 .land-table .register-name { justify-content: start; gap: 7px; padding: 0; color: var(--ink); font: 520 1rem/1.1 var(--serif); }
-/* Stretch the name button's hit area across the row without losing table semantics. */
-.land-table .register-name::after { content: ''; position: absolute; inset: 0; }
-/* Hover only where there is a pointer (a tapped row would stay lit on a phone), and keyboard focus only when
-   shown, so a row is not left lit on returning from its shire's page. */
-@media (hover: hover) { .land-table tbody tr:hover { background: var(--band); } }
-.land-table tbody tr:has(.register-name:focus-visible) { background: var(--band); }
+.land-table .register-name { padding-block: 4px; }
+.commons-anchor { position: relative; display: inline-block; }
+.commons-trigger { padding: 5px 2px; border: 0; background: transparent; font: inherit; color: inherit; }
+.commons-trigger:hover { text-decoration: underline; }
+.commons-anchor .popover {
+  inset-inline: auto; left: 50%; transform: translateX(-50%); width: max-content;
+  max-width: min(170px, 45vw); white-space: normal; font-weight: 400;
+}
 /* The shire picked on the map. */
 .land-table tbody tr.map-chosen { background-color: #f5e6ce; box-shadow: inset 3px 0 var(--wine); }
 .map-chosen .register-name { color: var(--wine); }
