@@ -435,6 +435,8 @@ function forecastPanel(forecast, shire) {
   // A surplus with no trade demand is offered down an arrow into the routes and on to the season's close.
   const exporting = !outlook.tradeDemand.high && outlook.tradeSurplus.high > 0;
   const routes = arrangeRoutes(shireRoutes(state, shire.id));
+  // Five routes are too many for one row on a phone, so they stand three over two.
+  const twoRows = routes.length > 4;
   // Soft hyphens let these labels break, hyphenated, only on screens too narrow for the whole word.
   const stats = [
     ['Grain <span class="nowrap">on-hand</span>', shire.grain, grainCapacity(shire)],
@@ -461,8 +463,8 @@ function forecastPanel(forecast, shire) {
           <div class="supply-subtotal">${button('popover', `On-hand subtotal, ${range(outlook.supply)}`, range(outlook.supply), 'subtotal-trigger', popoverControl('subtotal'))}${popover('subtotal', 'On-hand subtotal', 'On-hand subtotal')}</div>
         </div>
       </div>
-      <div class="route-band" style="--columns:${routes.length}"><section class="forecast-routes" aria-label="Trade routes">
-        <div class="route-ribbons">
+      <div class="route-band" style="--columns:${twoRows ? 3 : routes.length}"><section class="forecast-routes" aria-label="Trade routes">
+        <div class="route-ribbons${twoRows ? ' two-rows' : ''}">
           ${routes.map(({ id, name, trust }, column) => {
             const imports = outlook.partners.find(partner => partner.id === id)?.imports;
             const key = `trust-${id}`;
@@ -470,7 +472,7 @@ function forecastPanel(forecast, shire) {
               <span class="route-import">${imports?.high ? routePill(`import-${id}`, `+${range(imports)}`, 'Import', 'route-imported') : outlook.exportsTo[id] ? routePill(`export-${id}`, range(outlook.exportsTo[id]), 'Export', 'route-export') : ''}</span>
               ${button('popover', `${name} route trust`, `${shireRibbon(id)}${verticalFill(trust, 5)}`, 'trust-trigger', popoverControl(key))}
               <span class="route-name">${name}</span>
-              ${popover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, column, routes.length)}
+              ${popover(key, `${name} route trust`, `<p>${trust}/5 trust</p>`, twoRows ? 0 : column, twoRows ? 1 : routes.length)}
             </div>`;
           }).join('')}
         </div>

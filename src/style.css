@@ -689,9 +689,7 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
 .trade-funnel { position: absolute; z-index: 1; left: 63.6%; translate: -50% 0; width: var(--arrow-width); top: calc(var(--sum-drop) + 12px + clamp(.63rem, 2.65vw, .88rem) * 1.22 + clamp(.93rem, 3.8vw, 1.46rem) * 1.25); bottom: calc(-1 * var(--route-gap) - 1px); fill: var(--trade); --forecast-line: var(--trade-line); }
 .trade-funnel svg { width: 100%; height: 100%; }
 .route-band {
-  --route-width: min(100%, calc(var(--columns) * clamp(53px, 15vw, 77px) + 8px));
-  /* With four routes or fewer there is room to spare, so each gets a wider share. */
-  &:not([style*="--columns:5"]) { --route-width: min(100%, calc(var(--columns) * clamp(62px, 18vw, 92px) + 8px)); }
+  --route-width: min(100%, calc(var(--columns) * clamp(62px, 18vw, 92px) + 8px));
   display: flex;
 }
 .forecast-routes {
@@ -709,6 +707,18 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
    so no browser can open space above the pills; with no figures it closes. Shifted sideways by centreRoutes. */
 .route-ribbons { grid-template-rows: calc(.69rem * 1.4) 44px auto; }
 .route-ribbons:not(:has(.route-import b)) { grid-template-rows: 0 44px auto; }
+/* Five routes stand three over two: each ribbon takes two of six half-columns, so the lower pair sits centred
+   beneath the gaps of the three above, with a 6px row between. */
+.route-ribbons.two-rows {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: calc(.69rem * 1.4) 44px auto 6px calc(.69rem * 1.4) 44px auto;
+  &:not(:has(.route-import b)) { grid-template-rows: 0 44px auto 6px 0 44px auto; }
+  > .route-ribbon { grid-column: span 2; grid-row: 1 / span 3; position: relative; }
+  > .route-ribbon:nth-child(n + 4) { grid-row: 5 / span 3; }
+  > .route-ribbon:nth-child(4) { grid-column: 2 / span 2; }
+  /* Each trust note hangs from its own ribbon rather than from the whole box. */
+  > .route-ribbon > .popover .popover-content { inset-inline-start: calc(50% - 56px); }
+}
 .route-ribbon { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: baseline; text-align: center; }
 .route-ribbon > .trust-trigger { align-self: center; }
 .route-import { font-size: .69rem; }
@@ -759,8 +769,6 @@ svg.flow-arrow { display: block; overflow: visible; pointer-events: none; stroke
   background: linear-gradient(to top, #426579 var(--fill), #faf9ef var(--fill));
 }
 .route-name { font-weight: 500; letter-spacing: -.012em; color: var(--trade-ink); white-space: nowrap; font-size: clamp(.63rem, 2.46vw, .85rem); line-height: 1.1; overflow-wrap: anywhere; }
-/* Five names share a narrow row, so on small screens they run a touch smaller and tighter. */
-[style*="--columns:5"] .route-name { font-size: clamp(.56rem, 2.3vw, .85rem); }
 .forecast-ending { padding-top: 6px; font-size: clamp(.72rem, 2.85vw, .91rem); }
 /* Without a surplus arrow to ride, spoilage opens the season's closing row, at its left end. */
 .forecast-ending .forecast-spoilage { margin-right: auto; }
