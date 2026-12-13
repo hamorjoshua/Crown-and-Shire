@@ -347,10 +347,35 @@ function placeExport(flow) {
   set('--export-right', right - centre);
 }
 
+// The stat boxes fit their contents, so on a narrow screen Grain and Contentment can meet. They are then nudged
+// apart to leave a small gap, Grain no further left than the panel's edge, and each arrow is moved back by the
+// same amount so it still drops onto the middle of the figure below, off the middle of its own box.
+const STAT_GAP = 8;
+function separateStats(row) {
+  const [grain, content] = row.children;
+  if (!content) return;
+  for (const box of [grain, content]) box.style.removeProperty('--shift');
+  const a = grain.getBoundingClientRect();
+  const b = content.getBoundingClientRect();
+  const need = STAT_GAP - (b.left - a.right);
+  if (need <= 0) return;
+  const room = Math.max(0, a.left - row.closest('.shire-forecast').getBoundingClientRect().left);
+  const left = Math.min(need / 2, room);
+  grain.style.setProperty('--shift', `${-left.toFixed(1)}px`);
+  content.style.setProperty('--shift', `${(need - left).toFixed(1)}px`);
+}
+
 const arrowObserver = new ResizeObserver(entries => entries.forEach(({ target }) => drawArrow(target)));
 const routesObserver = new ResizeObserver(entries => entries.forEach(({ target }) => centreRoutes(target)));
 const exportObserver = new ResizeObserver(entries => entries.forEach(({ target }) => placeExport(target.closest('.forecast-flow'))));
+const statsObserver = new ResizeObserver(entries => entries.forEach(({ target }) => separateStats(target.closest('.local-stats'))));
 function observeArrows() {
+  statsObserver.disconnect();
+  app.querySelectorAll('.local-stats').forEach(row => {
+    separateStats(row);
+    statsObserver.observe(row);
+    [...row.children].forEach(box => statsObserver.observe(box));
+  });
   app.querySelectorAll('.forecast-flow').forEach(placeExport);
   arrowObserver.disconnect();
   app.querySelectorAll('svg.flow-arrow').forEach(svg => arrowObserver.observe(svg));
@@ -366,6 +391,7 @@ function observeArrows() {
 }
 window.addEventListener('load', () => app.querySelectorAll('.forecast-flow').forEach(placeExport));
 document.fonts?.ready.then(() => {
+  app.querySelectorAll('.local-stats').forEach(separateStats);
   app.querySelectorAll('.forecast-routes').forEach(centreRoutes);
   app.querySelectorAll('.forecast-flow').forEach(placeExport);
 });
