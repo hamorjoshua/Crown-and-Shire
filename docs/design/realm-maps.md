@@ -35,7 +35,7 @@ The lake crossings and the pass are listed in the realm's file (`LAKE_CROSSINGS`
 
 [Spring](../../src/art/maps/march-spring.webp) · [Summer](../../src/art/maps/march-summer.webp) · [Autumn](../../src/art/maps/march-autumn.webp) · [Winter](../../src/art/maps/march-winter.webp)
 
-A walled keep and the shires outside it.
+A walled keep and the shires outside it. From the same hillside viewpoint as the Vale, the player looks past the kilns and ferry in the foreground to the upstream ford, Gatewick and the keep.
 
 - **Rook Keep**, **Gatewick** and **Peargarth** stand inside the walls and all border each other.
 - **Chalkford**, **Westlea** and **Kilnfield** lie outside, across the River Rook, linked to each other by road. Raiders come from the west, and these fields are burned.
