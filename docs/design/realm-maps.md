@@ -10,7 +10,7 @@ The original March diagram calls its market Bellmarket. Its in-game name is Gate
 
 [Spring](../../src/art/maps/north-spring.webp) · [Summer](../../src/art/maps/north-summer.webp) · [Autumn](../../src/art/maps/north-autumn.webp) · [Winter](../../src/art/maps/north-winter.webp)
 
-A lake that the seasons open and close.
+A lake that the seasons open and close. All four views use the elevated hillside perspective of the original Vale map. From the southern shore, the player looks down across the roofs and landings to Bellness and the far uplands.
 
 - **Bellness**, the seat, stands on a peninsula in the middle. It borders four shires, all across the lake: Tarnfoot, Larchbank, Sillwick and Birchfold. The crossings are ice roads in a deep freeze and boats in summer, and impassable in the thaw.
 - The other shires are linked by a road around the shore, the long way round.
