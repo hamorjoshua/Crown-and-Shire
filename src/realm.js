@@ -293,7 +293,7 @@ export function shireEffects(state, id) {
 export function newRealm(now = Date.now(), seed = 614831) {
   return {
     version: 1, savedAt: now, turn: 0, seed, silver: 124, legitimacy: 72,
-    weather: 'rain', routes: {}, embargoes: {}, policy: 'customary', nextPolicy: 'customary', speed: 1, elapsed: 0,
+    weather: 'rain', routes: {}, embargoes: {}, policy: 'customary', nextPolicy: 'customary', speed: 0, resumeSpeed: 1, elapsed: 0,
     awayEnabled: true, awayElapsed: 0,
     shires: SHIRES.map(({ id }, index) => {
       const [homes, grain, contentment, friction] = INITIAL[index];

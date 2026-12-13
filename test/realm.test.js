@@ -99,8 +99,8 @@ test('partial stewardship carries across absences and a separate toggle opts out
   const { awayEnabled, awayElapsed, ...legacy } = initial;
   assert.equal(catchUp({ ...legacy, speed: 0 }, AWAY_BLOCK_MS).state.awayEnabled, false);
   assert.equal(catchUp({ ...legacy, speed: 0 }, AWAY_BLOCK_MS).gains.blocks, 0);
-  assert.equal(catchUp(legacy, AWAY_BLOCK_MS).state.awayEnabled, true);
-  assert.equal(catchUp(legacy, AWAY_BLOCK_MS).gains.blocks, 1);
+  assert.equal(catchUp({ ...legacy, speed: 1 }, AWAY_BLOCK_MS).state.awayEnabled, true);
+  assert.equal(catchUp({ ...legacy, speed: 1 }, AWAY_BLOCK_MS).gains.blocks, 1);
 });
 
 test('stewardship is capped per absence and cannot refill a spent seasonal allowance', () => {

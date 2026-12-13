@@ -44,6 +44,8 @@ try {
     state = realm;
     journal = liveReceipts(decisionJournal, realm.turn, Date.now()).length ? decisionJournal : null;
     if (!document.hidden) applyAway(Date.now());
+    // The game always opens paused; Resume returns to the speed it was left at.
+    if (state.speed) state = { ...state, resumeSpeed: state.speed, speed: 0 };
     // Check the restored realm can take the same simulation path the opening view uses.
     forecastSeason(state);
   }
