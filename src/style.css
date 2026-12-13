@@ -188,9 +188,23 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .realm-map.season-spring { background-image: url('./art/maps/realm-spring.webp'); }
 .realm-map.season-autumn { background-image: url('./art/maps/realm-autumn.webp'); }
 .realm-map.season-winter { background-image: url('./art/maps/realm-winter.webp'); }
-/* A realm without its painted map yet shows bare parchment. A finished realm adds its own four rules, e.g.
-   .realm-map.realm-north.season-winter { background-image: url('./art/maps/north-winter.webp'); } */
 .realm-map:not(.realm-vale) { background-image: none; }
+/* Keep the painted landmarks and percentage-based pins registered across map views. */
+.board-panel .realm-map:is(.realm-north, .realm-march) {
+  aspect-ratio: 2;
+  max-height: none;
+  background-size: 100% 100%;
+}
+.realm-map:is(.realm-north, .realm-march)::before { content: none; }
+.realm-map:is(.realm-north, .realm-march) .pin-label { align-self: end; }
+.realm-map.realm-north.season-spring { background-image: url('./art/maps/north-spring.webp'); }
+.realm-map.realm-north.season-summer { background-image: url('./art/maps/north-summer.webp'); }
+.realm-map.realm-north.season-autumn { background-image: url('./art/maps/north-autumn.webp'); }
+.realm-map.realm-north.season-winter { background-image: url('./art/maps/north-winter.webp'); }
+.realm-map.realm-march.season-spring { background-image: url('./art/maps/march-spring.webp'); }
+.realm-map.realm-march.season-summer { background-image: url('./art/maps/march-summer.webp'); }
+.realm-map.realm-march.season-autumn { background-image: url('./art/maps/march-autumn.webp'); }
+.realm-map.realm-march.season-winter { background-image: url('./art/maps/march-winter.webp'); }
 /* Art a realm has not supplied yet (see illustrations.js) keeps its place as a labelled blank. */
 .art-missing { display: block; min-width: 24px; min-height: 24px; aspect-ratio: 1; background: repeating-linear-gradient(45deg, #e9dfc8 0 6px, #f3ecdb 6px 12px); border: 1px dashed #b9a57f; }
 .realm-map::before { content: ''; position: absolute; z-index: 2; inset: 6px; border: 1px solid #6b553762; outline: 1px solid #fbebc36b; pointer-events: none; }
