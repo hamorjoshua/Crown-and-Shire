@@ -172,31 +172,15 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .shire-strip-button[aria-current]::after {
   content: ''; position: absolute; bottom: 0; inset-inline: 8%; height: 2px; background: currentColor;
 }
-/* Reserve space for both headers and the ledger. The map needs at least
-   202px to separate the 44px pin targets at 22% and 44% of its height. */
-.realm-overview .realm-map {
-  --reserved-height: 530px;
-  /* Allow for the illustrated index and a single line of map keys. */
-  max-height: max(202px, calc(100svh - var(--reserved-height) - var(--shire-strip-height) - 30px - env(safe-area-inset-top)));
-  background-size: cover;
-}
 .attention-list .disclosure { border-top: none; }
 .attention-list .disclosure-button { padding-inline: var(--panel-inset); }
 .attention-list .disclosure-body { padding: 0; background: var(--ground); }
 .attention-list .attention-link span { flex: 2; }
-.realm-map { position: relative; width: 100%; aspect-ratio: 1.65; isolation: isolate; overflow: hidden; container-type: size; background: #d0bf88 url('/realm.webp') center 54% / 100% 100% no-repeat; }
+.realm-map { position: relative; width: 100%; aspect-ratio: 2; isolation: isolate; overflow: hidden; container-type: size; background: #d0bf88 url('/realm.webp') center / 100% 100% no-repeat; }
 .realm-map.season-spring { background-image: url('./art/maps/realm-spring.webp'); }
 .realm-map.season-autumn { background-image: url('./art/maps/realm-autumn.webp'); }
 .realm-map.season-winter { background-image: url('./art/maps/realm-winter.webp'); }
 .realm-map:not(.realm-vale) { background-image: none; }
-/* Keep the painted landmarks and percentage-based pins registered across map views. */
-.board-panel .realm-map:is(.realm-north, .realm-march) {
-  aspect-ratio: 2;
-  max-height: none;
-  background-size: 100% 100%;
-}
-.realm-map:is(.realm-north, .realm-march)::before { content: none; }
-.realm-map:is(.realm-north, .realm-march) .pin-label { align-self: end; }
 .realm-map.realm-north.season-spring { background-image: url('./art/maps/north-spring.webp'); }
 .realm-map.realm-north.season-summer { background-image: url('./art/maps/north-summer.webp'); }
 .realm-map.realm-north.season-autumn { background-image: url('./art/maps/north-autumn.webp'); }
@@ -207,11 +191,10 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .realm-map.realm-march.season-winter { background-image: url('./art/maps/march-winter.webp'); }
 /* Art a realm has not supplied yet (see illustrations.js) keeps its place as a labelled blank. */
 .art-missing { display: block; min-width: 24px; min-height: 24px; aspect-ratio: 1; background: repeating-linear-gradient(45deg, #e9dfc8 0 6px, #f3ecdb 6px 12px); border: 1px dashed #b9a57f; }
-.realm-map::before { content: ''; position: absolute; z-index: 2; inset: 6px; border: 1px solid #6b553762; outline: 1px solid #fbebc36b; pointer-events: none; }
 .map-pin { position: absolute; z-index: 3; left: var(--x); top: var(--y); transform: translate(-50%, -50%); border: 0; background: none; padding: 0 5px; display: inline-grid; place-items: center; }
 .map-pin[data-value="thornabbey"] { left: min(var(--x), calc(100% - 3.7rem - var(--space-3))); }
 .pin-label {
-  position: relative; display: flex; align-items: center; height: 23px; padding: 0 7px;
+  align-self: end; position: relative; display: flex; align-items: center; height: 23px; padding: 0 7px;
   color: var(--ink); background: #fff8e9; border: 1px solid #68522c; border-radius: 2px;
   font: 520 clamp(.75rem, 1.15vw, 1rem)/1.1 var(--serif); letter-spacing: -.02em; white-space: nowrap;
 }
@@ -1012,7 +995,6 @@ button.primary, .watch-button.chosen, .away-toggle[aria-pressed="true"] { backgr
 @media (hover: hover) { button.primary:hover { background: #793722; } }
 @media (hover: hover) { .setting-button:enabled:hover, .watch-button:hover, .small-button:hover { background: var(--band); color: var(--ink); } }
 button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #805221; outline-offset: -3px; }
-.realm-map::before { inset: 5px; border: 1px solid #51432b85; outline: 1px solid #fcf3dcaa; }
 .status { padding: 2px 6px; border: 1px solid #a49b7d; color: #57482e; background: #ebe4ce; white-space: nowrap; }
 .status i { border-radius: 0; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
 .status.thriving { background: #e0e8d2; border-color: #91a081; }
@@ -1057,7 +1039,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .header-inner { gap: var(--space-3); }
   .nav-button { padding-inline: var(--space-2); }
   .watch-grid { grid-template-columns: minmax(0, 1.65fr) minmax(255px, 1fr); }
-  .realm-map { aspect-ratio: 1.38; }
 }
 @media (min-width: 801px) and (max-width: 1240px) {
   .masthead {
@@ -1072,10 +1053,8 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .crown-accounts dt { font-size: .8rem; }
   .clock { min-width: 336px; border: 0; padding: 0; }
   .back-button { margin-right: auto; }
-  .realm-overview .realm-map { --reserved-height: 548px; }
 }
 @media (max-width: 850px) {
-  .realm-overview .realm-map { --reserved-height: calc(552px + var(--mobile-nav-height)); }
   .header-inner { padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right)); }
   .header-inner { min-height: 64px; }
   .wordmark { gap: var(--space-2); font-size: 1.38rem; }
@@ -1111,10 +1090,8 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .clock { min-width: 0; grid-column: 1 / -1; gap: var(--space-1); padding: 0; border: 0; border-top: 1px solid var(--hairline); }
   .back-button { margin-right: auto; }
   .realm-business, .watch-grid, .petition-grid, .council-grid { grid-template-columns: minmax(0, 1fr); }
-  .realm-map { aspect-ratio: 1.4; }
   .treasury-change .popover { left: auto; right: 0; transform: none; }
   .treasury-change .popover::before { left: calc(100% - 22px); }
-  .watch-grid .realm-map { aspect-ratio: 1.2; }
   .panel h2 { font-size: 1.22rem; }
   .watch-button svg { width: 16px; }
   .pin-label { font-size: .76rem; }
@@ -1139,7 +1116,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .treasury-delta { width: 100%; }
   .treasury-delta::after { inset: -12px -7px; }
   .treasury-change .popover { margin-top: 12px; }
-  .realm-overview .realm-map { --reserved-height: calc(524px + var(--mobile-nav-height)); }
   .land-table { --panel-inset: clamp(7px, 2.8vw, 14px); font-size: clamp(.78rem, 3.6vw, .95rem); }
   .land-table thead th {
     font-size: clamp(10px, 2.72vw, 11.8px); font-weight: 675; line-height: 1.12;
