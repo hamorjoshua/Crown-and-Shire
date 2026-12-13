@@ -129,6 +129,7 @@ Art is looked up by shire id, so a realm's files sit beside the vale's in the sa
 The realm also needs these:
 
 - **A map for each season.** Add four rules in `src/style.css` beside the vale's, e.g. `.realm-map.realm-north.season-winter { background-image: url('./art/maps/north-winter.webp'); }`. Until then a realm's map is bare parchment. The vale's summer map is `public/realm.webp`.
+- **Draw maps at 2:1 (1536×768).** On phones the map window is about 2:1, and art is cropped to fill it. **Don't copy the vale's current maps:** they are 3:2 (768×512), which was a mistake. On phones their top and bottom are cut off, losing the sheep, the hills and the compass. They will be redrawn at 2:1. Keep every settlement and key feature well inside the frame.
 - **Map pin nudges.** Pins sit at `x`, `y`. A pin near an edge may need a nudge in `style.css`, as the vale's `.map-pin[data-value="thornabbey"]` has.
 - **Shared plates that may not suit the setting.** The season frames beside the page title (`src/art/seasons/`: the hare in spring, and so on) are the vale's. The north needs snowy ones, and the march grim ones: give them realm names and choose them in `header()` in `src/app.js`. The same goes for the policy charges and works plates if the setting calls for it.
 
