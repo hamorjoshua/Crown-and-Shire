@@ -8,7 +8,7 @@ How to finish the north and the march. Read [Realms](realms.md) first: it says w
 - **The north and the march** are skeletons, closed:
   - their mechanics are set, with first-guess numbers;
   - their six shires have names, positions and borders. Reeves and opening values still use placeholders;
-  - both have seasonal realm maps. Individual shire plates are still to come.
+  - both have seasonal realm maps, shire selector portraits, ledger miniatures and botanical route ribbons. Seasonal shire scenes and reeve portraits are still to come.
 - **Preview** either one at `?realm=north` or `?realm=march`. It plays in full, with a striped blank wherever art is missing.
 - **Balance** runs for any realm: `CROWN_REALM=north npm run balance`.
 - **Campaign rules** are in `src/campaign.js`: the 25-year term, carrying silver and legitimacy forward, and deposition. They are covered by `test/campaign.test.js`.

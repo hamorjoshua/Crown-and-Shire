@@ -64,6 +64,10 @@ The crossings are listed in the realm's file (`CROSSINGS`) for the rules to use.
 
 ## Emblems
 
+![The twelve shires’ selector portraits, ledger miniatures and plant ribbons](shire-emblems.webp)
+
+The selector pairs each animal with its plant. The ledger uses a second drawing with a heavier outline. Route ribbons carry the plant in a single light ink on a coloured field. The animal drawings were generated with OpenAI ImageGen using the Vale portraits and miniatures as style references. The botanical charges are drawn in SVG.
+
 A shire's flora and fauna come to define it: they appear on its crest, in the shire index and in its art. No realm may reuse another's, or the season plates'. Already taken:
 
 - **The vale:** harvest mouse and wheat (Barleywick), red squirrel and oak (Greenholt), ram and heather (Highfell), kingfisher and willow (Kingsbridge), heron and bulrush (Reedmere), bee and dog-rose (Thorn Abbey).
