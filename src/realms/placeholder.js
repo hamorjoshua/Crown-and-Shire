@@ -12,8 +12,8 @@ const LAYOUT = [
   { x: 85, y: 46, neighbors: [1, 2, 4] },
 ];
 
-// `shires` lists six partial shires in map order ({ id, name, ...numbers }); positions, borders and reeves are
-// filled in from the layout. Numbers default to an ordinary vale shire.
+// `shires` lists six partial shires in map order ({ id, name, ...numbers }); reeves, and positions and borders
+// the shire doesn't give (x, y, neighbors), are filled in from the layout. Numbers default to an ordinary vale shire.
 export function placeholderShires(shires) {
   const ids = shires.map(shire => shire.id);
   return shires.map((shire, index) => ({

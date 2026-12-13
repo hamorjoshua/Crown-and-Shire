@@ -14,7 +14,7 @@ For how to build a realm, see [Adding a realm](adding-a-realm.md).
    - roads that snow narrows, and that blizzards close outright;
    - less to trade, and less of it able to move.
 
-   One thing gets easier: with no rain, damp never rots the stores, so storing grain is the north's strength. A skeleton with placeholder shires and starting mechanics exists. Closed.
+   One thing gets easier: with no rain, damp never rots the stores, so storing grain is the north's strength. A skeleton exists with starting mechanics and the Alderwater's layout: a lake whose crossings the seasons open and close (see [Realm maps](realm-maps.md)). Reeves and copy are placeholders. Closed.
 3. **The march** (`src/realms/march/`). A keep with a few shires inside its walls and others outside them, under invasion. It looks grim and inhospitable: ruined in places, the fields burned. War brings its own problems:
    - raids on the outer shires;
    - smoke and fighting that cut the roads;
@@ -25,7 +25,7 @@ For how to build a realm, see [Adding a realm](adding-a-realm.md).
    - defence costs;
    - outer shires that can fall.
 
-   A skeleton exists with placeholder shires and one working example rule: raids on the outer shires. Closed.
+   A skeleton exists with the Rook March's layout, a ring broken by the river with two crossings (see [Realm maps](realm-maps.md)), and one working example rule: raids on the outer shires. Reeves and copy are placeholders. Closed.
 
 The calendar runs on from one realm to the next (the vale from 1284, the north from 1309, the march from 1334). A reign changing realms every 25 years also explains why reeves never visibly age.
 

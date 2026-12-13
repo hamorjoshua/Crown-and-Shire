@@ -1,29 +1,38 @@
-// The north: the second realm. A skeleton: its mechanics are set, its shires and copy are placeholders until the
-// naming sheet is written. Preview it at ?realm=north. See docs/design/realms.md (what the north is for) and
+// The north: the second realm, the Alderwater. A skeleton: its mechanics are set, and its shire names and layout
+// come from the concept map (docs/design/realm-maps.md). Reeves, numbers and copy are placeholders until the naming
+// sheet is written. Preview it at ?realm=north. See docs/design/realms.md (what the north is for) and
 // docs/design/adding-a-realm.md (how to finish it).
 import { defineRealm } from '../define.js';
 import { placeholderCopy, placeholderShires } from '../placeholder.js';
 
+// A lake with the seat on a peninsula in the middle (docs/design/maps/north.png). Bellness reaches the other
+// shores only across the water; the rest are joined by a shore road, and Rimegate by a pass to Tarnfoot alone.
 const shires = placeholderShires([
-  { id: 'north-a', name: 'North A' },
-  { id: 'north-b', name: 'North B' },
-  { id: 'north-seat', name: 'North Seat', yield: 26, income: 8, capacity: 110 },
-  { id: 'north-c', name: 'North C' },
-  { id: 'north-d', name: 'North D' },
-  { id: 'north-e', name: 'North E' },
+  { id: 'rimegate', name: 'Rimegate', x: 12, y: 17, neighbors: ['tarnfoot'] },
+  { id: 'tarnfoot', name: 'Tarnfoot', x: 21, y: 50, neighbors: ['rimegate', 'larchbank', 'bellness'] },
+  { id: 'larchbank', name: 'Larchbank', x: 18, y: 80, neighbors: ['tarnfoot', 'bellness', 'sillwick'] },
+  { id: 'bellness', name: 'Bellness', x: 48, y: 57, neighbors: ['tarnfoot', 'larchbank', 'birchfold', 'sillwick'], yield: 26, income: 8, capacity: 110 },
+  { id: 'birchfold', name: 'Birchfold', x: 80, y: 22, neighbors: ['bellness', 'sillwick'] },
+  { id: 'sillwick', name: 'Sillwick', x: 80, y: 80, neighbors: ['larchbank', 'bellness', 'birchfold'] },
 ]);
+
+// Borders that cross the lake: frozen in a deep freeze (an ice road), open water in summer (boats), and impassable
+// in the thaw. For the north's rules to come; nothing reads it yet.
+export const LAKE_CROSSINGS = [['bellness', 'tarnfoot'], ['bellness', 'larchbank'], ['bellness', 'birchfold'], ['bellness', 'sillwick']];
+// The pass: the first border to close in a blizzard. Also for the rules to come.
+export const PASS = ['rimegate', 'tarnfoot'];
 
 export default defineRealm({
   id: 'north',
   name: 'The north',
   saveKey: 'crown-and-shire-north-v1',
   startYear: 1309,
-  opening: { silver: 110, legitimacy: 65, weather: 'snow', selected: 'north-a', tolls: {}, petitions: [], chronicle: [] },
+  opening: { silver: 110, legitimacy: 65, weather: 'snow', selected: 'bellness', tolls: {}, petitions: [], chronicle: [] },
   shires,
-  seat: 'north-seat',
+  seat: 'bellness',
   // No site works until the naming sheet decides where (or whether) they stand. Drainage stays generic.
   works: {
-    timber: { sites: [] }, court: { sites: ['north-seat'] }, fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: [] },
+    timber: { sites: [] }, court: { sites: ['bellness'] }, fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: [] },
   },
   // Every season is snowy. Starting values to balance: a shorter, summer-heavy growing year (3.1 against the vale's
   // 4.1 over four seasons, nothing in winter), and weather that closes the roads rather than spoiling the bins.

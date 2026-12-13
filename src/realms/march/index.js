@@ -1,20 +1,25 @@
-// The march: the third realm, a keep and its shires under invasion. A skeleton: the raid rule below is a working
-// example of a realm hook, and the shires and copy are placeholders until the naming sheet is written. Preview it at
-// ?realm=march. See docs/design/realms.md (what the march is for) and docs/design/adding-a-realm.md.
+// The march: the third realm, the Rook March: a keep and its shires under invasion. A skeleton: the raid rule below is
+// a working example of a realm hook. Shire names and layout come from the concept map (docs/design/realm-maps.md);
+// reeves, numbers and copy are placeholders until the naming sheet is written. Preview it at ?realm=march. See
+// docs/design/realms.md (what the march is for) and docs/design/adding-a-realm.md.
 import { defineRealm } from '../define.js';
 import { placeholderCopy, placeholderShires } from '../placeholder.js';
 
-// The keep sits in the middle of the map (index 2 borders every other shire). Which shires lie inside its walls
-// and which outside is the realm's own data, read by its rules.
+// A ring broken by the river (docs/design/maps/march.png). Rook Keep, Bellmarket and Peargarth stand inside the
+// walls and border each other. Chalkford, Westlea and Kilnfield lie across the river, joined by road, and reach the
+// walls only by the two crossings below. Bellmarket and Bellness (the north's seat) are too alike: one is to be renamed.
 const shires = placeholderShires([
-  { id: 'march-a', name: 'March A' },
-  { id: 'march-b', name: 'March B' },
-  { id: 'march-keep', name: 'The Keep', yield: 18, income: 9, capacity: 120 },
-  { id: 'march-c', name: 'March C' },
-  { id: 'march-d', name: 'March D' },
-  { id: 'march-e', name: 'March E' },
+  { id: 'chalkford', name: 'Chalkford', x: 22, y: 21, neighbors: ['westlea', 'bellmarket'] },
+  { id: 'westlea', name: 'Westlea', x: 12, y: 52, neighbors: ['chalkford', 'kilnfield'] },
+  { id: 'kilnfield', name: 'Kilnfield', x: 24, y: 83, neighbors: ['westlea', 'peargarth'] },
+  { id: 'bellmarket', name: 'Bellmarket', x: 60, y: 30, neighbors: ['chalkford', 'rookkeep', 'peargarth'] },
+  { id: 'peargarth', name: 'Peargarth', x: 74, y: 72, neighbors: ['kilnfield', 'bellmarket', 'rookkeep'] },
+  { id: 'rookkeep', name: 'Rook Keep', x: 83, y: 24, neighbors: ['bellmarket', 'peargarth'], yield: 18, income: 9, capacity: 120 },
 ]);
-const OUTER = ['march-a', 'march-b', 'march-d'];
+const OUTER = ['chalkford', 'westlea', 'kilnfield'];
+// The two river crossings, the ford and the ferry to the postern, which raiders can cut. For the march's rules to
+// come; nothing reads it yet.
+export const CROSSINGS = [['chalkford', 'bellmarket'], ['kilnfield', 'peargarth']];
 
 // Example rule, to be balanced: from the second year, each outer shire has a one-in-five chance each season of a
 // raid that carries off a quarter of the grain just gathered. `tools` is documented in adding-a-realm.md.
@@ -39,11 +44,11 @@ export default defineRealm({
   name: 'The march',
   saveKey: 'crown-and-shire-march-v1',
   startYear: 1334,
-  opening: { silver: 100, legitimacy: 62, weather: 'mild', selected: 'march-keep', tolls: {}, petitions: [], chronicle: [] },
+  opening: { silver: 100, legitimacy: 62, weather: 'mild', selected: 'rookkeep', tolls: {}, petitions: [], chronicle: [] },
   shires,
-  seat: 'march-keep',
+  seat: 'rookkeep',
   works: {
-    timber: { sites: [] }, court: { sites: ['march-keep'] }, fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: [] },
+    timber: { sites: [] }, court: { sites: ['rookkeep'] }, fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: [] },
   },
   // Burned fields yield less in every weather; 'smoke' stands for a season of fighting nearby.
   weather: {

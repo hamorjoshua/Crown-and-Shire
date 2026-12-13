@@ -145,7 +145,7 @@ A few lines of copy still assume the vale. They only appear when the vale's own 
 
 ## The order of work
 
-1. **Write the naming sheet** for the realm, in `docs/`: its shires, reeves, seat and their stakes. For the march, also the invader. The order of everything else depends on it.
+1. **Write the naming sheet** for the realm, in `docs/`: its shires, reeves, seat and their stakes. The north's and the march's shire names, borders, positions and emblems are already set in [Realm maps](realm-maps.md), with the brief for their map art. For the march, also the invader. The order of everything else depends on it.
 2. **Replace the placeholders.** Write the six shires, voices, districts, traits and opening in the realm's `index.js`, and stop importing `placeholder.js`. Run `npm test`: `defineRealm` names any gap.
 3. **Design and balance the mechanics.** Use the weather, harvest and losses tables first, and hooks only for what the tables cannot express. Compare against the vale:
 
