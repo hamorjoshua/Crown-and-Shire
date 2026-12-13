@@ -14,6 +14,8 @@ import { chronicleEntries, reeveRecord } from './records.js';
 import { REFERENCE } from './reference.js';
 import { carryOut, liveReceipts, recordOrder, retractOrder, UNDO_MS } from './decisions.js';
 import { restoreSave, STORAGE_KEY } from './save.js';
+import { REALM, PREVIEW } from './current-realm.js';
+import { CAMPAIGN_KEY, closingReport, depose, newCampaign, openingTerms, REIGN, reignEnding, restoreCampaign, succeed } from './campaign.js';
 
 const LIVE_SPEEDS = [1, 4, 10];
 const TABS = [
@@ -22,11 +24,26 @@ const TABS = [
 ];
 
 const WEATHER_ICONS = { mild: 'sun', rain: 'cloud-rain', dry: 'sun', frost: 'snowflake', flood: 'waves' };
+// A realm's own weather can name its icon in its weather table; anything unnamed falls back to a cloud.
+const weatherIcon = weather => REALM.weather[weather]?.icon ?? WEATHER_ICONS[weather] ?? 'cloud-rain';
 
 const app = document.querySelector('#app');
 const announcement = document.querySelector('#announcement');
+// The campaign record (src/campaign.js) says which realm this is and what the Crown brought into it. A preview
+// (?realm=) has none: it never writes the record, and a reign that ends there simply starts again.
+let campaign = null;
+if (!PREVIEW) {
+  try {
+    campaign = restoreCampaign(localStorage.getItem(CAMPAIGN_KEY));
+  } catch {
+    campaign = newCampaign();
+  }
+}
+// Set while the page reloads into another realm (or a fresh start of this one), so nothing saves on the way out.
+let leaving = false;
+
 function freshRealm() {
-  return newRealm(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
+  return newRealm(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0], campaign && openingTerms(campaign));
 }
 
 const fallback = freshRealm();
@@ -56,7 +73,7 @@ try {
   saveReadFailed = rawSave != null;
 }
 
-let selectedShire = 'reedmere';
+let selectedShire = REALM.opening.selected;
 let mapShire = selectedShire;
 let selectedPetition;
 let tab = 'realm';
@@ -92,7 +109,7 @@ function applyAway(now) {
 function save(now = Date.now()) {
   state.savedAt = now;
   previousSave = now;
-  if (!storageAvailable) return;
+  if (!storageAvailable || leaving) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(journal ? { ...state, decisionJournal: journal } : state));
   } catch {
@@ -114,7 +131,8 @@ function shireMiniature(id) {
 }
 
 function shireRibbon(id) {
-  const mark = shireMarks[`./art/shire-marks/${id}.svg`];
+  // A realm whose crests are not drawn yet shows a plain ribbon (see adding-a-realm.md).
+  const mark = shireMarks[`./art/shire-marks/${id}.svg`] ?? '<svg viewBox="0 0 32 36"><path d="M2 2h28v32l-14-7-14 7z" fill="#8a7a5c"/></svg>';
   return `<span class="shire-mark" data-shire="${id}" aria-hidden="true">${mark}</span>`;
 }
 
@@ -234,8 +252,8 @@ function forecastChip(key, mark, label, explanation, style) {
 
 function harvestChips(outlook) {
   const chips = outlook.localWeatherRisks.map(({ weather, loss }) => {
-    const condition = { flood: 'Flooding', frost: 'Frost', dry: 'Dry weather' }[weather];
-    return forecastChip(`harvest-${weather}`, `−${loss} ${icon(WEATHER_ICONS[weather])}`, `${condition} risk, minus ${loss} grain`,
+    const condition = { flood: 'Flooding', frost: 'Frost', dry: 'Dry weather' }[weather] ?? weatherName(weather);
+    return forecastChip(`harvest-${weather}`, `−${loss} ${icon(weatherIcon(weather))}`, `${condition} risk, minus ${loss} grain`,
       `${condition} would cut this shire’s harvest by ${loss} grain.`, 'risk-chip');
   });
   for (const [key, amount, glyph, label, detail] of [
@@ -457,7 +475,7 @@ function arrangeRoutes(routes) {
     : list.flatMap((item, i) => orders([...list.slice(0, i), ...list.slice(i + 1)]).map(rest => [item, ...rest]));
   const cost = order => {
     const ids = order.map(({ id }) => id);
-    const apart = ids.some((id, i) => i && [id, ids[i - 1]].sort().join() === 'kingsbridge,reedmere') ? 1 : 0;
+    const apart = ids.some((id, i) => i && (REALM.apart ?? []).some(pair => [...pair].sort().join() === [id, ids[i - 1]].sort().join())) ? 1 : 0;
     const widths = order.map(({ name }) => nameWidth(name));
     const crowding = Math.max(0, ...widths.slice(1).map((width, i) => width + widths[i]));
     return [apart, Math.round(crowding), -Math.round(widths[0] + widths.at(-1)), ...order.map(route => routes.indexOf(route))];
@@ -530,7 +548,7 @@ function realmMap(forecast, movements) {
   const blocked = mapShire ? shireRoutes(state, mapShire).filter((route) => route.embargo) : [];
   const latest = state.chronicle[0];
   return `<div class="panel board-panel">
-    <div class="realm-map season-${SEASONS[state.turn % 4].toLowerCase()}${state.speed ? '' : ' clock-paused'}" role="group" aria-label="Realm map">
+    <div class="realm-map realm-${REALM.id} season-${SEASONS[state.turn % 4].toLowerCase()}${state.speed ? '' : ' clock-paused'}" role="group" aria-label="Realm map">
       ${mapEnvironment(movements, royalRoads)}
       ${royalRoads.map(s => {
         const to = shireInfo(s.roadTo ?? s.project.to);
@@ -558,7 +576,7 @@ function realmMap(forecast, movements) {
           `data-value="${info.id}" aria-pressed="${info.id === mapShire}" style="--x:${info.x}%;--y:${info.y}%" `);
       }).join('')}
     </div>
-    <div class="map-key"><span class="map-weather-label">${icon(WEATHER_ICONS[state.weather])} ${weatherName(state.weather)}</span>
+    <div class="map-key"><span class="map-weather-label">${icon(weatherIcon(state.weather))} ${weatherName(state.weather)}</span>
       ${watching && hasRisk ? '<span><b class="risk-key">!</b> Grain at risk</span>' : ''}
       ${royalRoads.length ? `<span><i class="royal-road open"></i>Royal road</span><span><i class="royal-road building"></i>Road under construction</span><span><i class="royal-road worn"></i>Worn road</span>` : ''}
       ${movements.length ? '<span><i class="key-trade"></i> Grain moved</span>' : ''}
@@ -878,14 +896,7 @@ function selectedShirePanel(forecast) {
   </section>`;
 }
 
-const LAND_TRAITS = {
-  highfell: ['A small harvest', 'Frost costs 6 grain', 'Can build hillside terraces'],
-  greenholt: ['Can build the royal timber yard'],
-  kingsbridge: ['The richest shire in silver', 'Borders all five other shires', 'Can build the royal courthouse'],
-  barleywick: ['The largest harvest in the realm', 'Dry seasons cost 9 grain', 'Can build a drying kiln'],
-  reedmere: ['Floods cost 20 grain', 'Frost costs 7 grain', 'Drainage ends flood losses and cuts frost to 2', 'Can build a drying kiln'],
-  thornabbey: ['Can build the abbey grain fair, which keeps a share of grain shipped out'],
-};
+const LAND_TRAITS = REALM.traits;
 
 function reeveDisposition(shire, name) {
   if (shire.claimant) return {
@@ -1181,6 +1192,63 @@ function gameViews() {
   return petitionPanel(forecastSeason(state));
 }
 
+// How this realm's reign has ended, if it has (see reignEnding). A served term whose successor is not open yet, or
+// the last realm's, is carried on past its end once the player has read the report (state.extended).
+function currentEnding() {
+  const ending = reignEnding(state);
+  return ending === 'served' && state.extended ? null : ending;
+}
+
+function reignReport(ending) {
+  return closingReport(state, gameStats(state), REALM.id, ending);
+}
+
+// The end of a reign, over the page like the absence report and in its place. Placeholder copy: the closing
+// chronicle this should become is described in docs/design/realms.md.
+function reignNotice() {
+  const ending = currentEnding();
+  if (!ending) return '';
+  const report = reignReport(ending);
+  const served = ending === 'served';
+  const next = served && campaign ? succeed(campaign, report) : null;
+  const headline = served ? `${REALM.name}: the reign is complete` : `${REALM.name}: the Crown is deposed`;
+  const details = served ? [
+    `${REIGN.seasons / 4} years in ${REALM.name.toLowerCase()} end with ${report.legitimacy} legitimacy and ${report.silver} silver.`,
+    next?.moved ? `The Crown brings ${report.carried.silver} silver and ${report.carried.legitimacy} legitimacy to ${next.next.pack.name.toLowerCase()}.`
+      : next?.next ? `${next.next.pack.name} is not open yet. The reign continues here until it is.` : 'There is no realm beyond this one.',
+  ] : [
+    `Legitimacy fell to nothing in ${dateLabel(state.turn)}.`,
+    `${REALM.name} begins again from its opening, with what the Crown first brought to it.`,
+  ];
+  return `<div class="away-layer reign-layer">
+    <section class="away-dialog" role="dialog" aria-modal="true" aria-labelledby="away-title" aria-describedby="away-details">
+      <h2 id="away-title">${icon('crown')} ${strip(headline)}</h2>
+      <ul id="away-details">${details.map((detail) => `<li>${strip(detail)}</li>`).join('')}</ul>
+      ${button(served ? 'succeed' : 'depose', '', served ? (next?.moved ? `Go to ${next.next.pack.name.toLowerCase()}` : 'Continue the reign') : 'Begin again', 'primary away-continue')}
+    </section>
+  </div>`;
+}
+
+// Development only (npm run dev): shortcuts to a reign's end, for playing a succession or a deposition through.
+// In the browser console: crownDebug.lastSeason(), then advance a season; crownDebug.lowLegitimacy(), then let
+// seasons pass unanswered.
+if (import.meta.env?.DEV) {
+  globalThis.crownDebug = {
+    lastSeason() { state = { ...state, turn: REIGN.seasons - 1, extended: false }; save(); render(); },
+    lowLegitimacy() { state = { ...state, legitimacy: 1 }; save(); render(); },
+  };
+}
+
+// Leave this page's realm: the campaign record is saved and the page reloads into whatever it now names.
+function reloadInto(record, dropSave) {
+  leaving = true;
+  try {
+    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(record));
+    if (dropSave) localStorage.removeItem(STORAGE_KEY);
+  } catch { /* the reload below still starts the realm afresh */ }
+  location.reload();
+}
+
 // What happened while the player was away, as a popup over the page: closed by its button, Escape, or a tap
 // outside it.
 function absenceNotice() {
@@ -1225,10 +1293,11 @@ function render() {
     <main id="main">
       ${masthead()}
       ${tab === 'petitions' || tab === 'council' ? '' : shireStrip()}
+      ${state.legitimacy < REIGN.warnBelow ? `<p class="absence-notice" role="alert">Legitimacy is ${state.legitimacy}. If a season ends with none, the Crown is deposed and ${REALM.name.toLowerCase()} begins again.</p>` : ''}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${gameViews()}
     </main>
-    ${absenceNotice()}`;
+    ${currentEnding() ? reignNotice() : absenceNotice()}`;
   // Preserve a narrow screen's scroll position across seasons. Reveal a newly opened shire
   // even when the player reached it from a link elsewhere on the page.
   const stripNav = app.querySelector('.shire-strip');
@@ -1278,9 +1347,10 @@ function step(now) {
   previousFrame = now;
   if (state.elapsed >= SEASON_MS && !liveReceipts(journal, state.turn, now).length) {
     journal = null;
-    while (state.elapsed >= SEASON_MS) {
+    while (state.elapsed >= SEASON_MS && !currentEnding()) {
       state = advanceSeason({ ...state, elapsed: state.elapsed - SEASON_MS });
     }
+    if (currentEnding()) state = { ...state, elapsed: 0, resumeSpeed: state.speed || state.resumeSpeed, speed: 0 };
     save(now);
     render();
   } else {
@@ -1462,7 +1532,7 @@ app.addEventListener('click', (event) => {
       journal = null;
       updateReceipts();
       notice = null;
-      selectedShire = 'reedmere';
+      selectedShire = REALM.opening.selected;
       mapShire = selectedShire;
       selectedPetition = undefined;
       expanded.clear();
@@ -1534,6 +1604,22 @@ app.addEventListener('click', (event) => {
       }
       return;
     case 'dismiss': notice = null; break;
+    case 'succeed': {
+      const outcome = campaign && succeed(campaign, reignReport('served'));
+      if (outcome?.moved) return reloadInto(outcome.campaign, false);
+      // No open realm follows (or this is a preview): the reign carries on here.
+      state.extended = true;
+      notice = null;
+      message = 'The reign continues.';
+      break;
+    }
+    case 'depose':
+      if (campaign) return reloadInto(depose(campaign, reignReport('deposed')), true);
+      state = freshRealm();
+      journal = null;
+      updateReceipts();
+      message = `${REALM.name} begins again.`;
+      break;
     case 'pause':
       if (state.speed) {
         state.resumeSpeed = state.speed;
@@ -1556,6 +1642,7 @@ app.addEventListener('click', (event) => {
       message = state.awayEnabled ? 'Away work enabled.' : 'Away work disabled.';
       break;
     case 'advance':
+      if (currentEnding()) return;
       journal = null;
       updateReceipts();
       state = advanceSeason({ ...state, elapsed: 0 });

@@ -2,6 +2,8 @@ const plates = import.meta.glob(['./art/reeve-vignettes/*-*.webp', './art/{lands
 
 function illustration(subject, className) {
   const url = plates[`./art/${subject}.webp`];
+  // Art a realm has not supplied yet shows as a labelled blank, so a skeleton realm stays playable.
+  if (!url) return `<span class="${className} art-missing" data-art="${subject}" aria-hidden="true"></span>`;
   return `<img class="${className}" src="${url}" alt="" draggable="false" decoding="async">`;
 }
 

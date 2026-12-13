@@ -1,6 +1,5 @@
 import { advanceSeason, gameStats, newRealm, petitionDetails, rule } from '../src/realm.js';
 
-import { compareReeves } from './reeve-balance.js';
 
 function simulate(strategy, seed) {
   let state = newRealm(0);
@@ -90,7 +89,8 @@ function compareCharters(seed) {
 
 const strategies = ['Ignore', 'Decline', 'Relief and arbitration'];
 if (process.argv.includes('--reeves')) {
-  compareReeves();
+  // The reeve comparison is written for the vale's shires, so it loads only when asked for.
+  (await import('./reeve-balance.js')).compareReeves();
 } else if (process.argv.includes('--sweep')) {
   const rows = [];
   const charters = [];

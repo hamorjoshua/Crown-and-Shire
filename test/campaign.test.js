@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import test from 'node:test';
+import { closingReport, depose, newCampaign, REIGN, reignEnding, restoreCampaign, succeed } from '../src/campaign.js';
+import { advanceSeason, gameStats, newRealm } from '../src/realm.js';
+import { defineRealm } from '../src/realms/define.js';
+import { REALMS } from '../src/realms/index.js';
+import vale from '../src/realms/vale/index.js';
+
+test('a reign ends after 25 years, or when a season closes with no legitimacy', () => {
+  let state = newRealm(0);
+  assert.equal(reignEnding(state), null);
+  assert.equal(reignEnding({ ...state, turn: REIGN.seasons }), 'served');
+  // Legitimacy at zero between seasons is a warning, not yet a fall: the season's close decides.
+  assert.equal(reignEnding({ ...state, legitimacy: 0 }), null);
+  // Left untended, the vale's petitions go unheard until a season closes at zero.
+  while (state.legitimacy > 0 && state.turn < REIGN.seasons) state = advanceSeason(state);
+  assert.equal(state.legitimacy, 0);
+  assert.equal(state.deposed, state.turn);
+  assert.equal(reignEnding({ ...state, turn: REIGN.seasons }), 'deposed');
+});
+
+test('the next realm opens with capped silver and legitimacy pulled halfway to the anchor', () => {
+  const report = closingReport({ turn: 100 }, { silver: 400, legitimacy: 95, grain: 0, homes: 0 }, 'vale', 'served');
+  assert.deepEqual(report.carried, { silver: REIGN.silverCap, legitimacy: 80 });
+  const poor = closingReport({ turn: 100 }, { silver: 12, legitimacy: 5, grain: 0, homes: 0 }, 'vale', 'served');
+  assert.deepEqual(poor.carried, { silver: 12, legitimacy: 35 });
+  const realm = newRealm(0, 1, poor.carried);
+  assert.equal(realm.silver, 12);
+  assert.equal(realm.legitimacy, 35);
+  assert.equal(realm.realm, 'vale');
+});
+
+test('succession moves on only into an open realm, and deposition stays put', () => {
+  const report = closingReport({ turn: 100 }, gameStats(newRealm(0)), 'vale', 'served');
+  const campaign = newCampaign();
+  const closedNext = succeed(campaign, report);
+  assert.equal(closedNext.moved, REALMS[1].open);
+  if (!REALMS[1].open) assert.equal(closedNext.campaign, campaign);
+  const previewed = succeed({ ...campaign, preview: true }, report);
+  assert.equal(previewed.moved, true);
+  assert.equal(previewed.campaign.realmId, REALMS[1].pack.id);
+  assert.deepEqual(previewed.campaign.carried, report.carried);
+  assert.equal(previewed.campaign.closed.length, 1);
+  const last = succeed({ ...campaign, realmId: REALMS.at(-1).pack.id, preview: true }, report);
+  assert.equal(last.moved, false);
+  assert.equal(last.next, null);
+  const fallen = depose(campaign, { ...report, ending: 'deposed' });
+  assert.equal(fallen.realmId, campaign.realmId);
+  assert.equal(fallen.depositions.length, 1);
+});
+
+test('a damaged or unknown campaign record starts over in the first realm', () => {
+  assert.deepEqual(restoreCampaign(null), newCampaign());
+  assert.deepEqual(restoreCampaign('{nonsense'), newCampaign());
+  assert.deepEqual(restoreCampaign(JSON.stringify({ ...newCampaign(), realmId: 'atlantis' })), newCampaign());
+  // A closed realm is only kept while it is being previewed.
+  if (!REALMS[1].open) assert.deepEqual(restoreCampaign(JSON.stringify({ ...newCampaign(), realmId: REALMS[1].pack.id })), newCampaign());
+});
+
+test('shire ids are unique across every realm, so art and saves never collide', () => {
+  const ids = REALMS.flatMap(({ pack }) => pack.shires.map(({ id }) => id));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(new Set(REALMS.map(({ pack }) => pack.saveKey)).size, REALMS.length);
+});
+
+test('a realm pack with a broken map or missing copy fails as it loads', () => {
+  const broken = (change) => () => defineRealm(change(structuredClone(vale)));
+  assert.throws(broken(pack => { pack.shires[0].neighbors = ['greenholt', 'reedmere']; return pack; }), /not the other way round/);
+  assert.throws(broken(pack => { delete pack.voices.highfell.toll; return pack; }), /highfell's voice has no toll/);
+  assert.throws(broken(pack => { pack.weatherBySeason[0][0] = 'hail'; return pack; }), /unknown weather hail/);
+  assert.throws(broken(pack => { delete pack.works.court; return pack; }), /court needs sites/);
+});
+
+// Each realm runs in its own process (the realm is chosen as the modules load): a full reign, left untended.
+for (const { pack } of REALMS) {
+  test(`${pack.id} runs a 25-year reign`, () => {
+    const script = `
+      import('./src/realm.js').then(({ advanceSeason, newRealm }) => {
+        let state = newRealm(0, 7);
+        for (let i = 0; i < 100; i++) state = advanceSeason(state);
+        const again = [...Array(100)].reduce(advanceSeason, newRealm(0, 7));
+        console.log(JSON.stringify({ realm: state.realm, turn: state.turn, same: JSON.stringify(again.chronicle) === JSON.stringify(state.chronicle) }));
+      });`;
+    const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], { env: { ...process.env, CROWN_REALM: pack.id } }));
+    assert.deepEqual(result, { realm: pack.id, turn: 100, same: true });
+  });
+}

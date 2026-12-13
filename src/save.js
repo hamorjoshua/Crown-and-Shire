@@ -1,6 +1,8 @@
+import { PREVIEW, REALM } from './current-realm.js';
 import { POLICIES, SHIRES } from './realm.js';
 
-export const STORAGE_KEY = 'crown-and-shire-v1';
+// Each realm keeps its own save. A preview (?realm=) saves apart, so it never stands in for the campaign's game.
+export const STORAGE_KEY = REALM.saveKey + (PREVIEW ? '-preview' : '');
 
 export function restoreSave(raw, version) {
   if (raw === null) return null;
@@ -8,7 +10,9 @@ export function restoreSave(raw, version) {
   if (saved?.version !== version || !Number.isFinite(saved.savedAt) ||
       !Number.isInteger(saved.turn) || !Object.hasOwn(POLICIES, saved.policy) ||
       !Array.isArray(saved.petitions) || !Array.isArray(saved.chronicle) ||
-      !Array.isArray(saved.shires) || saved.shires.length !== SHIRES.length) {
+      !Array.isArray(saved.shires) || saved.shires.length !== SHIRES.length ||
+      // Saves from before realms existed belong to the first realm, the vale.
+      (saved.realm ?? 'vale') !== REALM.id) {
     throw new Error('Unrecognized realm save');
   }
   return {

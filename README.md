@@ -15,6 +15,10 @@ npm run dev
 
 The development server prints its address. In Settings, turn on Court sounds for a seal strike on decisions and a bell when you advance a season. For the installable build, use `npm run build` and serve `dist/` over HTTPS or localhost. `npm run preview` serves the build locally. On supported phones, use the browser’s install or home-screen action. The production build works offline after its first full load. Saves live on the current browser and device.
 
+## Three realms
+
+A reign spends 25 years in each of three realms: the vale, the snowbound north and the besieged march. When the term is served it moves on, carrying some silver and legitimacy. A season that closes with no legitimacy deposes the Crown, and that realm begins again. Only the vale is open. The north and the march are skeletons, which you can preview at `?realm=north` and `?realm=march`. See [Realms](docs/design/realms.md) for the design and [Adding a realm](docs/design/adding-a-realm.md) to build one.
+
 ## A season in the realm
 
 At 1×, a season passes every 24 seconds while the game is visible. Choose 1×, 4×, or 10×, or use the pause and advance buttons to control the calendar.

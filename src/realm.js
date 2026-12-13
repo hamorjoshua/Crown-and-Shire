@@ -1,4 +1,5 @@
 import { choose, delegatedGrain, disputeSubject, grainPlea, growthAccount, homeOf, households, judgment, movingAccount, seasonOf, shortageAccount, upper, voice, when } from './prose.js';
+import { REALM } from './current-realm.js';
 import { claimantHistory, debtSource, grievanceKind, matchingAnswer, outstandingGrain, pledgeCause, reconciliation, reconciliationDelay, waitingWords } from './allegiance.js';
 
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
@@ -6,14 +7,8 @@ export const SEASON_MS = 24_000;
 export const AWAY_BLOCK_MS = 5 * 60 * 1000;
 export const OFFLINE_LIMIT = 8 * 60 * 60 * 1000;
 
-export const SHIRES = [
-  { id: 'highfell', reeve: 'Edith', name: 'Highfell', terrain: 'Upland pastures', icon: 'mountain', x: 19, y: 22, yield: 20, income: 3, capacity: 73, neighbors: ['greenholt', 'kingsbridge', 'barleywick'] },
-  { id: 'greenholt', reeve: 'Oswin', name: 'Greenholt', terrain: 'The royal forest', icon: 'trees', x: 73, y: 20, yield: 25, income: 4, capacity: 82, neighbors: ['highfell', 'kingsbridge', 'thornabbey'] },
-  { id: 'kingsbridge', reeve: 'Alys', name: 'Kingsbridge', terrain: 'Seat of the Crown', icon: 'castle', x: 49, y: 44, yield: 31, income: 9, capacity: 126, neighbors: ['highfell', 'greenholt', 'barleywick', 'reedmere', 'thornabbey'] },
-  { id: 'barleywick', reeve: 'Martin', name: 'Barleywick', terrain: 'Open fields', icon: 'wheat', x: 21, y: 72, yield: 43, income: 5, capacity: 114, neighbors: ['highfell', 'kingsbridge', 'reedmere'] },
-  { id: 'reedmere', reeve: 'Agnes', name: 'Reedmere', terrain: 'Lowland marshes', icon: 'waves', x: 76, y: 75, yield: 24, income: 3, capacity: 78, neighbors: ['barleywick', 'kingsbridge', 'thornabbey'] },
-  { id: 'thornabbey', reeve: 'Hugh', name: 'Thorn Abbey', terrain: 'Abbey and market', icon: 'church', x: 85, y: 46, yield: 33, income: 5, capacity: 97, neighbors: ['greenholt', 'kingsbridge', 'reedmere'] },
-];
+// The shires, works, weather and opening of the realm this page runs: see src/current-realm.js and src/realms/.
+export const SHIRES = REALM.shires;
 
 export const POLICIES = {
   customary: { name: 'Customary dues', icon: 'scale', description: 'Keep ordinary shire dues and local tolls in place.' },
@@ -22,36 +17,25 @@ export const POLICIES = {
   levy: { name: 'Raise a levy', icon: 'coins', description: 'Collect 3 extra silver per shire. Each shire loses 3 contentment.' },
 };
 
-export const WORKS = {
-  timber: { name: 'Royal timber yard', icon: 'trees', sites: ['greenholt'], cost: 20, duration: 2, upkeep: 1, description: 'Supply Greenholt and its neighbors with repair timber for up to 18 silver off each repair (at least 2 silver for labor). Neighboring carts need an open road. Timber growing makes two good farming plots marginal while the yard is working.' },
-  court: { name: 'Royal courthouse', icon: 'scale', sites: ['kingsbridge'], cost: 28, duration: 2, upkeep: 1, description: 'Clerks cover joint mediation fees of 6 silver, or 12 after a cited loss. Settle a repayment claim or hear a reeve returning for another mediation within four seasons and the circuit sits at Kingsbridge for a year, saving up to 18 silver per season. At restored authority, a claimant supporter seeking a fair hearing will sit at the bench.' },
-  fair: { name: 'Abbey grain fair', icon: 'store', sites: ['thornabbey'], cost: 22, duration: 2, upkeep: 1, description: 'On ordinary outbound shipments the abbey keeps one grain in four, up to 3 per neighbor, and earns 6 silver per grain retained. A shorted shire can seek compensation and take the abbey to court.' },
+const BASE_WORKS = {
+  timber: { name: 'Royal timber yard', icon: 'trees', cost: 20, duration: 2, upkeep: 1, description: 'Supply this shire and its neighbors with repair timber for up to 18 silver off each repair (at least 2 silver for labor). Neighboring carts need an open road. Timber growing makes two good farming plots marginal while the yard is working.' },
+  court: { name: 'Royal courthouse', icon: 'scale', cost: 28, duration: 2, upkeep: 1, description: 'Clerks cover joint mediation fees of 6 silver, or 12 after a cited loss. Settle a repayment claim or hear a reeve returning for another mediation within four seasons and the circuit sits here for a year, saving up to 18 silver per season. At restored authority, a claimant supporter seeking a fair hearing will sit at the bench.' },
+  fair: { name: 'Grain fair', icon: 'store', cost: 22, duration: 2, upkeep: 1, description: 'On ordinary outbound shipments the fair keeps one grain in four, up to 3 per neighbor, and earns 6 silver per grain retained. A shorted shire can seek compensation and take the fair to court.' },
   road: { upkeep: 1, name: 'Royal road', icon: 'route', cost: 26, duration: 4, description: 'Paving adds 6 loads plus 2 per working market at either end. The route keeps its capacity during road failure. The sponsor collects 1 silver per grain carried on it, up to 12 per season.' },
-  terraces: { upkeep: 1, name: 'Hillside terraces', icon: 'mountain', cost: 22, duration: 2, sites: ['highfell'], description: 'Retaining walls hold topsoil on worked marginal plots: each yields two prime plots’ crop, three in wet seasons.' },
-  kiln: { upkeep: 1, name: 'Grain drying kiln', icon: 'wheat', cost: 20, duration: 2, sites: ['barleywick', 'reedmere'], description: 'Dry grain from the fields before storage. With a working granary, salvage one grain per two brought in from a wet harvest, and halve wet-harvest rot.' },
+  terraces: { upkeep: 1, name: 'Hillside terraces', icon: 'mountain', cost: 22, duration: 2, description: 'Retaining walls hold topsoil on worked marginal plots: each yields two prime plots’ crop, three in wet seasons.' },
+  kiln: { upkeep: 1, name: 'Grain drying kiln', icon: 'wheat', cost: 20, duration: 2, description: 'Dry grain from the fields before storage. With a working granary, salvage one grain per two brought in from a wet harvest, and halve wet-harvest rot.' },
   granary: { upkeep: 1, name: 'Granary', icon: 'wheat', cost: 30, duration: 2, description: 'Adds room for 80 grain and reduces spoilage and wet-harvest rot. A half-season of working stocks stays in ordinary bins. Keep the first 5 grain saved from storage losses or kiln drying. Remit up to 4 more at 2 silver each while retaining a half-season’s reserve.' },
   market: { upkeep: 1, name: 'Market hall', icon: 'store', cost: 32, duration: 3, description: 'Adds 4 loads on established routes (trust 3). Stall dues bring in 1 silver per 2 grain traded, up to 8 a season.' },
-  drainage: { upkeep: 1, name: 'Drainage works', icon: 'waves', cost: 30, duration: 2, description: 'Drains worked marginal fields in wet seasons. In the Reedmere marshes, saves 14 grain in rain or flood, prevents flood losses and saves 5 grain when waterlogged ground freezes.' },
+  drainage: { upkeep: 1, name: 'Drainage works', icon: 'waves', cost: 30, duration: 2, description: 'Drains worked marginal fields in wet seasons.' },
 };
+// A realm places its site works (timber, court, fair, terraces, kiln) and may rename or redescribe any work.
+export const WORKS = Object.fromEntries(Object.entries(BASE_WORKS).map(([kind, work]) => [kind, { ...work, ...REALM.works?.[kind] }]));
+const siteOf = kind => WORKS[kind].sites?.[0];
+const benchName = () => SHIRES.find(({ id }) => id === siteOf('court'))?.name;
 
-const INITIAL = [
-  [51, 23, 64, 1], [57, 26, 61, 2], [86, 42, 76, 0],
-  [78, 72, 74, 0], [49, 8, 44, 3], [61, 43, 70, 0],
-];
-const WEATHER = {
-  mild: { name: 'Mild weather', factor: 1 },
-  rain: { name: 'Steady rain', factor: 1.1 },
-  dry: { name: 'Dry skies', factor: 0.77 },
-  frost: { name: 'Hard frost', factor: 0.71 },
-  flood: { name: 'River flooding', factor: 0.94 },
-};
-const HARVEST = [0.89, 1.05, 1.53, 0.65];
-const WEATHER_BY_SEASON = [
-  ['mild', 'rain', 'mild', 'flood', 'rain'],
-  ['mild', 'dry', 'mild', 'dry', 'rain'],
-  ['rain', 'mild', 'mild', 'flood', 'mild'],
-  ['mild', 'frost', 'mild', 'frost', 'mild'],
-];
+const WEATHER = REALM.weather;
+const HARVEST = REALM.harvest;
+const WEATHER_BY_SEASON = REALM.weatherBySeason;
 const PETITION_SEASONS = 3;
 const UNHEARD_COST = 4;
 const DELEGATION_COST = 1;
@@ -73,7 +57,7 @@ export const grainCapacity = (shire) => ORDINARY_STORAGE + (inService(shire, 'gr
 const getShire = (state, id) => state.shires.find((shire) => shire.id === id);
 const inForce = (until, turn) => (until ?? -1) >= turn;
 export const shireInfo = (id) => SHIRES.find((shire) => shire.id === id);
-export const dateLabel = (turn) => `${SEASONS[turn % 4]}, ${1284 + Math.floor(turn / 4)}`;
+export const dateLabel = (turn) => `${SEASONS[turn % 4]}, ${REALM.startYear + Math.floor(turn / 4)}`;
 export const weatherName = (weather) => WEATHER[weather].name;
 export const number = (value) => value.toLocaleString('en-US');
 export const nextSeasonWeather = (state) => [...WEATHER_BY_SEASON[(state.turn + 1) % 4]];
@@ -120,7 +104,8 @@ function ageWorks(state, shire) {
 export function repairCost(kind, state, id) {
   const base = Math.ceil(WORKS[kind].cost / 2);
   if (!state) return base;
-  const forest = getShire(state, 'greenholt');
+  const forest = getShire(state, siteOf('timber'));
+  if (!forest) return base;
   const supplied = id === forest.id || shireRoutes(state, forest.id).some(r => r.id === id && r.capacity > 0);
   return inService(forest, 'timber') && supplied ? Math.max(2, base - 18) : base;
 }
@@ -137,7 +122,7 @@ export function repair(previous, id, kind) {
   if (claim?.waiting && ((claim.kind === 'work' && claim.waiting.work === kind) || (claim.kind === 'hunger' && kind === 'granary'))) {
     recordRemedy(state, [id], { before: previous });
   }
-  addEntry(state, 'works', `${shireInfo(id).name} repairs its ${WORKS[kind].name.toLowerCase()}`, `The Crown paid ${price} silver to mend the ${WORKS[kind].name.toLowerCase()} in ${shireInfo(id).name}.${price < repairCost(kind) ? ' Greenholt supplied the repair timber.' : ''}`, id);
+  addEntry(state, 'works', `${shireInfo(id).name} repairs its ${WORKS[kind].name.toLowerCase()}`, `The Crown paid ${price} silver to mend the ${WORKS[kind].name.toLowerCase()} in ${shireInfo(id).name}.${price < repairCost(kind) ? ` ${shireInfo(siteOf('timber')).name} supplied the repair timber.` : ''}`, id);
   return state;
 }
 
@@ -277,8 +262,8 @@ function roadToll(shire, turn) {
 export function shireEffects(state, id) {
   const shire = getShire(state, id);
   const effects = [];
-  if (id === 'kingsbridge' && inService(shire, 'court') && state.benchCircuitUntil > state.turn) {
-    effects.push({ label: 'Royal circuit at Kingsbridge', detail: 'The Crown saves up to 18 silver each season while the bench remains in service.', expires: state.benchCircuitUntil });
+  if (id === siteOf('court') && inService(shire, 'court') && state.benchCircuitUntil > state.turn) {
+    effects.push({ label: `Royal circuit at ${shireInfo(id).name}`, detail: 'The Crown saves up to 18 silver each season while the bench remains in service.', expires: state.benchCircuitUntil });
   }
   if (shire.keeperUntil > state.turn) effects.push({ label: 'Royal grain keeper', detail: 'Holds 8 more grain in reserve before ordinary exports.', expires: shire.keeperUntil });
   if (shire.seedReserveUntil > state.turn) effects.push({ label: 'Royal seed reserve', detail: `Protected seed adds ${SEED_RESERVE_GRAIN} grain each harvest.`, expires: shire.seedReserveUntil });
@@ -290,25 +275,21 @@ export function shireEffects(state, id) {
   return effects;
 }
 
-export function newRealm(now = Date.now(), seed = 614831) {
+// `terms` is what the Crown carried in from the previous realm ({ silver, legitimacy }), or nothing for the first.
+export function newRealm(now = Date.now(), seed = 614831, terms = null) {
+  const { opening } = REALM;
   return {
-    version: 1, savedAt: now, turn: 0, seed, silver: 124, legitimacy: 72,
-    weather: 'rain', routes: {}, embargoes: {}, policy: 'customary', nextPolicy: 'customary', speed: 0, resumeSpeed: 1, elapsed: 0,
+    version: 1, realm: REALM.id, savedAt: now, turn: 0, seed,
+    silver: terms?.silver ?? opening.silver, legitimacy: terms?.legitimacy ?? opening.legitimacy,
+    weather: opening.weather, routes: {}, embargoes: {}, policy: 'customary', nextPolicy: 'customary', speed: 0, resumeSpeed: 1, elapsed: 0,
     awayEnabled: true, awayElapsed: 0,
-    shires: SHIRES.map(({ id }, index) => {
-      const [homes, grain, contentment, friction] = INITIAL[index];
-      return { id, homes, grain, contentment, friction, toll: id === 'greenholt' ? 3 : 0, record: [], project: null, built: [], cooldowns: {}, report: null };
-    }),
-    petitions: [
-      { id: 'reedmere-grain-0', shire: 'reedmere', kind: 'grain', opened: 0, cause: 'Floodwater got into our winter grain. Our neighbors need their seed for spring. Send a load down to the mere.' },
-      { id: 'greenholt-toll-0', shire: 'greenholt', kind: 'toll', opened: 0, cause: 'Since we raised the bridge toll, the abbey traders have taken the long way round. Set a toll we can both accept.' },
-    ],
-    chronicle: [
-      { turn: 0, type: 'weather', title: 'Spring rains flood Reedmere', detail: 'Low fields are waterlogged and the shire’s winter grain stores have fallen to 8.' },
-      { turn: 0, type: 'trade', title: 'Barleywick opens its granaries', detail: 'A strong harvest left the west with 72 grain. Its surplus could cover a neighbor’s shortfall.' },
-    ],
+    shires: SHIRES.map(({ id, start: { homes, grain, contentment, friction } }) => (
+      { id, homes, grain, contentment, friction, toll: opening.tolls?.[id] ?? 0, record: [], project: null, built: [], cooldowns: {}, report: null })),
+    petitions: structuredClone(opening.petitions ?? []),
+    chronicle: structuredClone(opening.chronicle ?? []),
   };
 }
+
 
 function addEntry(state, type, title, detail, shire) {
   const entry = { turn: state.turn, type, title, detail };
@@ -444,7 +425,7 @@ function hearingEvidence(event) {
     return `you took ${event.amount} grain for ${shireInfo(event.to).name}${road ? ` and closed the ${road} road` : ''}`;
   }
   if (event.kind === 'audit' && event.saved) return `your inquiry salvaged ${event.saved} grain from the bins`;
-  if (event.kind === 'fairDue' && event.amount) return `Thorn Abbey’s grain fair kept ${event.amount} grain from our shipment`;
+  if (event.kind === 'fairDue' && event.amount) return `${shireInfo(event.to ?? siteOf('fair')).name}’s grain fair kept ${event.amount} grain from our shipment`;
   if (event.kind === 'relief') return 'you bought us relief grain and set aside seed';
   if (event.kind === 'completed' && WORKS[event.work]) return `we finished the ${WORKS[event.work].name.toLowerCase()}`;
   if (event.kind === 'arbitrate') return 'you opened the road for our carriers';
@@ -642,17 +623,15 @@ function fieldCrop(shire, plots, season, weather) {
   const marginalYield = inService(shire, 'terraces') ? (wet ? 3 : 2) : wet && !inService(shire, 'drainage') ? 0.28 : 0.62;
   const care = shire.contentment >= 75 ? 1.08 : shire.contentment < 35 ? 0.88 : 1;
   return Math.round((fertile + marginal * marginalYield) * 2.05 * soil.yield / soil.capacity *
-    HARVEST[season] * care * WEATHER[weather].factor);
+    // Weather a realm lacks (the vale's rain or flood, quoted in land-claim and drainage notes) counts as mild.
+    HARVEST[season] * care * (WEATHER[weather]?.factor ?? 1));
 }
 
 function describeHarvest(state, shire) {
   const info = shireInfo(shire.id);
-  const drainage = inService(shire, 'drainage') && shire.id === 'reedmere';
-  let losses = 0;
-  if (state.weather === 'flood' && shire.id === 'reedmere') losses = drainage ? 0 : 20;
-  if (state.weather === 'frost' && shire.id === 'highfell') losses = 6;
-  if (state.weather === 'frost' && shire.id === 'reedmere') losses = drainage ? 2 : 7;
-  if (state.weather === 'dry' && shire.id === 'barleywick') losses = 9;
+  const drainBonus = REALM.drainageBonus?.[shire.id];
+  const drainage = inService(shire, 'drainage') && drainBonus != null;
+  const losses = REALM.weatherLosses?.[shire.id]?.[state.weather]?.[drainage ? 1 : 0] ?? 0;
   const labor = clamp(shire.homes / info.capacity + 0.34, 0.55, 1.32);
   const care = shire.contentment >= 75 ? 1.08 : shire.contentment < 35 ? 0.88 : 1;
   const yieldBeforeWeather = info.yield * HARVEST[state.turn % 4] * labor * care;
@@ -663,7 +642,7 @@ function describeHarvest(state, shire) {
   const fieldHarvest = fieldCrop(shire, plots, season, state.weather);
   // Converted common pasture no longer supplies winter fodder. Grain replaces it.
   const fodder = season === 3 ? winterFodder(plots) : 0;
-  const drained = drainage && ['rain', 'flood'].includes(state.weather) ? 14 : 0;
+  const drained = drainage && ['rain', 'flood'].includes(state.weather) ? drainBonus : 0;
   const standingCrop = Math.max(0, Math.round(yieldBeforeWeather * WEATHER[state.weather].factor) + drained - losses - fodder) + fieldHarvest;
   const wetHarvest = state.weather === 'rain' || state.weather === 'flood';
   const dried = wetHarvest && inService(shire, 'kiln') && inService(shire, 'granary') ? Math.floor(standingCrop / 2) : 0;
@@ -672,6 +651,8 @@ function describeHarvest(state, shire) {
   return { harvest, dried, drained, localWeatherLoss: losses, fieldHarvest, fodder, workedPlots, weatherLoss, seedReserve };
 }
 
+// Loads a season's weather takes off every road (the vale's hard frost: 3).
+const roadPenalty = state => WEATHER[state.weather].roadPenalty ?? 0;
 const tradeTarget = shire => Math.ceil(needs(shire) * 1.08);
 const tradeReserve = (shire, turn) => Math.ceil(needs(shire) * 1.38) + (inForce(shire.keeperUntil, turn) ? 8 : 0);
 
@@ -682,7 +663,7 @@ function settleTrade(state) {
     const seller = getShire(state, order.from);
     const buyer = getShire(state, order.to);
     const key = routeKey(buyer.id, seller.id);
-    const capacity = routeCapacity(state, buyer, seller, key, state.turn, state.weather === 'frost' ? 3 : 0);
+    const capacity = routeCapacity(state, buyer, seller, key, state.turn, roadPenalty(state));
     const moved = Math.max(0, Math.min(order.amount, capacity, seller.grain - needs(seller),
       tradeTarget(buyer) - buyer.grain));
     if (moved) {
@@ -706,7 +687,7 @@ function settleTrade(state) {
       if (buyer.grain >= target) break;
       const reserve = tradeReserve(seller, state.turn);
       const key = routeKey(buyer.id, seller.id);
-      const winter = state.weather === 'frost' ? 3 : 0;
+      const winter = roadPenalty(state);
       const reserved = used.get(key) ?? 0;
       const capacity = Math.max(0, routeCapacity(state, buyer, seller, key, state.turn, winter) - reserved);
       const wanted = Math.max(0, Math.min(seller.grain - reserve, target - buyer.grain));
@@ -773,8 +754,8 @@ function finishSeason(state, shire) {
     const last = shire.record?.findLast(e => e.kind === 'fairDue');
     if (!last || state.turn - last.turn >= 8) {
       const amount = shire.report.fairDue;
-      const detail = `Thorn Abbey’s grain fair kept ${amount} grain from ${info.name}’s shipment. Its households ended the season ${shortage} short.`;
-      remember(state, shire, 'fairDue', detail, { amount, to: 'thornabbey' });
+      const detail = `${shireInfo(siteOf('fair')).name}’s grain fair kept ${amount} grain from ${info.name}’s shipment. Its households ended the season ${shortage} short.`;
+      remember(state, shire, 'fairDue', detail, { amount, to: siteOf('fair') });
       addEntry(state, 'trade', `${info.name} challenges the abbey’s fair dues`, detail, shire.id);
     }
   }
@@ -1060,7 +1041,7 @@ export function benchDocket(state) {
 }
 
 function acceptsBench(state, ...parties) {
-  return inService(getShire(state, 'kingsbridge'), 'court') && parties.every(s => willingAtBench(state, s));
+  return Boolean(siteOf('court')) && inService(getShire(state, siteOf('court')), 'court') && parties.every(s => willingAtBench(state, s));
 }
 
 function willingAtBench(state, shire) {
@@ -1112,7 +1093,7 @@ function disputeDetails(state, p) {
   const options = [
     { id: 'claimant', name: `Find for ${shireInfo(p.shire).name}`, icon: 'scale', text: favorClaimant },
     { id: 'respondent', name: `Find for ${shireInfo(p.other).name}`, icon: 'landmark', text: favorRespondent },
-    { id: 'settle', bench: court, name: 'Broker a settlement', icon: 'hand-coins', cost: fee, text: [compromise, terms, ...(court ? [`Kingsbridge’s courthouse covers up to ${saving} silver.${keepsCircuitAtBench(state, p) ? " The circuit will sit here for four seasons." : ""}`] : []), ...reactions.map(e => e.detail)].join(' ') },
+    { id: 'settle', bench: court, name: 'Broker a settlement', icon: 'hand-coins', cost: fee, text: [compromise, terms, ...(court ? [`${shireInfo(siteOf('court')).name}’s courthouse covers up to ${saving} silver.${keepsCircuitAtBench(state, p) ? " The circuit will sit here for four seasons." : ""}`] : []), ...reactions.map(e => e.detail)].join(' ') },
     { id: 'decline', name: 'Leave it to both shires', icon: 'minus', text: `Lose ${DELEGATION_COST} legitimacy. Both reeves record the delegation.` },
   ];
   const remaining = PETITION_SEASONS + p.opened - state.turn;
@@ -1126,11 +1107,11 @@ function judgeDispute(state, p, ruling) {
   const bench = ruling === 'settle' && acceptsBench(state, claimant, respondent);
   const detail = judgment(p, ruling, shireInfo(p.shire).name, shireInfo(p.other).name, bench);
   const decision = { claimant: shireInfo(p.shire).name + ' prevailed', respondent: shireInfo(p.other).name + ' prevailed',
-    settle: bench ? 'Settlement at the Kingsbridge bench' : 'Settlement brokered', decline: 'Delegated', unheard: 'Left unheard', withdrawn: 'Charter ended' }[ruling];
+    settle: bench ? `Settlement at the ${benchName()} bench` : 'Settlement brokered', decline: 'Delegated', unheard: 'Left unheard', withdrawn: 'Charter ended' }[ruling];
   for (const [party, other, side] of [[claimant, respondent, 'claimant'], [respondent, claimant, 'respondent']]) {
     const outcome = ['claimant', 'respondent'].includes(ruling) ? (ruling === side ? 'won' : 'lost') : ruling;
     const verdict = {
-      won: 'the Crown found for us', lost: 'the Crown found against us', settle: bench ? 'we settled at the Kingsbridge bench' : 'we came to terms',
+      won: 'the Crown found for us', lost: 'the Crown found against us', settle: bench ? `we settled at the ${benchName()} bench` : 'we came to terms',
       decline: 'the Crown sent us home to settle it ourselves', unheard: 'we went home without a hearing', withdrawn: 'the charter ran out before we could be heard',
     }[outcome];
     const memory = `${voice(party, 'hearing', state.turn)} in ${when(state.turn)} over ${disputeSubject(p.kind)} with ${shireInfo(other.id).name}, and ${verdict}.`;
@@ -1271,7 +1252,7 @@ function crownAuthority(state) {
   state.legitimacy += gained;
   const remedies = first === answer ? [answer] : [first, answer];
   const remedy = event => {
-    if (event.kind === 'fairDue' && event.amount) return `Thorn Abbey’s grain fair kept ${event.amount} grain from our shipment`;
+    if (event.kind === 'fairDue' && event.amount) return `${shireInfo(event.to ?? siteOf('fair')).name}’s grain fair kept ${event.amount} grain from our shipment`;
   if (event.kind === 'relief') return event.amount ? `you bought ${event.amount} grain for us and set seed aside` : null;
     if (event.kind === 'completed' && WORKS[event.work]) return `we finished the ${WORKS[event.work].name.toLowerCase()}`;
     return null;
@@ -1430,6 +1411,20 @@ function updatePetitions(state, previous) {
   return hearingCost;
 }
 
+// What a realm's own rules may use (REALM.rules.afterHarvest and afterSeason, called with the season's state).
+// `roll(label)` is a number in [0, 1) fixed by the realm's seed, the season and the label, so a rule's chances are
+// repeatable and never disturb the weather draw. See docs/design/adding-a-realm.md.
+function ruleTools(state) {
+  return {
+    getShire, shireInfo, addEntry, remember, inService, needs, clamp, when, seasonOf, choose, grainCapacity, householdCapacity,
+    roll(label) {
+      let hash = (2166136261 ^ state.seed ^ Math.imul(state.turn, 2654435761)) >>> 0;
+      for (const char of label) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+      return hash / 4294967296;
+    },
+  };
+}
+
 export function advanceSeason(previous, { weather } = {}) {
   const state = structuredClone(previous);
   const legitimacyBefore = state.legitimacy;
@@ -1470,6 +1465,7 @@ export function advanceSeason(previous, { weather } = {}) {
     shire.report = { opening: shire.grain, ...crop, bought: 0, sent: 0, eaten: 0, loss: 0, shortage: 0, silver: 0, partners: [] };
     shire.grain += crop.harvest;
   }
+  REALM.rules?.afterHarvest?.(state, ruleTools(state));
   if (state.legitimacy < LOW_AUTHORITY && state.pendingJudgments) {
     state.pendingJudgments = state.pendingJudgments.filter(order => {
       const reeve = getShire(state, order.from);
@@ -1506,7 +1502,7 @@ export function advanceSeason(previous, { weather } = {}) {
   const shortages = state.shires.filter((shire) => shire.report.shortage > 0);
   const tax = state.shires.reduce((sum, shire) => sum + shire.report.silver, 0);
   const imported = state.shires.reduce((sum, shire) => sum + shire.report.bought, 0);
-  const seatedCircuit = inForce(state.benchCircuitUntil, state.turn) && inService(getShire(state, 'kingsbridge'), 'court');
+  const seatedCircuit = inForce(state.benchCircuitUntil, state.turn) && Boolean(siteOf('court')) && inService(getShire(state, siteOf('court')), 'court');
   const circuitBudget = seatedCircuit ? 0 : 18;
   const upkeep = Math.min(state.silver, circuitBudget);
   const circuitSaving = Math.min(state.silver, 18) - upkeep;
@@ -1580,6 +1576,11 @@ export function advanceSeason(previous, { weather } = {}) {
   } else if (!state.chronicle.some(e => e.turn === state.turn)) {
     addEntry(state, 'trade', `A quiet ${seasonOf(state.turn)}`, `In ${when(state.turn)} every shire had enough grain for its households.`);
   }
+  REALM.rules?.afterSeason?.(state, ruleTools(state));
+  state.legitimacy = clamp(state.legitimacy, 0, 100);
+  // A season that closes with no legitimacy deposes the Crown (see reignEnding in campaign.js). Marked here, at the
+  // close, so a save already at zero when it loads gets the warning and one more season, not an instant fall.
+  if (state.legitimacy <= 0) state.deposed ??= state.turn;
   const events = state.chronicle.filter((entry) => entry.turn === state.turn);
   state.summary = { tax, upkeep, circuitSaving, imported, shortages: shortages.length, authority, legitimacy: state.legitimacy - legitimacyBefore, events };
   return state;

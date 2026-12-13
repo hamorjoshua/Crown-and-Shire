@@ -1,0 +1,197 @@
+# Adding a realm
+
+How to finish the north and the march. Read [Realms](realms.md) first: it says what the realms are and how a reign moves between them. This guide says what is built, what a realm supplies, and the order to do the work in.
+
+## Where things stand
+
+- **The vale** is the first realm and is open. Its data, its rules about particular shires and its reeves' voices live in `src/realms/vale/index.js`. The game plays exactly as it did before realms existed, and existing saves load.
+- **The north and the march** are skeletons, closed:
+  - their mechanics are set, with first-guess numbers;
+  - their six shires are placeholders (`North A`, `March B` and so on), built by `src/realms/placeholder.js`;
+  - they have no art.
+- **Preview** either one at `?realm=north` or `?realm=march`. It plays in full, with a striped blank wherever art is missing.
+- **Balance** runs for any realm: `CROWN_REALM=north npm run balance`.
+- **Campaign rules** are in `src/campaign.js`: the 25-year term, carrying silver and legitimacy forward, and deposition. They are covered by `test/campaign.test.js`.
+
+## How a realm is chosen
+
+The page runs one realm, chosen once as it loads, in `src/current-realm.js`. In order:
+
+1. `CROWN_REALM=<id>` in the environment (Node: tests and scripts);
+2. `?realm=<id>` in the address (a preview);
+3. the campaign record;
+4. the vale.
+
+Every module reads the realm from there. `src/realm.js` exports `SHIRES`, `WORKS` and the rest exactly as before, now filled from the pack. Moving to another realm saves the campaign record and reloads the page. Nothing has to cope with the realm changing under it.
+
+Because the realm is fixed for the life of the page, **a test or script runs one realm per process**. The last tests in `test/campaign.test.js` show how: they start a child process with `CROWN_REALM` set.
+
+## What a realm supplies
+
+A realm is one `defineRealm({...})` call in `src/realms/<id>/index.js`, listed in `REALMS` in `src/realms/index.js`. `defineRealm` (`src/realms/define.js`) checks the pack as it loads and fails with a plain message if something is wrong, such as a one-way border, a missing voice or an unknown weather. Read it: it is the exact contract.
+
+### Identity and opening
+
+| Field | What it holds |
+| --- | --- |
+| `id` | Short id, e.g. `north`. Used in the address and saves. |
+| `name` | How the realm is named in the game, e.g. "The north". Shown in the end-of-reign dialog. |
+| `saveKey` | Its own save key. Never reuse another realm's. |
+| `startYear` | Year of the first spring. The vale starts in 1284, the north in 1309, the march in 1334. |
+| `opening` | The opening state: `silver` and `legitimacy` (used only when nothing was carried in), the first season's `weather`, the shire `selected` when the game opens, starting `tolls` by shire, and the opening `petitions` and `chronicle` entries. See the vale's for the shapes. |
+
+### Shires
+
+`shires` lists six shires in map order. Each has these fields:
+
+| Field | What it holds |
+| --- | --- |
+| `id` | **Unique across all realms**, because art and saves are looked up by id. A test checks this. |
+| `name` | The shire's name. |
+| `reeve` | The reeve's first name. |
+| `terrain` | One line, e.g. "Upland pastures". |
+| `icon` | An icon from `src/icons.js`. |
+| `x`, `y` | Map position in percent. |
+| `yield` | Base harvest. |
+| `income` | Silver. |
+| `capacity` | Households the land holds. |
+| `neighbors` | Its borders. Every border must be listed on both sides, with one to five per shire. |
+| `start` | `{ homes, grain, contentment, friction }` at the opening. |
+
+The simulation assumes six shires. Keep six unless that is changed on purpose.
+
+### Works
+
+- **Site works.** `works` places the works whose rules belong to one place: `timber` (timber yard), `court` (courthouse and circuit), `fair` (grain fair), `terraces`, `kiln`. Each needs `sites`, a list of shire ids. Use `[]` to leave a work out of the realm.
+- **Renaming any work.** Any work, site or not, can also be renamed or redescribed with `name`, `icon` and `description`. Generic text otherwise comes from `BASE_WORKS` in `src/realm.js`.
+- **The seat** (`seat`) is the Crown's shire. The courthouse should normally stand there.
+
+### Weather and the year
+
+- `weather` is the realm's own weather table. It must include `mild`, the baseline that weather losses are measured against (name it however suits the realm: the north's is "Clear cold"). Each entry has these fields:
+  - `name`;
+  - `factor`, which multiplies the harvest;
+  - optional `roadPenalty`, the loads taken off every road that season (the vale's hard frost is 3; a blizzard of 99 closes the roads);
+  - optional `icon` from `src/icons.js`.
+- `harvest` is four multipliers, spring to winter. The vale's add up to 4.1; the north's to 3.1, with 0 in winter.
+- `weatherBySeason` is four lists to draw each season's weather from. Repeat an entry to make it likelier.
+- **Damp:** stores rot only after wet seasons, so a realm without `rain` or `flood` never loses grain to damp.
+- `weatherLosses` holds extra grain particular shires lose in particular weather: `{ shireId: { weather: [loss, lossWithDrainage] } }`.
+- `drainageBonus`: in a shire named here, drainage works also cut those losses and save that much grain in rain or flood. The vale's Reedmere is the example.
+
+### Words
+
+These are keyed by shire id:
+
+- `voices` is how each reeve speaks in petitions and pledges. The kinds are `home`, `hearing`, `grain`, `granary`, `toll`, `compensation`, `leave` and `back`, as in the vale's. The prose rules in `STYLE.md` apply.
+- `districts` names each shire's district in migration accounts, e.g. "the marsh".
+- `traits` are the bullet lines under a shire's land card.
+- `apart` lists pairs of shire ids whose route ribbons should never sit side by side, because both names are long.
+
+### Rules of its own
+
+`rules` adds behaviour the shared simulation does not have. There are two hooks, each called with the season's state and a `tools` object:
+
+- `afterHarvest(state, tools)`: each shire's crop is in its stores and its `report` is fresh, but no grain has been traded or eaten. Use it for raids, cold losses or requisitions.
+- `afterSeason(state, tools)`: trade, consumption, migration and legitimacy are settled, and the chronicle has its season entries. Use it for things like a front advancing, garrison costs or shires falling. Legitimacy is clamped to 0–100 after it runs, and a close at zero deposes.
+
+A hook changes `state` in place. Store anything the realm needs to remember on `state` or on a shire, under a name of its own, e.g. `state.front`. `tools` holds these:
+
+| Tool | What it does |
+| --- | --- |
+| `roll(label)` | A number in [0, 1) fixed by the seed, the season and the label. Use it for every chance, so games replay identically and the weather draw is undisturbed. |
+| `getShire(state, id)`, `shireInfo(id)` | A shire's live state; its pack data. |
+| `addEntry(state, type, title, detail, shireId)` | Add a chronicle entry. `type` is one of `weather`, `trade`, `people`, `works`, `ruling`, `petition`. |
+| `remember(state, shire, kind, detail, facts)` | Add to the reeve's record (the record view shows `detail`). |
+| `needs(shire)`, `grainCapacity(shire)`, `householdCapacity(shire)`, `inService(shire, kind)` | The same figures the simulation uses. |
+| `when(turn)`, `seasonOf(turn)`, `choose(turn, variants)`, `clamp(v, lo, hi)` | Dates and wording, as in `src/prose.js`. |
+
+`raids` in `src/realms/march/index.js` is a complete example.
+
+**A hook's effects must show where the player looks.** A chronicle entry is the minimum. If a rule changes what next season's forecast should say, the forecast in `src/observatory.js` already runs the real `advanceSeason`, hooks included. Check that the shire forecast and the court read sensibly afterwards.
+
+### Art
+
+Art is looked up by shire id, so a realm's files sit beside the vale's in the same folders. Anything missing shows as a striped blank (`.art-missing`), so a realm stays playable while art is made.
+
+| Art | Files, per shire `<id>` |
+| --- | --- |
+| Reeve portrait | `src/art/reeves/<id>.webp` |
+| Reeve vignettes | `src/art/reeve-vignettes/<id>-steady.webp`, `-strained.webp`, `-thriving.webp`, and `<id>.webp` |
+| Shire scene, each season | `src/art/shires/<id>-spring.webp`, `-summer`, `-autumn`, `-winter` |
+| Land card | `src/art/landscapes/<id>.webp`, `src/art/reeve-scenes/<id>.webp` |
+| Shire strip creature | `src/art/shire-index/<id>.webp` (tune its offset in `.shire-strip-button[data-value]` in `style.css`) |
+| Commission picker | `src/art/commissions/<id>.webp` |
+| Shire miniature | `src/art/shire-miniatures/<id>.webp` |
+| Ruling plate | `src/art/rulings/<id>.webp` |
+| Crest | `src/art/shire-marks/<id>.svg` (a plain ribbon until drawn) |
+
+The realm also needs these:
+
+- **A map for each season.** Add four rules in `src/style.css` beside the vale's, e.g. `.realm-map.realm-north.season-winter { background-image: url('./art/maps/north-winter.webp'); }`. Until then a realm's map is bare parchment. The vale's summer map is `public/realm.webp`.
+- **Map pin nudges.** Pins sit at `x`, `y`. A pin near an edge may need a nudge in `style.css`, as the vale's `.map-pin[data-value="thornabbey"]` has.
+- **Shared plates that may not suit the setting.** The season frames beside the page title (`src/art/seasons/`: the hare in spring, and so on) are the vale's. The north needs snowy ones, and the march grim ones: give them realm names and choose them in `header()` in `src/app.js`. The same goes for the policy charges and works plates if the setting calls for it.
+
+Record sources and licences as the vale's art does.
+
+## What is still the vale's
+
+A few lines of copy still assume the vale. They only appear when the vale's own works do, so they are safe while other realms leave those works out (`sites: []`). Move them into the pack if a realm keeps the work:
+
+- `src/realm.js`: "the abbey" in the fair's effect line, and the title of repayment hearings over fair dues.
+- `src/prose.js`: crop troubles name only flood, frost and dry. Other weather falls back to a generic line. Add the realm's own weather to `grainPlea` and `cropTrouble` if it should be named.
+- The header still reads "Crown & Shire" in every realm. Showing the realm's name is a design choice, not a fix.
+
+## The order of work
+
+1. **Write the naming sheet** for the realm, in `docs/`: its shires, reeves, seat and their stakes. For the march, also the invader. The order of everything else depends on it.
+2. **Replace the placeholders.** Write the six shires, voices, districts, traits and opening in the realm's `index.js`, and stop importing `placeholder.js`. Run `npm test`: `defineRealm` names any gap.
+3. **Design and balance the mechanics.** Use the weather, harvest and losses tables first, and hooks only for what the tables cannot express. Compare against the vale:
+
+   ```sh
+   npm run balance
+   CROWN_REALM=north npm run balance
+   ```
+
+   Each realm should be harder than the one before. It must not be unwinnable for a player who answers petitions and builds. The skeletons' first-guess numbers fail that test, so this is the first balancing job:
+
+   | After 100 seasons | Vale | North | March |
+   | --- | --- | --- | --- |
+   | Petitions ignored | 0 legitimacy (zero from season 31) | 0 (from season 20) | 0 (from season 15) |
+   | Relief and arbitration | 77 legitimacy | 0 | 0 |
+
+   The scripts' strategies are vale-shaped (they buy relief and arbitrate; they don't build). A managed strategy for the realm's own problems, such as stockpiling before winter in the north or defending the outer shires in the march, is worth adding to `scripts/balance.js`.
+
+   `npm test` runs every realm through a full reign (`test/campaign.test.js`). The rest of the suite tests the vale's rules with the vale's shires, so it runs only as the vale. A realm's own rules need their own tests, run with `CROWN_REALM` set in a child process, as the reign tests do.
+4. **Make the art**, in the folders above, with sources recorded.
+5. **Play it through.** Use a preview, then a real succession:
+   1. open the realm (`open: true` in `src/realms/index.js`);
+   2. run `npm run dev` and, in the browser console on the vale, call `crownDebug.lastSeason()` (development builds only, in `src/app.js`);
+   3. advance a season and choose "Go to the north".
+
+   `crownDebug.lowLegitimacy()` sets up a deposition the same way. Don't edit the save in `localStorage` by hand while the page is open: the page saves every couple of seconds and overwrites it.
+
+   Check that the north opens with the carried silver and legitimacy, and that reloading stays in the north.
+6. **Open it** in its own commit.
+
+## Working in parallel
+
+The north and the march can be built by separate agents at the same time:
+
+- Each works only inside its own `src/realms/<id>/` folder, its own art files and its own naming sheet.
+- Shared files (`src/realm.js`, `src/app.js`, `src/campaign.js`, `src/realms/define.js`, `src/style.css`) change only if a realm needs something new from them, such as a new hook, a new pack field or a new chronicle type. Land those changes first, on their own, with a test, so the other agent can merge them.
+- The vale must keep playing exactly as it does. The existing tests pin its behaviour, and they must pass unchanged.
+
+## Checklist for a finished realm
+
+- [ ] Naming sheet written
+- [ ] Six shires with ids unique across realms; borders checked by `defineRealm`
+- [ ] Voices, districts, traits, opening petitions and chronicle
+- [ ] Site works placed (or left out with `sites: []`); works renamed where the setting needs it
+- [ ] Weather, harvest and losses balanced against the vale, with numbers recorded in the realm's comments
+- [ ] Rules (hooks) tested, deterministic through `tools.roll`, and visible in the chronicle
+- [ ] Map for each season; every shire's art; crests
+- [ ] `npm test` passes, with the realm's own rule tests
+- [ ] `CROWN_REALM=<id> npm run balance` shows a managed reign surviving and an untended one falling sooner than the vale's
+- [ ] Played through from a vale succession
+- [ ] `open: true`
