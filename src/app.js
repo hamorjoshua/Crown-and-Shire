@@ -299,10 +299,19 @@ function drawArrow(svg) {
 function drawElbow(svg, width, height) {
   const { shaft, head, headLength } = ARROW;
   const top = svg.getBoundingClientRect().top;
-  const ribbon = svg.closest('.forecast-flow').querySelector('.route-ribbon .trust-trigger').getBoundingClientRect();
+  const flow = svg.closest('.forecast-flow');
+  const ribbon = flow.querySelector('.route-ribbon .trust-trigger').getBoundingClientRect();
+  // With spoilage on the arrow, the branch leaves halfway between the surplus box above and the spoilage below,
+  // kept inside the routes box it points into; the bend and flare tighten to fit a short gap.
+  const surplus = flow.querySelector('.surplus-chip')?.getBoundingClientRect();
+  const spoilage = flow.querySelector('.forecast-spoilage .spoilage-chip')?.getBoundingClientRect();
+  const routes = flow.querySelector('.forecast-routes').getBoundingClientRect();
+  const middle = surplus && spoilage
+    ? Math.min(Math.max((surplus.bottom + spoilage.top) / 2, routes.top + ARROW.flare + 4), routes.bottom - ARROW.flare - 4)
+    : (ribbon.top + ribbon.bottom) / 2;
   const curve = 6;
   const x = width - 13;
-  const y = Math.min(Math.max((ribbon.top + ribbon.bottom) / 2 - top, ARROW.flare + shaft + curve + 2), height - headLength - shaft - curve - 4);
+  const y = Math.min(Math.max(middle - top, (spoilage ? shaft + curve + 3 : ARROW.flare + shaft + curve + 2)), height - headLength - shaft - curve - 4);
   const flare = Math.min(ARROW.flare, (y - shaft) / 3);
   const n = v => +v.toFixed(2);
   const line = `M${n(x - shaft - flare)} .5 Q${n(x - shaft)} .5 ${n(x - shaft)} ${n(flare)} L${n(x - shaft)} ${n(y - shaft - curve)}`
