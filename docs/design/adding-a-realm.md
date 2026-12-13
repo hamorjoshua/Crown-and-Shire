@@ -164,12 +164,14 @@ A few lines of copy still assume the vale. They only appear when the vale's own 
 
    `npm test` runs every realm through a full reign (`test/campaign.test.js`). The rest of the suite tests the vale's rules with the vale's shires, so it runs only as the vale. A realm's own rules need their own tests, run with `CROWN_REALM` set in a child process, as the reign tests do.
 4. **Make the art**, in the folders above, with sources recorded.
-5. **Play it through.** Use a preview, then a real succession:
-   1. open the realm (`open: true` in `src/realms/index.js`);
-   2. run `npm run dev` and, in the browser console on the vale, call `crownDebug.lastSeason()` (development builds only, in `src/app.js`);
-   3. advance a season and choose "Go to the north".
+5. **Play it through.** The debug menu does the setup. Open it from **Settings → Debug menu**, by tapping the wordmark five times within two seconds, or at `#debug` in the address. It has:
+   - **Go to** each realm. Each realm keeps its own save, so you can go and come back. A realm that is not open yet is visited as a preview (`campaign.preview`), which lets succession lead into it.
+   - **Jump to the last season of the reign.** Advance once to serve the term and choose "Go to the north".
+   - **Set legitimacy to 1.** Ignore the court and advance to be deposed.
 
-   `crownDebug.lowLegitimacy()` sets up a deposition the same way. Don't edit the save in `localStorage` by hand while the page is open: the page saves every couple of seconds and overwrites it.
+   The same shortcuts are on `crownDebug` in the browser console in development builds (`crownDebug.lastSeason()`, `crownDebug.lowLegitimacy()`). Don't edit the save in `localStorage` by hand while the page is open: the page saves every couple of seconds and overwrites it.
+
+   Before opening a realm, also do one real succession: set `open: true` in `src/realms/index.js`, play the vale's last season from the menu, and succeed into it.
 
    Check that the north opens with the carried silver and legitimacy, and that reloading stays in the north.
 6. **Open it** in its own commit.

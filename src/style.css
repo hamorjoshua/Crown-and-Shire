@@ -1462,3 +1462,4 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
 }
 .works-register .disclosure-button svg { order: 2; }
 .works-register .disclosure-body { padding: 2px 0 9px; }
+.watch-button:disabled { opacity: .5; cursor: default; }

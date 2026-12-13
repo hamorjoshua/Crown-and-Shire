@@ -16,6 +16,7 @@ import { carryOut, liveReceipts, recordOrder, retractOrder, UNDO_MS } from './de
 import { restoreSave, STORAGE_KEY } from './save.js';
 import { REALM, PREVIEW } from './current-realm.js';
 import { CAMPAIGN_KEY, closingReport, depose, newCampaign, openingTerms, REIGN, reignEnding, restoreCampaign, succeed } from './campaign.js';
+import { nextRealm, REALMS, realmById } from './realms/index.js';
 
 const LIVE_SPEEDS = [1, 4, 10];
 const TABS = [
@@ -76,12 +77,14 @@ try {
 let selectedShire = REALM.opening.selected;
 let mapShire = selectedShire;
 let selectedPetition;
-let tab = 'realm';
+// The debug menu opens at #debug, from Settings, or by tapping the wordmark five times in quick succession.
+let tab = location.hash === '#debug' ? 'debug' : 'realm';
+let wordmarkTaps = [];
 let watching = false;
 let previousFrame = Date.now();
 let previousSave = Date.now();
 let awayStartedAt = document.hidden ? state.savedAt : null;
-const SUBVIEWS = new Set(['shire', 'settings', 'reference']);
+const SUBVIEWS = new Set(['shire', 'settings', 'reference', 'debug']);
 const returnViews = new Map();
 let returnPosition;
 let activePopover;
@@ -158,7 +161,7 @@ function masthead() {
   const net = state.turn > 0 && state.summary ? state.summary.tax - state.summary.upkeep : null;
   const delta = net == null ? '' : `${net < 0 ? '−' : '+'}${number(Math.abs(net))}`;
   const titles = { realm: 'The Realm', petitions: 'Royal Court', council: 'The Council', chronicle: 'The Chronicle',
-    shire: shireInfo(selectedShire).name, settings: 'Settings', reference: 'Rules<span> of the Realm</span>' };
+    shire: shireInfo(selectedShire).name, settings: 'Settings', debug: 'Debug', reference: 'Rules<span> of the Realm</span>' };
   return `<section class="masthead" aria-label="Realm status">
     <div class="page-title"><span class="season-frame">${print(`seasons/${SEASONS[state.turn % 4].toLowerCase()}`)}</span>
       <div><p class="dateline">${dateLabel(state.turn)}</p><h1>${titles[tab]}</h1></div></div>
@@ -1189,6 +1192,7 @@ function gameViews() {
   if (tab === 'chronicle') return chronicle();
   if (tab === 'reference') return referenceView();
   if (tab === 'settings') return settings();
+  if (tab === 'debug') return debugMenu();
   return petitionPanel(forecastSeason(state));
 }
 
@@ -1229,24 +1233,45 @@ function reignNotice() {
   </div>`;
 }
 
-// Development only (npm run dev): shortcuts to a reign's end, for playing a succession or a deposition through.
-// In the browser console: crownDebug.lastSeason(), then advance a season; crownDebug.lowLegitimacy(), then let
-// seasons pass unanswered.
+// Testing shortcuts, used by the debug menu and, in development builds, from the console as crownDebug.lastSeason()
+// and crownDebug.lowLegitimacy().
+const DEBUG_SHORTCUTS = {
+  lastSeason() { state = { ...state, turn: Math.max(state.turn, REIGN.seasons - 1), extended: false }; },
+  lowLegitimacy() { state = { ...state, legitimacy: 1 }; },
+};
 if (import.meta.env?.DEV) {
-  globalThis.crownDebug = {
-    lastSeason() { state = { ...state, turn: REIGN.seasons - 1, extended: false }; save(); render(); },
-    lowLegitimacy() { state = { ...state, legitimacy: 1 }; save(); render(); },
-  };
+  globalThis.crownDebug = Object.fromEntries(Object.entries(DEBUG_SHORTCUTS).map(([name, run]) => [name, () => { run(); save(); render(); }]));
 }
 
+// Testing only. Moving to another realm rewrites the campaign record and reloads into it, resuming that realm's
+// save if it has one. A realm that is not open yet is visited as a preview of the campaign (campaign.preview).
+function debugMenu() {
+  const here = campaign?.realmId ?? REALM.id;
+  return `<section class="panel settings-panel debug-panel">
+    <div class="panel-header"><div class="panel-heading"><h2>Debug menu</h2></div></div>
+    <div class="settings-list">
+      <p class="muted">For testing. Each realm keeps its own save, so you can move between them and come back.</p>
+      <h3>Realm</h3>
+      <p>Now in <strong>${REALM.name.toLowerCase()}</strong>, ${dateLabel(state.turn)}${PREVIEW ? ' (address preview)' : ''}.</p>
+      ${REALMS.map(({ pack, open }) => `<div class="setting-row">${button('debug-realm', '', `Go to ${pack.name.toLowerCase()}${pack.id === here && !PREVIEW ? ' <small>(you are here)</small>' : open ? '' : ' <small>(not open yet)</small>'}`, 'watch-button', pack.id === here && !PREVIEW ? 'disabled' : `data-value="${pack.id}"`)}</div>`).join('')}
+      <h3>Reign</h3>
+      <div class="setting-row">${button('debug-shortcut', '', 'Jump to the last season of the reign', 'watch-button', 'data-value="lastSeason"')}</div>
+      <div class="setting-row">${button('debug-shortcut', '', 'Set legitimacy to 1', 'watch-button', 'data-value="lowLegitimacy"')}</div>
+      <p class="muted">After either, advance a season to reach the end of the reign or a deposition.${nextRealm(REALM.id) ? ` Succession from here leads to ${nextRealm(REALM.id).pack.name.toLowerCase()}${nextRealm(REALM.id).open || campaign?.preview ? '' : ', which is not open yet, so the reign will continue in place'}.` : ''}</p>
+    </div>
+  </section>`;
+}
+
+
 // Leave this page's realm: the campaign record is saved and the page reloads into whatever it now names.
-function reloadInto(record, dropSave) {
+function reloadInto(record, dropKeys = []) {
   leaving = true;
   try {
     localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(record));
-    if (dropSave) localStorage.removeItem(STORAGE_KEY);
+    for (const key of dropKeys) localStorage.removeItem(key);
   } catch { /* the reload below still starts the realm afresh */ }
-  location.reload();
+  // Leave any preview address (?realm=) and the debug hash, so the campaign record decides the realm.
+  location.assign(location.pathname);
 }
 
 // What happened while the player was away, as a popup over the page: closed by its button, Escape, or a tap
@@ -1276,6 +1301,7 @@ function settings() {
       <div class="setting-row">${button('sound', 'Court sounds', `Court sounds <strong>${soundEnabled() ? 'On' : 'Off'}</strong>`, 'away-toggle', `aria-pressed="${soundEnabled()}"`)}</div>
       <div class="setting-row">${button('watch', '', `${icon('eye')} Watch the realm`, 'watch-button')}</div>
       <div class="setting-row">${button('new-game', '', 'New Game', 'watch-button')}</div>
+      <div class="setting-row">${button('tab', '', 'Debug menu', 'watch-button', 'data-value="debug"')}</div>
       <p class="save-indicator"><i></i>${storageAvailable ? 'Saved on this device' : 'This session only'}</p>
     </div>
   </section>`;
@@ -1540,7 +1566,27 @@ app.addEventListener('click', (event) => {
       message = 'A new realm has begun.';
       break;
     }
-    case 'tab': changeTab(value, target); break;
+    case 'tab':
+      if (target.classList.contains('wordmark')) {
+        const now = Date.now();
+        wordmarkTaps = [...wordmarkTaps.filter(time => now - time < 2000), now];
+        if (wordmarkTaps.length >= 5) {
+          wordmarkTaps = [];
+          changeTab('debug', target);
+          break;
+        }
+      }
+      changeTab(value, target);
+      break;
+    case 'debug-realm': {
+      const realm = realmById(value);
+      if (!realm) return;
+      return reloadInto({ ...(campaign ?? newCampaign()), realmId: value, preview: !realm.open });
+    }
+    case 'debug-shortcut':
+      DEBUG_SHORTCUTS[value]?.();
+      message = value === 'lastSeason' ? 'Moved to the last season of the reign.' : 'Legitimacy set to 1.';
+      break;
     case 'watch':
       if (!watching) changeTab('realm', target);
       watching = !watching;
@@ -1606,7 +1652,8 @@ app.addEventListener('click', (event) => {
     case 'dismiss': notice = null; break;
     case 'succeed': {
       const outcome = campaign && succeed(campaign, reignReport('served'));
-      if (outcome?.moved) return reloadInto(outcome.campaign, false);
+      // A realm is entered fresh on succession, even if a debug visit left a save there.
+      if (outcome?.moved) return reloadInto(outcome.campaign, [outcome.next.pack.saveKey]);
       // No open realm follows (or this is a preview): the reign carries on here.
       state.extended = true;
       notice = null;
@@ -1614,7 +1661,7 @@ app.addEventListener('click', (event) => {
       break;
     }
     case 'depose':
-      if (campaign) return reloadInto(depose(campaign, reignReport('deposed')), true);
+      if (campaign) return reloadInto(depose(campaign, reignReport('deposed')), [STORAGE_KEY]);
       state = freshRealm();
       journal = null;
       updateReceipts();
@@ -1727,6 +1774,12 @@ function suspend(now) {
   awayStartedAt = now;
   save(now);
 }
+
+window.addEventListener('hashchange', () => {
+  if (location.hash !== '#debug') return;
+  changeTab('debug');
+  render();
+});
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) suspend(Date.now());
