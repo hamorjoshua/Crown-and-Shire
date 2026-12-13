@@ -5,14 +5,14 @@
 import { defineRealm } from '../define.js';
 import { placeholderCopy, placeholderShires } from '../placeholder.js';
 
-// A ring broken by the river (docs/design/maps/march.png). Rook Keep, Bellmarket and Peargarth stand inside the
+// A ring broken by the river (docs/design/maps/march.png). Rook Keep, Gatewick and Peargarth stand inside the
 // walls and border each other. Chalkford, Westlea and Kilnfield lie across the river, joined by road, and reach the
-// walls only by the two crossings below. Bellmarket and Bellness (the north's seat) are too alike: one is to be renamed.
+// walls only by the two crossings below.
 const shires = placeholderShires([
   { id: 'chalkford', name: 'Chalkford', x: 22, y: 21, neighbors: ['westlea', 'bellmarket'] },
   { id: 'westlea', name: 'Westlea', x: 12, y: 52, neighbors: ['chalkford', 'kilnfield'] },
   { id: 'kilnfield', name: 'Kilnfield', x: 24, y: 83, neighbors: ['westlea', 'peargarth'] },
-  { id: 'bellmarket', name: 'Bellmarket', x: 60, y: 30, neighbors: ['chalkford', 'rookkeep', 'peargarth'] },
+  { id: 'bellmarket', name: 'Gatewick', x: 60, y: 30, neighbors: ['chalkford', 'rookkeep', 'peargarth'] },
   { id: 'peargarth', name: 'Peargarth', x: 74, y: 72, neighbors: ['kilnfield', 'bellmarket', 'rookkeep'] },
   { id: 'rookkeep', name: 'Rook Keep', x: 83, y: 24, neighbors: ['bellmarket', 'peargarth'], yield: 18, income: 9, capacity: 120 },
 ]);

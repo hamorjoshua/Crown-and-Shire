@@ -7,8 +7,8 @@ How to finish the north and the march. Read [Realms](realms.md) first: it says w
 - **The vale** is the first realm and is open. Its data, its rules about particular shires and its reeves' voices live in `src/realms/vale/index.js`. The game plays exactly as it did before realms existed, and existing saves load.
 - **The north and the march** are skeletons, closed:
   - their mechanics are set, with first-guess numbers;
-  - their six shires are placeholders (`North A`, `March B` and so on), built by `src/realms/placeholder.js`;
-  - they have no art.
+  - their six shires have names, positions and borders. Reeves and opening values still use placeholders;
+  - both have seasonal realm maps, shire selector portraits, ledger miniatures and botanical route ribbons. Seasonal shire scenes and reeve portraits are still to come.
 - **Preview** either one at `?realm=north` or `?realm=march`. It plays in full, with a striped blank wherever art is missing.
 - **Balance** runs for any realm: `CROWN_REALM=north npm run balance`.
 - **Campaign rules** are in `src/campaign.js`: the 25-year term, carrying silver and legitimacy forward, and deposition. They are covered by `test/campaign.test.js`.
@@ -129,7 +129,7 @@ Art is looked up by shire id, so a realm's files sit beside the vale's in the sa
 The realm also needs these:
 
 - **A map for each season.** Add four rules in `src/style.css` beside the vale's, e.g. `.realm-map.realm-north.season-winter { background-image: url('./art/maps/north-winter.webp'); }`. Until then a realm's map is bare parchment. The vale's summer map is `public/realm.webp`.
-- **Draw maps at 2:1 (1536×768).** On phones the map window is about 2:1, and art is cropped to fill it. **Don't copy the vale's current maps:** they are 3:2 (768×512), which was a mistake. On phones their top and bottom are cut off, losing the sheep, the hills and the compass. They will be redrawn at 2:1. Keep every settlement and key feature well inside the frame.
+- **Draw maps at 2:1 (1536×768).** The game displays the whole painting on phones. Keep every settlement and key feature inside the frame and leave room for its label.
 - **Map pin nudges.** Pins sit at `x`, `y`. A pin near an edge may need a nudge in `style.css`, as the vale's `.map-pin[data-value="thornabbey"]` has.
 - **Shared plates that may not suit the setting.** The season frames beside the page title (`src/art/seasons/`: the hare in spring, and so on) are the vale's. The north needs snowy ones, and the march grim ones: give them realm names and choose them in `header()` in `src/app.js`. The same goes for the policy charges and works plates if the setting calls for it.
 

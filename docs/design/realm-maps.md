@@ -2,13 +2,23 @@
 
 How the north's and the march's maps should be laid out, and what the art needs to fix. The rough layouts below are diagrams, not art: they fix where each shire sits, which shires border which, and what each shire's emblem is. The borders and positions are already in `src/realms/north/index.js` and `src/realms/march/index.js`.
 
-The names come from the concept art. Bellmarket and Bellness are too alike, and one of them is to be renamed.
+The original March diagram calls its market Bellmarket. Its in-game name is Gatewick.
+
+## Seasonal paintings
+
+![Seasonal map comparison](maps/seasonal-realms.jpg)
+
+Columns run from the Vale to the Alderwater to the Rook March. Rows run from spring through winter. Each painting is available separately at 1536 × 768.
+
+**The Vale** · [Spring](../../src/art/maps/realm-spring.webp) · [Summer](../../public/realm.webp) · [Autumn](../../src/art/maps/realm-autumn.webp) · [Winter](../../src/art/maps/realm-winter.webp)
 
 ## The north: the Alderwater
 
 ![The north's layout](maps/north.png)
 
-A lake that the seasons open and close.
+[Spring](../../src/art/maps/north-spring.webp) · [Summer](../../src/art/maps/north-summer.webp) · [Autumn](../../src/art/maps/north-autumn.webp) · [Winter](../../src/art/maps/north-winter.webp)
+
+A lake that the seasons open and close. From the southern shore, the player looks down across the roofs and landings to Bellness and the far uplands.
 
 - **Bellness**, the seat, stands on a peninsula in the middle. It borders four shires, all across the lake: Tarnfoot, Larchbank, Sillwick and Birchfold. The crossings are ice roads in a deep freeze and boats in summer, and impassable in the thaw.
 - The other shires are linked by a road around the shore, the long way round.
@@ -31,26 +41,32 @@ The lake crossings and the pass are listed in the realm's file (`LAKE_CROSSINGS`
 
 ![The march's layout](maps/march.png)
 
-A walled keep and the shires outside it.
+[Spring](../../src/art/maps/march-spring.webp) · [Summer](../../src/art/maps/march-summer.webp) · [Autumn](../../src/art/maps/march-autumn.webp) · [Winter](../../src/art/maps/march-winter.webp)
 
-- **Rook Keep**, **Bellmarket** and **Peargarth** stand inside the walls and all border each other.
+A walled keep and the shires outside it. The overhead view shows the upstream ford at Gatewick and the ferry from Kilnfield to the postern at Peargarth.
+
+- **Rook Keep**, **Gatewick** and **Peargarth** stand inside the walls and all border each other.
 - **Chalkford**, **Westlea** and **Kilnfield** lie outside, across the River Rook, linked to each other by road. Raiders come from the west, and these fields are burned.
-- **Two crossings** join the halves: the ford (Chalkford to Bellmarket) and a ferry to a postern gate (Kilnfield to Peargarth). Raiders can cut either one.
+- **Two crossings** join the halves: the ford (Chalkford to Gatewick) and a ferry to a postern gate (Kilnfield to Peargarth). Raiders can cut either one.
 
 Together these make a ring broken by the river, with the keep inside. With two crossings the player chooses which to defend. If both are lost, the outer shires are on their own. The concept art has only the ford. With one crossing, Kilnfield would be three steps from the keep with no other way in.
 
 | Shire | Borders | Emblem |
 |---|---|---|
-| Chalkford | 2: Westlea, Bellmarket (the ford) | badger · old man's beard |
+| Chalkford | 2: Westlea, Gatewick (the ford) | badger · old man's beard |
 | Westlea | 2: Chalkford, Kilnfield | curlew · meadowsweet |
 | Kilnfield | 2: Westlea, Peargarth (the ferry) | toad · coltsfoot |
-| Bellmarket | 3: Chalkford, Rook Keep, Peargarth | tabby cat · catmint (the mousers guarding the siege grain) |
-| Peargarth | 3: Kilnfield, Bellmarket, Rook Keep | bullfinch · pear blossom |
-| Rook Keep (seat) | 2: Bellmarket, Peargarth | rook · ivy |
+| Gatewick | 3: Chalkford, Rook Keep, Peargarth | tabby cat · catmint (the mousers guarding the siege grain) |
+| Peargarth | 3: Kilnfield, Gatewick, Rook Keep | bullfinch · pear blossom |
+| Rook Keep (seat) | 2: Gatewick, Peargarth | rook · ivy |
 
 The crossings are listed in the realm's file (`CROSSINGS`) for the rules to use. No rule reads them yet. The outer shires are `OUTER`, which the example raid rule reads.
 
 ## Emblems
+
+![The twelve shires’ selector portraits, ledger miniatures and plant ribbons](shire-emblems.webp)
+
+The selector pairs each animal with its plant. The ledger miniature follows the outline of the selector animal, preserving its facing direction, pose and tail while simplifying interior details and thickening the ink. Route ribbons carry the plant in a single light ink on a coloured field. The animal drawings were generated with OpenAI ImageGen using the Vale portraits and miniatures as style references. The botanical charges are drawn in SVG.
 
 A shire's flora and fauna come to define it: they appear on its crest, in the shire index and in its art. No realm may reuse another's, or the season plates'. Already taken:
 
@@ -66,7 +82,7 @@ Critiques of the concept art, for the final maps.
 ### Both maps
 
 1. **Match the vale's style.** The vale map is bright, saturated storybook colour with no frame. These are sepia engraving on parchment, so switching realms would feel like a different game. Keep the same pen-and-wash look and the same saturation, and let the colours change with the land rather than with the paper.
-2. **Use 2:1 (1536×768).** On phones the map is shown at about 2:1. Taller art gets its top and bottom cut off. **The vale maps now in the repository (`src/art/maps/realm-*.webp` and `public/realm.webp`) are 3:2 (768×512) and are wrong. Don't use them as a model for size or framing.** On phones they lose the sheep, the hills and the compass, and they will be redrawn at 2:1. Both concepts are composed for 3:2 or 16:9 and need to be laid out again, wide and shallow, with every settlement and key feature well inside the frame.
+2. **Use 2:1 (1536×768).** Compose for the full map window. Keep the hills, sheep and shire landmarks inside the frame at phone size. Paint scenery to the edges and omit the compass.
 3. **Draw settlements bigger.** On a phone the map is about 390 pixels wide. Rimegate, Tarnfoot and Larchbank are a few cottages each and will disappear at that size. Each shire needs one clear landmark that can be read at a glance, like the vale's windmill, castle and abbey.
 4. **Leave room for each crest.** The game puts a crest and name over each shire. The settlement should sit just above or beside an empty patch, not fill the spot where the crest goes.
 5. **Make a version for each season:** spring, summer, autumn and winter, as the vale has.
@@ -85,6 +101,4 @@ Critiques of the concept art, for the final maps.
 12. **Make Rimegate clearly a pass settlement.** Show a gate, a watchtower or a hut at the top of the falls, with the path down to Tarnfoot visible. In the concept it is a few buildings on a cliff.
 13. **Give Bellness a stronger landmark,** such as a jetty and boathouses, or a chapel with a bell tower, so it reads as the centre of the lake trade.
 
-### Names
-
-14. **Bellmarket and Bellness are too alike.** In petitions and the chronicle they'll be confused. Rename one of them.
+All twelve compositions were laid out together in OpenAI ImageGen using the high oblique Rook March reference. Each panel then served as the guide for its full-resolution painting.
