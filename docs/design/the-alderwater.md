@@ -2,18 +2,20 @@
 
 Proposed map and naming sheet for the North, the Crown’s second posting, spring 1309.
 
-People here give directions by the lake. The Alderwater fills the middle of the map. At its narrow southern outlet stands Sillwick, where the Crown keeps court. From the court steps on a clear day, the reeve can see the roofs of Bellness at the far end of the water. Getting there by land takes most of a day.
+All six positions, including the Crown seat, are provisional. This sketch places them around a glacial lake with two broad reaches. Read it from the white water at Tarnfoot on the left to the broken rock sill at Sillwick on the right. Between them, a long peninsula almost cuts the lake in two. Its bell carries across a gap that takes a rider hours to go around.
+
+![Draft map of the Alderwater. Tarnfoot and Larchbank overlook the western reach, Bellness stands on the central peninsula, and Sillwick guards the eastern outlet.](alderwater-layout.webp)
 
 | Shire | Reeve | Where it sits and what matters there |
 | --- | --- | --- |
-| Sillwick | Hilda | South, at the rock sill where the lake spills into the river. The court shares its landing with a public stair. Hilda grew up carrying baskets up those steps and insists that palace deliveries leave room for the village boats. |
-| Rimegate | Ketil | Southwest, where the road from the Vale comes through a notch between two crags. Ketil’s people set tall poles along the buried road. He knows which households keep a bed for travellers who arrive after dark. |
-| Birchfold | Maret | West, above the shore, where a fold in the hillside shelters birches and a handful of fields. Maret values the south-facing ground below the trees. Everyone in the village can name the family that works each strip. |
-| Bellness | Una | North, on a low headland. The bell hangs in an open timber frame visible across the water. Una can tell from the sound whether the wind will carry it to the other shore. She speaks for the families beyond its reach as well. |
-| Tarnfoot | Ivar | Northeast, below a hanging lake whose outflow tumbles through the village. Ivar reads the dark seam where running water passes under shore ice. People come to him for a second opinion before they cross. |
-| Larchbank | Tova | Southeast, among larches above the outlet. The old landing lies at the foot of a steep bank. Tova wants the new path wide enough for a litter because she once had to bring her father up it in a blanket. |
+| Sillwick | Hilda | Southeast, where the lake spills over a shelf of rock. The court shares its sheltered landing with a public stair. Hilda grew up carrying baskets up those steps and insists that palace deliveries leave room for the village boats. |
+| Rimegate | Ketil | Northwest, inland and high above the lake. The road from the Vale crests a notch between two crags. Ketil’s people set tall poles along the buried road. He knows which households keep a bed for travellers who arrive after dark. |
+| Birchfold | Maret | Northeast, on a sheltered terrace above the eastern reach. Maret values the south-facing ground below the birches. Everyone in the village can name the family that works each strip. |
+| Bellness | Una | At the tip of a peninsula projecting south between the two reaches. The bell hangs in an open timber frame above a gravel inlet. Una knows which shore will hear it in an east wind and speaks for the families beyond its reach as well. |
+| Tarnfoot | Ivar | West, on a ledge beside the last fall from a hanging tarn. Ivar reads the dark seam where running water passes under shore ice. People come to him for a second opinion before they cross. |
+| Larchbank | Tova | Southwest, above a landing beneath steep larch woods. Tova wants the switchback wide enough for a litter because she once had to bring her father up it in a blanket. |
 
-**Place the shires on the land.** Draw the lake basin, its high northeastern feeder and its single southern outlet first. Set each village at the point where people can live beside its defining feature. Leave enough of that feature beside the nameplate to read at phone size. Use the same view closer in for the shire banner.
+Draw the basin, peninsula, feeder and outlet first. Leave each shire’s defining feature visible beside its nameplate at phone size. Use the same view closer in for its banner.
 
 | Shire | What identifies its patch of shore |
 | --- | --- |
@@ -24,7 +26,7 @@ People here give directions by the lake. The Alderwater fills the middle of the 
 | Tarnfoot | A stepped cascade links a small high tarn to the main lake. A dipper can perch on the boulders between falls. Set the houses on the ledge beside the lowest step so the entire fall is visible above them. |
 | Larchbank | A wedge of tall larches runs down a steep bank to one narrow landing. Leave the switchback visible through the trunks. The wedge of bare spires should still identify this shore after the needles fall. |
 
-**Map composition.** Follow the west shore from Sillwick through Rimegate and Birchfold to Bellness. Return by Tarnfoot and Larchbank on the east. Keep the middle open so the player sees the distance across the water. Give the far shore its bell frame and the near shore its white water. Both should be recognizable under snow.
+**Map composition.** Leave open water on both sides of Bellness and keep its overland approach visible along the spine of the peninsula. Put Rimegate above Tarnfoot so the eye can follow the descent from exposed pass to sheltered water. Across the eastern reach, distinguish Birchfold’s strips of cultivated ground from the abrupt lip at Sillwick.
 
 **Four views of the same lake.** In spring, dark melt channels cut the snow at Tarnfoot. In summer, Birchfold’s sheltered strips turn green beneath white ridges. In autumn, the larches turn gold against the first fresh snow. In winter, Bellness’s bell frame and the line of road poles cast long shadows. Keep snow visible in all four views and draw the colors from the corresponding shire banners.
 
@@ -32,7 +34,7 @@ People here give directions by the lake. The Alderwater fills the middle of the 
 
 ## What makes these six shires one realm
 
-Sillwick and Bellness face each other across the lake. A rider going west must go inland through Rimegate before coming down to Birchfold’s sheltered fields. On the eastern shore the road climbs through Larchbank and crosses the beck below Tarnfoot’s falls. Bellness is where those roads meet again. Its bell makes sense there: people on either shore listen for it. For the map sketch, give Bellness a neck of land visibly joining it to the northern shore. Keep the two roads traceable even at the winter crop. A landing at each end of the lake would leave room to try a seasonal ferry later.
+From Larchbank’s landing, Una’s bell is just across the narrows. To reach it on foot, a traveller can follow the western shore past Tarnfoot, climb to the neck of the peninsula, then double back downhill to Bellness. A rider bound for Birchfold can stay high at the neck and continue east. This gives Bellness an identity as the place everyone can hear and few pass through. The southern shore gives Larchbank a land approach to the court at Sillwick. A crossing at the narrows is a possible later experiment. The proposed land routes reach every settlement on their own.
 
 The Vale’s Greenholt suggests a way to draw Larchbank. Greenholt has an oak wood, a forester and a dispute over the road through the wood; the squirrel and acorn let the player recognize that place elsewhere. Larchbank earns its own identity from the steep descent between its trees and its landing. Tova’s question is how somebody who cannot walk gets down that bank.
 
