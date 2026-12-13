@@ -31,3 +31,20 @@ The River Rook comes in from the east through a gap called the Nettle Gap. Where
 **Four views of the same frontier.** In spring, the pear trees bloom above a burned roof outside the wall. In summer, grass grows through the empty yard. In autumn, the bare black rafters show against stubble. In winter, snow picks out the broken roofline and the two intact kilns. Keep the damage in the same place across the seasonal plates.
 
 **A voice to write toward.** Emme of Kilnfield: “My mother’s thumbmark is in the brick above that door. Write our names beside the house before you give anyone leave to take it down.”
+
+## What makes these six shires one realm
+
+The eastern approach crosses three different kinds of ground in order: the exposed chalk ledge at Chalkford, the gravel landing at Bellmarket and the rock spur above it at Rook Keep. Draw the road dipping through a shallow ford before it reaches the gate. A high bridge spanning that crossing would erase the reason Wat knows the river level. South of the road, Peargarth and Kilnfield can see each other over the wall. One occupies a well-drained orchard terrace; the other digs into wet clay. Westlea belongs at the far end of the enclosure, where following the old riverbank to the little gate saves a long journey round.
+
+Thorn Abbey in the Vale is recognizable through its market, its fair and Hugh’s obligation to feed people at the gate. Its bee and hawthorn blossom are already spoken for. Peargarth’s claim to a place on this map comes from who planted the old orchard and who now controls the walled terrace. Even in winter its rows of crooked pear trunks should pick it out from the crowded market roofs next door.
+
+| Shire | Animal for the selector | Plant for the ribbon, drawn in one ink |
+| --- | --- | --- |
+| Rook Keep | Rook from the rookery on the spur | Elm, a broad forked crown on a short trunk |
+| Bellmarket | Pied wagtail on the shingle landing | Yellow flag iris, one upright petal with two falling petals |
+| Peargarth | Hedgehog foraging beneath the orchard hedge | Pear, a heavy hanging fruit with a narrow neck |
+| Chalkford | Brown trout over the pale gravel below the ford | Arrowhead, one pointed leaf with two deep basal lobes, from the quiet margin |
+| Kilnfield | Great crested newt in an old flooded clay pit | Coltsfoot from the cut bank, one broad hoof-shaped leaf with a deep notch |
+| Westlea | Lapwing over the damp hay meadow | Meadow clover, three broad leaflets on one short stalk |
+
+Pollarded willows still trace Westlea’s old channel, and rushes still fringe the pits at Kilnfield. Clover and coltsfoot give those two shires distinct small marks alongside Kingsbridge’s willow and Reedmere’s cattail. Check the twelve new plant silhouettes beside the Vale’s six at 16 pixels before commissioning the ribbon plates.

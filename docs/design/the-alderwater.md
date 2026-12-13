@@ -29,3 +29,20 @@ People here give directions by the lake. The Alderwater fills the middle of the 
 **Four views of the same lake.** In spring, dark melt channels cut the snow at Tarnfoot. In summer, Birchfold’s sheltered strips turn green beneath white ridges. In autumn, the larches turn gold against the first fresh snow. In winter, Bellness’s bell frame and the line of road poles cast long shadows. Keep snow visible in all four views and draw the colors from the corresponding shire banners.
 
 **A voice to write toward.** Una of Bellness: “We rang until noon. At the far houses they heard nothing. Let me send a rider round the head of the lake.”
+
+## What makes these six shires one realm
+
+Sillwick and Bellness face each other across the lake. A rider going west must go inland through Rimegate before coming down to Birchfold’s sheltered fields. On the eastern shore the road climbs through Larchbank and crosses the beck below Tarnfoot’s falls. Bellness is where those roads meet again. Its bell makes sense there: people on either shore listen for it. For the map sketch, give Bellness a neck of land visibly joining it to the northern shore. Keep the two roads traceable even at the winter crop. A landing at each end of the lake would leave room to try a seasonal ferry later.
+
+The Vale’s Greenholt suggests a way to draw Larchbank. Greenholt has an oak wood, a forester and a dispute over the road through the wood; the squirrel and acorn let the player recognize that place elsewhere. Larchbank earns its own identity from the steep descent between its trees and its landing. Tova’s question is how somebody who cannot walk gets down that bank.
+
+| Shire | Animal for the selector | Plant for the ribbon, drawn in one ink |
+| --- | --- | --- |
+| Sillwick | Otter at the outlet | Alder twig with two blunt oval cones on a fork |
+| Rimegate | Rock ptarmigan above the tree line | Wind-bent juniper, a low wedge with one upswept tip |
+| Birchfold | Mountain hare at the field edge | Birch leaf, one pointed triangle with three broad teeth per side |
+| Bellness | Arctic tern over the gravel spit | Thrift, a round flower head on one stalk above a low tuft |
+| Tarnfoot | White-throated dipper on a stream boulder | Hart’s-tongue fern, a single arching tongue with an unbroken edge, from the sheltered ledge below the falls |
+| Larchbank | Crossbill working a larch cone | Larch, three descending tiers of branches around a straight trunk |
+
+The crossbill can grip a cone sideways in the larger illustration. At ledger size, give it a stocky head and short forked tail; the crossed beak alone is too small to carry its identity.
