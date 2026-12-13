@@ -1,21 +1,19 @@
-// The north: the second realm. A skeleton: its mechanics are set, its shires and copy are placeholders until the
-// naming sheet is written. Preview it at ?realm=north. See docs/design/realms.md (what the north is for) and
-// docs/design/adding-a-realm.md (how to finish it).
+// The Alderwater, the second posting. Preview at ?realm=north.
 import { defineRealm } from '../define.js';
 import { placeholderCopy, placeholderShires } from '../placeholder.js';
 
 const shires = placeholderShires([
-  { id: 'north-a', name: 'North A' },
-  { id: 'north-b', name: 'North B' },
-  { id: 'north-seat', name: 'North Seat', yield: 26, income: 8, capacity: 110 },
-  { id: 'north-c', name: 'North C' },
-  { id: 'north-d', name: 'North D' },
-  { id: 'north-e', name: 'North E' },
+  { id: 'north-a', name: 'Rimegate', reeve: 'Ketil', terrain: 'Gate of the high pass', x: 24, y: 25 },
+  { id: 'north-b', name: 'Birchfold', reeve: 'Maret', terrain: 'Sheltered upland strips', x: 81, y: 34 },
+  { id: 'north-seat', name: 'Sillwick', reeve: 'Hilda', terrain: 'Court at the lake outlet', x: 75, y: 86, yield: 26, income: 8, capacity: 110 },
+  { id: 'north-c', name: 'Tarnfoot', reeve: 'Ivar', terrain: 'Mill below the falls', x: 25, y: 52 },
+  { id: 'north-d', name: 'Larchbank', reeve: 'Tova', terrain: 'The timber landing', x: 24, y: 86 },
+  { id: 'north-e', name: 'Bellness', reeve: 'Una', terrain: 'Chapel and lake harbour', x: 62, y: 58 },
 ]);
 
 export default defineRealm({
   id: 'north',
-  name: 'The north',
+  name: 'The Alderwater',
   saveKey: 'crown-and-shire-north-v1',
   startYear: 1309,
   opening: { silver: 110, legitimacy: 65, weather: 'snow', selected: 'north-a', tolls: {}, petitions: [], chronicle: [] },

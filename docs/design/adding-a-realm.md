@@ -7,8 +7,8 @@ How to finish the north and the march. Read [Realms](realms.md) first: it says w
 - **The vale** is the first realm and is open. Its data, its rules about particular shires and its reeves' voices live in `src/realms/vale/index.js`. The game plays exactly as it did before realms existed, and existing saves load.
 - **The north and the march** are skeletons, closed:
   - their mechanics are set, with first-guess numbers;
-  - their six shires are placeholders (`North A`, `March B` and so on), built by `src/realms/placeholder.js`;
-  - they have no art.
+  - their six shires have names, reeves and map positions. They still share provisional routes, starting values and petition copy;
+  - each has four seasonal realm maps. Shire-specific plates and crests are still to come.
 - **Preview** either one at `?realm=north` or `?realm=march`. It plays in full, with a striped blank wherever art is missing.
 - **Balance** runs for any realm: `CROWN_REALM=north npm run balance`.
 - **Campaign rules** are in `src/campaign.js`: the 25-year term, carrying silver and legitimacy forward, and deposition. They are covered by `test/campaign.test.js`.
@@ -128,7 +128,7 @@ Art is looked up by shire id, so a realm's files sit beside the vale's in the sa
 
 The realm also needs these:
 
-- **A map for each season.** Add four rules in `src/style.css` beside the vale's, e.g. `.realm-map.realm-north.season-winter { background-image: url('./art/maps/north-winter.webp'); }`. Until then a realm's map is bare parchment. The vale's summer map is `public/realm.webp`.
+- **A map for each season.** Add four rules in `src/style.css` beside the vale's, e.g. `.realm-map.realm-north.season-winter { background-image: url('./art/maps/north-winter.webp'); }`. The Alderwater and the Rook March use full-bleed 1536 × 768 plates. The vale's summer map is `public/realm.webp`.
 - **Map pin nudges.** Pins sit at `x`, `y`. A pin near an edge may need a nudge in `style.css`, as the vale's `.map-pin[data-value="thornabbey"]` has.
 - **Shared plates that may not suit the setting.** The season frames beside the page title (`src/art/seasons/`: the hare in spring, and so on) are the vale's. The north needs snowy ones, and the march grim ones: give them realm names and choose them in `header()` in `src/app.js`. The same goes for the policy charges and works plates if the setting calls for it.
 

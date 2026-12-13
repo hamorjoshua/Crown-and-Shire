@@ -1,18 +1,14 @@
-// The march: the third realm, a keep and its shires under invasion. A skeleton: the raid rule below is a working
-// example of a realm hook, and the shires and copy are placeholders until the naming sheet is written. Preview it at
-// ?realm=march. See docs/design/realms.md (what the march is for) and docs/design/adding-a-realm.md.
+// The Rook March, the third posting. Preview at ?realm=march.
 import { defineRealm } from '../define.js';
 import { placeholderCopy, placeholderShires } from '../placeholder.js';
 
-// The keep sits in the middle of the map (index 2 borders every other shire). Which shires lie inside its walls
-// and which outside is the realm's own data, read by its rules.
 const shires = placeholderShires([
-  { id: 'march-a', name: 'March A' },
-  { id: 'march-b', name: 'March B' },
-  { id: 'march-keep', name: 'The Keep', yield: 18, income: 9, capacity: 120 },
-  { id: 'march-c', name: 'March C' },
-  { id: 'march-d', name: 'March D' },
-  { id: 'march-e', name: 'March E' },
+  { id: 'march-a', name: 'Chalkford', reeve: 'Wat', terrain: 'The chalk crossing', x: 53, y: 77 },
+  { id: 'march-b', name: 'Westlea', reeve: 'Giles', terrain: 'Scorched water meadows', x: 13, y: 59 },
+  { id: 'march-keep', name: 'Rook Keep', reeve: 'Maud', terrain: 'The walled rock spur', x: 70, y: 27, yield: 18, income: 9, capacity: 120 },
+  { id: 'march-c', name: 'Gatewick', reeve: 'Piers', terrain: 'Market at the gate', x: 38, y: 49 },
+  { id: 'march-d', name: 'Kilnfield', reeve: 'Emme', terrain: 'The clay pits', x: 25, y: 86 },
+  { id: 'march-e', name: 'Peargarth', reeve: 'Cecily', terrain: 'The abbey orchard', x: 74, y: 55 },
 ]);
 const OUTER = ['march-a', 'march-b', 'march-d'];
 
@@ -36,7 +32,7 @@ function raids(state, tools) {
 
 export default defineRealm({
   id: 'march',
-  name: 'The march',
+  name: 'The Rook March',
   saveKey: 'crown-and-shire-march-v1',
   startYear: 1334,
   opening: { silver: 100, legitimacy: 62, weather: 'mild', selected: 'march-keep', tolls: {}, petitions: [], chronicle: [] },
