@@ -1,4 +1,4 @@
-const plates = import.meta.glob('./art/{landscapes,reeve-scenes,reeve-vignettes,reeves,shires,shire-index,shire-miniatures,trade,commissions,seasons,rulings,charges,works,ornaments}/*.webp', { eager: true, query: '?url', import: 'default' });
+const plates = import.meta.glob(['./art/reeve-vignettes/*-*.webp', './art/{landscapes,reeve-scenes,reeves,shires,shire-index,shire-miniatures,trade,commissions,seasons,rulings,charges,works,ornaments}/*.webp'], { eager: true, query: '?url', import: 'default' });
 
 function illustration(subject, className) {
   const url = plates[`./art/${subject}.webp`];

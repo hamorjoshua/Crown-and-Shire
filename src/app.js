@@ -823,7 +823,7 @@ function selectedShirePanel(forecast) {
   return `<section class="panel shire-panel">
     <header id="shire-heading" tabindex="-1">
       <h2 class="sr-only">${info.name}</h2>
-      <div class="shire-scene">${woodcut(`shires/${info.id}-${season}`)}<div class="reeve-vignette">${woodcut(`reeve-vignettes/${info.id}`)}</div>
+      <div class="shire-scene">${woodcut(`shires/${info.id}-${season}`)}<div class="reeve-vignette">${woodcut(`reeve-vignettes/${info.id}-${status.toLowerCase()}`)}</div>
         <span class="status ${status.toLowerCase()}"><i></i>${status}</span></div>
     </header>
     <div class="shire-detail">
