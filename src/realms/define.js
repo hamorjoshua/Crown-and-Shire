@@ -4,6 +4,8 @@
 const VOICE_KINDS = ['home', 'hearing', 'grain', 'granary', 'toll', 'compensation', 'leave', 'back'];
 const SITE_WORKS = ['timber', 'court', 'fair', 'terraces', 'kiln'];
 
+const BUILT_IN_PETITIONS = new Set(['grain', 'toll', 'land', 'appeal', 'compensation', 'granary', 'migration', 'shipment', 'repayment', 'roadClaim']);
+
 export function defineRealm(pack) {
   const fail = message => { throw new Error(`Realm ${pack.id ?? '(no id)'}: ${message}`); };
   for (const field of ['id', 'name', 'saveKey', 'startYear', 'opening', 'shires', 'seat', 'weather', 'harvest', 'weatherBySeason', 'districts', 'traits', 'voices']) {
@@ -35,7 +37,29 @@ export function defineRealm(pack) {
     for (const weather of season) if (!pack.weather[weather]) fail(`weatherBySeason names unknown weather ${weather}`);
   }
   for (const [name, weather] of Object.entries(pack.weather)) {
+    for (const key of ['plea', 'trouble']) {
+      if (key in weather && (typeof weather[key] !== 'string' || !weather[key].trim())) {
+        fail(`weather ${name}.${key} must be a non-empty string`);
+      }
+    }
     if (typeof weather.factor !== 'number') fail(`weather ${name} needs a harvest factor`);
+  }
+  if (pack.rules && 'routeCapacity' in pack.rules && typeof pack.rules.routeCapacity !== 'function') {
+    fail('rules.routeCapacity must be a function');
+  }
+  if ('petitions' in pack) {
+    const registry = pack.petitions;
+    if (!registry || ![Object.prototype, null].includes(Object.getPrototypeOf(registry))) {
+      fail('petitions must be a map of petition kinds to handlers');
+    }
+    for (const [kind, handler] of Object.entries(registry)) {
+      if (BUILT_IN_PETITIONS.has(kind)) fail(`petitions.${kind} is a built-in petition kind`);
+      if (!handler || typeof handler !== 'object') fail(`petitions.${kind} needs a handler object`);
+      for (const method of ['details', 'resolve', 'expire']) {
+        if (method === 'expire' && !(method in handler)) continue;
+        if (typeof handler[method] !== 'function') fail(`petitions.${kind}.${method} must be a function`);
+      }
+    }
   }
   // Crop losses are measured against a mild season, so every realm has one (named however suits it).
   if (!pack.weather.mild) fail('needs a mild weather');

@@ -602,6 +602,7 @@ function realmMap(forecast, movements) {
 }
 
 function hearingTerms(petition, detail) {
+  if (detail.remaining != null) return { remaining: detail.remaining, consequence: detail.hearing, enforcement: '' };
   // Use the deadline and costs supplied by the simulation's hearing terms.
   const boundary = detail.hearing.indexOf('. ');
   const deadline = detail.hearing.slice(0, boundary);
@@ -727,7 +728,7 @@ function rulingMark(petition, option) {
   if (option.id === 'respondent') subject = petition.other;
   if (option.id === 'arbitrate') subject = option.icon === 'route' ? 'milestone' : 'scales';
   if (option.id === 'grant') subject = petition.kind === 'granary' ? 'granary' : 'purse';
-  return print(`rulings/${subject}`);
+  return subject ? print(`rulings/${subject}`) : icon(option.icon ?? 'scroll-text');
 }
 
 function hearing({ petition, detail, remaining, consequence, enforcement }, forecast) {
