@@ -9,6 +9,7 @@ How to finish the north and the march. Read [Realms](realms.md) first: it says w
   - their mechanics are set, with first-guess numbers;
   - their six shires have names, positions and borders. Reeve names and opening values still use placeholders;
   - both have seasonal realm maps and [shire banners](shire-banners.jpg), selector portraits, ledger miniatures and botanical route ribbons. Each banner shows [its reeve](shire-reeves.jpg) thriving, steady or strained according to the shire’s condition.
+  - the [almanac illustrations](shire-almanac.jpg) pair each landmark with its reeve at work. They were generated with OpenAI ImageGen using the approved banners and steady portraits as references.
 - **Preview** either one at `?realm=north` or `?realm=march`. It plays in full, with a striped blank wherever art is missing.
 - **Balance** runs for any realm: `CROWN_REALM=north npm run balance`.
 - **Campaign rules** are in `src/campaign.js`: the 25-year term, carrying silver and legitimacy forward, and deposition. They are covered by `test/campaign.test.js`.
@@ -119,7 +120,8 @@ Art is looked up by shire id, so a realm's files sit beside the vale's in the sa
 | Reeve portrait | `src/art/reeves/<id>.webp` |
 | Reeve vignettes | `src/art/reeve-vignettes/<id>-steady.webp`, `-strained.webp`, `-thriving.webp` |
 | Shire scene, each season | `src/art/shires/<id>-spring.webp`, `-summer`, `-autumn`, `-winter` |
-| Land card | `src/art/landscapes/<id>.webp`, `src/art/reeve-scenes/<id>.webp` |
+| Land card | `src/art/landscapes/<id>.webp` |
+| Shire Reeve card | `src/art/reeve-scenes/<id>.webp` |
 | Shire strip creature | `src/art/shire-index/<id>.webp` (tune its offset in `.shire-strip-button[data-value]` in `style.css`) |
 | Commission picker | `src/art/commissions/<id>.webp` |
 | Shire miniature | `src/art/shire-miniatures/<id>.webp` |
