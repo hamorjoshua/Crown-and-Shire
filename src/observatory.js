@@ -19,7 +19,7 @@ export function forecastSeason(state) {
     const harvest = spread(reports.map(report => report.harvest));
     const imports = spread(reports.map(report => report.bought));
     // A smaller harvest can be offset by larger imports in the same season.
-    const available = spread(reports.map(({ opening, harvest, bought }) => opening + harvest + bought));
+    const available = spread(reports.map(({ opening, harvest, bought, raided = 0 }) => opening + harvest + bought - raided));
     const need = demand ?? eaten + sampleShortage;
     const possiblePartners = new Map();
     for (const report of reports) {

@@ -6,7 +6,7 @@ How to finish the north and the march. Read [Realms](realms.md) first: it says w
 
 - **The vale** is the first realm and is open. Its data, its rules about particular shires and its reeves' voices live in `src/realms/vale/index.js`. The game plays exactly as it did before realms existed, and existing saves load.
 - **The north** has its own economy, reeves, weather, crossings and petitions. It is closed pending playtesting.
-- **The march** is closed and still uses placeholder reeves and opening values.
+- **The march** has six reeves, raids on the outer shires, two defensible crossings and petitions for guards and shelter. It is closed pending playtesting.
 - Both have seasonal realm maps and [shire banners](shire-banners.jpg), selector portraits, ledger miniatures and botanical route ribbons. Each banner shows [its reeve](shire-reeves.jpg) thriving, steady or strained. The [almanac illustrations](shire-almanac.jpg) pair each landmark with its reeve at work. They were generated with OpenAI ImageGen using the approved banners and steady portraits as references.
 - **Preview** either one at `?realm=north` or `?realm=march`. It plays in full, with a striped blank wherever art is missing.
 - **Balance** runs for any realm: `CROWN_REALM=north npm run balance`.
@@ -103,7 +103,7 @@ The optional `rules.routeCapacity(state, route, tools)` hook reads the capacity 
 | `from`, `to` | Buyer ID, then seller ID. Grain travels from seller to buyer. |
 | `key` | Both IDs sorted and joined with a hyphen, identical in either direction. |
 | `turn`, `season`, `weather` | Turn being priced, its season index (spring = 0), and the state's weather ID. |
-| `capacity`, `paved` | Shared load limit and whether a royal road is in service. |
+| `capacity`, `clearCapacity`, `paved` | Shared load limit, the pre-weather limit when a penalty reduced capacity, and whether a royal road is in service. |
 
 Return a finite number to replace the limit. It is rounded down and bounded at zero. Zero closes the border. A missing or non-finite result keeps the shared limit. Keep this hook free of side effects.
 
@@ -185,7 +185,7 @@ A few lines of copy still assume the vale. They only appear when the vale's own 
    | After 100 seasons | Vale | North | March |
    | --- | --- | --- | --- |
    | Petitions ignored | 0 legitimacy (first zero in season 26) | 0 (first zero in season 22) | 0 (from season 15) |
-   | Relief and arbitration | 77 legitimacy | 56 | 0 |
+   | Relief and arbitration | 77 legitimacy | 56 | 39 |
 
    The scripts' strategies are vale-shaped (they buy relief and arbitrate; they don't build). A managed strategy for the realm's own problems, such as stockpiling before winter in the north or defending the outer shires in the march, is worth adding to `scripts/balance.js`.
 

@@ -60,7 +60,7 @@ Together these make a ring broken by the river, with the keep inside. With two c
 | Peargarth | 3: Kilnfield, Gatewick, Rook Keep | bullfinch · pear blossom |
 | Rook Keep (seat) | 2: Gatewick, Peargarth | rook · ivy |
 
-The crossings are listed in the realm's file (`CROSSINGS`) for the rules to use. No rule reads them yet. The outer shires are `OUTER`, which the example raid rule reads.
+The March uses `OUTER` to locate exposed shires and `CROSSINGS` to apply raid cuts and garrison protection to the ford and ferry.
 
 ## Emblems
 
