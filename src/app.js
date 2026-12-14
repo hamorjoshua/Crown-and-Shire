@@ -871,7 +871,7 @@ function initiativePanel() {
     ${remaining ? `<p class="order-cooldown">Next order in ${seasons(remaining)}</p>` : ''}
     <div class="order-row" style="--columns:${actions.length}">${actions.map(([kind, action], column) => {
       const reason = remaining ? `Next order in ${seasons(remaining)}.` : action.cost > state.silver ? 'The treasury is short of silver.' : '';
-      const { label = action.name, plate } = royalOrders[kind] ?? {};
+      const { label = action.name, plate = action.plate } = royalOrders[kind] ?? {};
       return shireOrder({
         key: `royal-${kind}`, label, fullName: label, art: plate ? print(plate) : icon(action.icon),
         control: button('royal-action', `${label}, ${action.cost} silver`, orderPrice(action.cost), 'order-price',
