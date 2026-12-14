@@ -76,11 +76,13 @@ function routeCapacity(state, buyer, seller, key, turn, winterPenalty = 0, exemp
     (inForce(shire.tollFranchiseUntil, turn) ? shire.roadAllowances?.[neighbor.id] ?? 0 : 0);
   const toll = Math.max(effectiveToll(buyer, seller), effectiveToll(seller, buyer));
   const paved = hasRoyalRoad(buyer, seller);
-  const capacity = Math.max(0, (paved ? 6 + markets * 2 : 0) + 8 + trust + (trust >= 3 ? markets * 4 : 0) + safePassage + (state.policy === 'roads' ? 5 : 0)
+  const clearCapacity = Math.max(0, (paved ? 6 + markets * 2 : 0) + 8 + trust + (trust >= 3 ? markets * 4 : 0) + safePassage + (state.policy === 'roads' ? 5 : 0)
     - (!paved && inForce(state.lastRoadFailure?.until, turn) ? Math.max(buyer.roadLoss ?? 0, seller.roadLoss ?? 0) : 0)
-    - toll - winterPenalty - Math.floor(Math.max(buyer.friction, seller.friction) / 3));
+    - toll - Math.floor(Math.max(buyer.friction, seller.friction) / 3));
+  const capacity = Math.max(0, clearCapacity - winterPenalty);
   if (!REALM.rules?.routeCapacity) return capacity;
   const route = { from: buyer.id, to: seller.id, key, turn, season: turn % 4, weather: state.weather, capacity, paved };
+  if (capacity < clearCapacity) route.clearCapacity = clearCapacity;
   const result = REALM.rules.routeCapacity(state, route, ruleTools(state, turn));
   return Number.isFinite(result) ? Math.max(0, Math.floor(result)) : capacity;
 }

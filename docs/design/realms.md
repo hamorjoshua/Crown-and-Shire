@@ -15,17 +15,7 @@ For how to build a realm, see [Adding a realm](adding-a-realm.md).
    - less to trade, and less of it able to move.
 
    One thing gets easier: with no rain, damp never rots the stores, so storing grain is the north's strength. Bellness depends on four lake crossings and Rimegate has one pass. Reeve petitions can fund skiffs in the thaw or sled crews on the pass. Closed pending playtesting. See [Realm maps](realm-maps.md).
-3. **The march** (`src/realms/march/`). A keep with a few shires inside its walls and others outside them, under invasion. It looks grim and inhospitable: ruined in places, the fields burned. War brings its own problems:
-   - raids on the outer shires;
-   - smoke and fighting that cut the roads;
-   - lower yields everywhere.
-
-   Ideas still to design:
-   - refugees crowding inside the walls;
-   - defence costs;
-   - outer shires that can fall.
-
-   A skeleton exists with the Rook March's layout, a ring broken by the river with two crossings (see [Realm maps](realm-maps.md)), and one working example rule: raids on the outer shires. Reeves and copy are placeholders. Closed.
+3. **The march** (`src/realms/march/`). Westlea grows the largest crop and faces the most raids. Its carters reach the walls by the Chalkford ford or the Kilnfield ferry. A raid on either bank can cut that crossing for the season. A Crown garrison protects the bank and keeps carts moving through smoke for three seasons. Gatewick and Peargarth can also ask the Crown to feed and billet families from the outer shires. Rook Keep depends on both gates for grain. Closed pending playtesting. See [Realm maps](realm-maps.md).
 
 The calendar runs on from one realm to the next (the vale from 1284, the north from 1309, the march from 1334). A reign changing realms every 25 years also explains why reeves never visibly age.
 
@@ -90,5 +80,5 @@ Everything else stays behind: shires, works, the chronicle, the reeves' memories
 
   The data is in the realm's save when the dialog opens, and the report should be kept in `campaign.closed`.
 - **The end of the campaign.** What the player sees after the march's term.
-- **Balance.** On the standard seed, relief and arbitration finishes the vale at 77 legitimacy and the north at 56. The march still falls to zero. The balance script runs any realm with `CROWN_REALM=<id>` (see Adding a realm).
-- **The march's war.** Which shires lie inside the walls, how raids escalate, and whether outer shires can be lost. Each of these is a rule in the march's pack (see Adding a realm, "Rules of its own").
+- **Balance.** On the standard seed, relief and arbitration finishes the vale at 77 legitimacy and the north at 56. The march finishes at 39. The balance script runs any realm with `CROWN_REALM=<id>` (see Adding a realm).
+- **The march's war.** Whether raids should escalate or an outer shire can be lost permanently remains open for playtesting.
