@@ -192,9 +192,8 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 /* Art a realm has not supplied yet (see illustrations.js) keeps its place as a labelled blank. */
 .art-missing { display: block; min-width: 24px; min-height: 24px; aspect-ratio: 1; background: repeating-linear-gradient(45deg, #e9dfc8 0 6px, #f3ecdb 6px 12px); border: 1px dashed #b9a57f; }
 .map-pin { position: absolute; z-index: 3; left: var(--x); top: var(--y); transform: translate(-50%, -50%); border: 0; background: none; padding: 0 5px; display: inline-grid; place-items: center; }
-.map-pin[data-value="thornabbey"] { left: min(var(--x), calc(100% - 3.7rem - var(--space-3))); }
 .pin-label {
-  align-self: end; position: relative; display: flex; align-items: center; height: 23px; padding: 0 7px;
+  position: relative; display: flex; align-items: center; height: 23px; padding: 0 7px;
   color: var(--ink); background: #fff8e9; border: 1px solid #68522c; border-radius: 2px;
   font: 520 clamp(.75rem, 1.15vw, 1rem)/1.1 var(--serif); letter-spacing: -.02em; white-space: nowrap;
 }
@@ -207,6 +206,7 @@ button.primary, .setting-button, .watch-button, .small-button, .away-toggle { di
 .pin-risk, .risk-key { display: inline-grid; place-items: center; background: #904838; color: #fff4dd; border: 1px solid #f4dea7; border-radius: 50%; width: 15px; height: 15px; font: 800 10px/1 sans-serif; }
 .pin-risk { position: absolute; right: -4px; top: -8px; }
 .pin-works { position: absolute; top: 77%; display: inline-flex; gap: 2px; padding: 2px 4px; color: #4c442f; background: #f4e6bc; border: 1px solid #b4a16f; border-radius: 2px; }
+.pin-works.above { top: auto; bottom: 77%; }
 .pin-works svg { width: 11px; height: 11px; }
 
 .map-environment { position: absolute; inset: 0; pointer-events: none; }
@@ -1139,9 +1139,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
   .land-table tfoot th { height: 29px; }
   .land-table tbody tr { border: 0; background-image: linear-gradient(to top, var(--hairline) 1px, transparent 1px); }
 }
-@media (max-width: 430px) {
-  .map-pin[data-value="kingsbridge"] { left: calc(var(--x) - var(--space-4)); }
-}
 @media (max-width: 409px) {
   .clock-toggle { width: 74px; margin-right: 2px; }
   .clock-advance { min-width: 72px; margin-left: 7px; padding-inline: 5px; }
@@ -1175,8 +1172,6 @@ html:has(#receipts:not([hidden])) { scroll-padding-bottom: var(--receipt-clearan
 }
 @media (max-width: 360px) {
   .pin-label { font-size: 10.5px; }
-  .map-pin[data-value="thornabbey"] { left: calc(100% - 61px); }
-  .map-pin[data-value="kingsbridge"] { left: calc(var(--x) - 18px); }
   .map-key i { width: 12px; }
   .risk-note { justify-content: center; column-gap: 10px; }
   .risk-note strong { flex-basis: 100%; text-align: center; }

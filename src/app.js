@@ -574,7 +574,7 @@ function realmMap(forecast, movements) {
         const risk = forecast.shires[info.id].risk;
         return button('map-shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
           `<span class="pin-label">${info.name}${watching && risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
-            ${shire.project && shire.project.kind !== 'road' ? `<span class="pin-works" aria-hidden="true">${icon('wrench')}</span>` : ''}`,
+            ${shire.project && shire.project.kind !== 'road' ? `<span class="pin-works${info.y > 75 ? ' above' : ''}" aria-hidden="true">${icon('wrench')}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === mapShire ? ' chosen' : ''}`,
           `data-value="${info.id}" aria-pressed="${info.id === mapShire}" style="--x:${info.x}%;--y:${info.y}%" `);
       }).join('')}

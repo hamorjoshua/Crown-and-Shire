@@ -132,7 +132,7 @@ The realm also needs these:
 
 - **A map for each season.** Add four rules in `src/style.css` beside the vale's, e.g. `.realm-map.realm-north.season-winter { background-image: url('./art/maps/north-winter.webp'); }`. Until then a realm's map is bare parchment. The vale's summer map is `public/realm.webp`.
 - **Draw maps at 2:1 (1536×768).** The game displays the whole painting on phones. Keep every settlement and key feature inside the frame and leave room for its label.
-- **Map pin nudges.** Pins sit at `x`, `y`. A pin near an edge may need a nudge in `style.css`, as the vale's `.map-pin[data-value="thornabbey"]` has.
+- **Shire labels.** Place each shire’s `x`, `y` in open terrain beside its landmark. These percentages centre both the label and the trade-route endpoint. Check the names at phone width across all four seasons.
 - **Shared plates that may not suit the setting.** The season frames beside the page title (`src/art/seasons/`: the hare in spring, and so on) are the vale's. The north needs snowy ones, and the march grim ones: give them realm names and choose them in `header()` in `src/app.js`. The same goes for the policy charges and works plates if the setting calls for it.
 
 Record sources and licences as the vale's art does.
