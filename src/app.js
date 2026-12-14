@@ -9,6 +9,7 @@ import {
   LOW_AUTHORITY, REPAIR_AGE, workTerms, goodCommons, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
   claimantRequest, petitionMemory, newRealm, number, petitionDetails, rule, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
+import { allowsWork, siteOf } from './realm-state.js';
 import { forecastSeason, summarizeAbsence } from './observatory.js';
 import { chronicleEntries, reeveRecord } from './records.js';
 import { REFERENCE } from './reference.js';
@@ -813,12 +814,12 @@ function council() {
     <p class="council-note">Changes apply to all six shires from <strong>${starts}</strong>.</p>
     <div class="policy-list">
       ${Object.entries(POLICIES).map(([id, policy]) => {
-        const { art, effect, silver } = policyPrints[id];
+        const { art = 'scales', effect = '', silver = 'Standard' } = policyPrints[id] ?? policy;
         const active = id === state.policy;
         const chosen = id === state.nextPolicy;
         const status = active ? 'In force' : chosen ? 'Next season' : '';
         const action = chosen ? '' : active ? 'Keep in force' : `Set for ${starts}`;
-        return button('policy', '', `${charge(art)}
+        return button('policy', '', `${charge(art, () => icon(policy.icon ?? 'scale'))}
           <span class="policy-copy"><strong>${policy.name}</strong><small>${effect}</small></span>
           <span class="policy-dues">${silver}<small>${id === 'customary' ? 'dues' : 'per shire'}</small></span>
           <span class="policy-status"><span class="policy-mark">${chosen ? icon(active ? 'check' : 'clock-3') : ''}</span>${status}</span>
@@ -870,9 +871,9 @@ function initiativePanel() {
     ${remaining ? `<p class="order-cooldown">Next order in ${seasons(remaining)}</p>` : ''}
     <div class="order-row" style="--columns:${actions.length}">${actions.map(([kind, action], column) => {
       const reason = remaining ? `Next order in ${seasons(remaining)}.` : action.cost > state.silver ? 'The treasury is short of silver.' : '';
-      const { label, plate } = royalOrders[kind];
+      const { label = action.name, plate } = royalOrders[kind] ?? {};
       return shireOrder({
-        key: `royal-${kind}`, label, fullName: label, art: print(plate),
+        key: `royal-${kind}`, label, fullName: label, art: plate ? print(plate) : icon(action.icon),
         control: button('royal-action', `${label}, ${action.cost} silver`, orderPrice(action.cost), 'order-price',
           `data-value="${kind}" data-shire="${selectedShire}" ${reason ? 'disabled' : ''}`),
         details: `<p>${strip(action.text)}</p>${reason ? `<p class="muted">${reason}</p>` : ''}`,
@@ -967,7 +968,7 @@ const WORK_LABELS = { timber: 'Timber yard', court: 'Court', fair: 'Grain fair',
 
 function localWorks(shire, info) {
   const project = shire.project;
-  const eligibleWorks = Object.keys(WORK_LABELS).filter(kind => !WORKS[kind].sites || WORKS[kind].sites.includes(shire.id));
+  const eligibleWorks = Object.keys(WORKS).filter(kind => allowsWork(shire, WORKS[kind]));
   return `<section class="shire-orders" id="works" tabindex="-1" aria-labelledby="works-title">
     <h3 id="works-title">Commission local works</h3>
     <div class="order-row" style="--columns:${eligibleWorks.length}">${eligibleWorks.map((kind, column) => {
@@ -993,16 +994,16 @@ function localWorks(shire, info) {
         : built && !repairable ? '<span class="order-built">✓ Built</span>' : orderPrice(cost, repairable);
       const controlLabel = building ? `${name}, ${seasons(left)} left` : repairable ? `Repair ${name}, ${cost} silver`
         : built ? `${name}, built` : roadChoices ? `Choose a road destination, ${cost} silver` : `Build ${name}, ${cost} silver`;
-      const description = terms.text ?? `${work.description} ${seasons(work.duration)} to build. Costs 1 silver in local dues each season in service.`;
+      const description = terms.text ?? `${work.description} ${seasons(work.duration)} to build. Costs ${work.upkeep} silver in local dues each season in service.`;
       const detail = `<p>${strip(description)}</p>
-        ${built && age >= REPAIR_AGE ? `<p class="muted">${shire.worn?.includes(kind) ? 'Out of service' : 'Ageing'} · ${seasons(age)} old.${cost < repairCost(kind) ? ' Includes Greenholt’s timber discount.' : ''}</p>` : ''}
+        ${built && age >= REPAIR_AGE ? `<p class="muted">${shire.worn?.includes(kind) ? 'Out of service' : 'Ageing'} · ${seasons(age)} old.${cost < repairCost(kind) ? ` Includes ${shireInfo(siteOf('timber')).name}’s timber discount.` : ''}</p>` : ''}
         ${reason ? `<p class="muted">${reason}</p>` : ''}
         ${roadChoices ? `<div class="road-choices">${routes.map(({ to, eligible, effect }) =>
           button('work', '', `<strong>${shireRibbon(to)} Road to ${shireInfo(to).name}</strong>
             <small>${eligible ? strip(effect) : 'This neighbor already sponsors this route.'}</small>`, 'road-choice',
           `data-value="road" data-to="${to}" ${!eligible || unavailable ? 'disabled' : ''}`)).join('')}</div>` : ''}`;
       return shireOrder({
-        key, label: WORK_LABELS[kind], fullName: name, art: print(`works/${kind}`),
+        key, label: work.shortName ?? WORK_LABELS[kind] ?? work.name, fullName: name, art: print(`works/${work.art ?? kind}`),
         control: button(roadChoices ? 'popover' : repairable ? 'repair' : 'work', controlLabel, status, 'order-price',
           `${roadChoices ? popoverControl(key) : `data-value="${kind}"`} ${building || built && !repairable || reason ? 'disabled' : ''}`),
         details: detail,
@@ -1145,7 +1146,7 @@ function realmCommissions() {
   const available = state.shires.filter(shire => !shire.project);
   const works = building.map(({ id, project }) => {
     const name = project.to ? `Road to ${shireInfo(project.to).name}` : WORKS[project.kind].name;
-    return button('shire', '', `${print(`works/${project.kind}`)}
+    return button('shire', '', `${print(`works/${WORKS[project.kind].art ?? project.kind}`)}
       <span><strong>${name}${project.repair ? ' repairs' : ''}</strong><small>${shireInfo(id).name}</small></span>
       <span class="time-left">${seasons(project.completes - state.turn)} left</span>${icon('chevron-right')}`,
       'work-entry', `data-value="${id}" data-section="works"`);

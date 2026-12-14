@@ -62,9 +62,17 @@ The simulation assumes six shires. Keep six unless that is changed on purpose.
 
 ### Works
 
-- **Site works.** `works` places the works whose rules belong to one place: `timber` (timber yard), `court` (courthouse and circuit), `fair` (grain fair), `terraces`, `kiln`. Each needs `sites`, a list of shire ids. Use `[]` to leave a work out of the realm.
-- **Renaming any work.** Any work, site or not, can also be renamed or redescribed with `name`, `icon` and `description`. Generic text otherwise comes from `BASE_WORKS` in `src/realm-state.js`.
+- **Site works.** `works` places the works whose rules belong to one place: `timber` (timber yard), `court` (courthouse and circuit), `fair` (grain fair), `terraces`, `kiln`. Each needs `sites`, a list of shire ids. Use `sites: []` to disable any work. The North sets `drainage: { sites: [] }` because its fields see neither rain nor flood.
+- **Renaming any work.** Any work, site or not, can also be renamed or redescribed with `name`, `icon` and `description`. Generic text otherwise comes from `BASE_WORKS` in `src/base-works.js`.
+- **Custom works.** Add a new key to `pack.works` with a `name`, an `icon` key, a `description`, positive numeric `cost` and `duration`, nonnegative numeric `upkeep`, and a `sites` array of shire IDs. The picker lists these works after the base works. Set `shortName` for a compact button label and `art` to reuse a plate such as `road`. Without an override, the picker and construction list use `src/art/works/<kind>.webp` or show the missing-art tile.
+- Building, upkeep, wear, repairs and the active effect description use the shared works lifecycle. Check `tools.inService(shire, kind)` before applying a realm rule. Optional `housing` adds household places while the work serves. A raid can call `tools.ageWork(state, shire, kind, 2)` to add two seasons of wear immediately. Completed repairs clear the extra wear.
 - **The seat** (`seat`) is the Crown's shire. The courthouse should normally stand there.
+
+### Council policies and Shire orders
+
+Add a standing law to `pack.policies` under its own key. Supply `name`, `description`, `chronicle`, `art`, `effect` and `silver`. The chronicle fragment follows “From the [season] of [year]”. The Council shows the effect, silver per shire and charge plate. An optional `icon` supplies the fallback illustration. Laws take effect at the start of the next season. The optional numbers `taxDelta` and `contentmentDelta` change each shire’s seasonal accounts. `reserveExtra` increases the grain held back from ordinary exports and stacks with a grain keeper. Realm hooks can check `state.policy` for other effects.
+
+Add an order to `pack.royalActions` with a unique key, `name`, positive `cost`, `icon`, explanatory `text`, a past-tense `deed` and an `execute(state, shire, tools)` function. The Crown pays once and can next issue an order three seasons later. The reeve remembers “the Crown [deed] [shire name]”. By default the function runs immediately and can return a sentence describing the result for the reeve and chronicle. Set `delayed: true` to execute from the initiative record at the start of the next season, before harvest and trade. A delayed handler can record its outcome with the usual realm tools. Keep changes on the supplied state so saves, forecasts and undo replay the same orders.
 
 ### Weather and the year
 
@@ -78,7 +86,8 @@ The simulation assumes six shires. Keep six unless that is changed on purpose.
 - `weatherBySeason` is four lists to draw each season's weather from. Repeat an entry to make it likelier.
 - **Damp:** stores rot only after wet seasons, so a realm without `rain` or `flood` never loses grain to damp.
 - `weatherLosses` holds extra grain particular shires lose in particular weather: `{ shireId: { weather: [loss, lossWithDrainage] } }`.
-- `drainageBonus`: in a shire named here, drainage works also cut those losses and save that much grain in rain or flood. The vale's Reedmere is the example.
+- A third entry can name the work that protects the crop. Rimegate's `snow: [3, 1, 'waystation']` loses three grain normally or one with a working waystation. Losses are applied before the crop is floored at zero.
+- `drainageBonus` grants a separate harvest bonus for working drains in rain or flood. Westlea's drains reduce its local rain loss without this bonus. The vale's Reedmere is the example.
 
 ### Words
 

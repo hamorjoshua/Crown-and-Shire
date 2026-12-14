@@ -1,6 +1,9 @@
 // Checks a realm pack as it loads, so a mistake in one shows up as a plain error rather than as odd behaviour
 // several seasons into a game. The simulation trusts every rule checked here. See docs/design/adding-a-realm.md.
 
+import { BASE_POLICIES, BASE_ROYAL_ACTIONS } from '../base-council.js';
+import { BASE_WORKS } from '../base-works.js';
+
 const VOICE_KINDS = ['home', 'hearing', 'grain', 'granary', 'toll', 'compensation', 'leave', 'back'];
 const SITE_WORKS = ['timber', 'court', 'fair', 'terraces', 'kiln'];
 
@@ -47,6 +50,30 @@ export function defineRealm(pack) {
   if (pack.rules && 'routeCapacity' in pack.rules && typeof pack.rules.routeCapacity !== 'function') {
     fail('rules.routeCapacity must be a function');
   }
+  for (const [group, base, required] of [
+    ['policies', BASE_POLICIES, ['name', 'description', 'chronicle', 'effect', 'silver', 'art']],
+    ['royalActions', BASE_ROYAL_ACTIONS, ['name', 'icon', 'text', 'deed']],
+  ]) {
+    if (!(group in pack)) continue;
+    const registry = pack[group];
+    if (!registry || ![Object.prototype, null].includes(Object.getPrototypeOf(registry))) fail(`${group} must be a map`);
+    for (const [kind, item] of Object.entries(registry)) {
+      const path = `${group}.${kind}`;
+      if (Object.hasOwn(base, kind)) fail(`${path} is built-in`);
+      for (const field of required) {
+        if (typeof item?.[field] !== 'string' || !item[field].trim()) fail(`${path} needs ${field}`);
+      }
+      if (group === 'policies') {
+        for (const field of ['taxDelta', 'contentmentDelta', 'reserveExtra']) {
+          if (field in item && !Number.isFinite(item[field])) fail(`${path} needs a finite ${field}`);
+        }
+      } else {
+        if (!Number.isFinite(item.cost) || item.cost <= 0) fail(`${path} needs a positive cost`);
+        if (typeof item.execute !== 'function') fail(`${path} needs an execute function`);
+        if ('delayed' in item && typeof item.delayed !== 'boolean') fail(`${path}.delayed must be boolean`);
+      }
+    }
+  }
   if ('petitions' in pack) {
     const registry = pack.petitions;
     if (!registry || ![Object.prototype, null].includes(Object.getPrototypeOf(registry))) {
@@ -68,6 +95,21 @@ export function defineRealm(pack) {
   if (!pack.weather.mild) fail('needs a mild weather');
   if (!pack.weather[pack.opening.weather]) fail(`opening weather ${pack.opening.weather} is not in its weather table`);
   for (const [kind, work] of Object.entries(pack.works ?? {})) {
+    if (!work || typeof work !== 'object') fail(`works.${kind} needs a work definition`);
+    if (!Object.hasOwn(BASE_WORKS, kind)) {
+      for (const field of ['name', 'icon', 'description']) {
+        if (typeof work[field] !== 'string' || !work[field].trim()) fail(`${kind} needs ${field}`);
+      }
+      for (const field of ['cost', 'duration']) {
+        if (!Number.isFinite(work[field]) || work[field] <= 0) fail(`${kind} needs a positive ${field}`);
+      }
+      if (!Number.isFinite(work.upkeep) || work.upkeep < 0) fail(`${kind} needs nonnegative upkeep`);
+      if (!Array.isArray(work.sites)) fail(`${kind} needs sites`);
+    }
+    for (const field of ['shortName', 'art']) {
+      if (field in work && (typeof work[field] !== 'string' || !work[field].trim())) fail(`${kind} needs a non-empty ${field}`);
+    }
+    if ('housing' in work && (!Number.isInteger(work.housing) || work.housing < 0)) fail(`${kind} needs nonnegative integer housing`);
     for (const site of work.sites ?? []) if (!ids.includes(site)) fail(`${kind} is sited at unknown shire ${site}`);
   }
   // Works whose rules belong to one place must say where they are, or be switched off with sites: [].

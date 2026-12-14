@@ -4,12 +4,12 @@ import north, { LAKE_CROSSINGS, PASS } from '../src/realms/north/index.js';
 
 // node --test isolates each file in a child process. Select its pack before loading the engine.
 process.env.CROWN_REALM = 'north';
-const { newRealm, advanceSeason, petitionDetails, rule, shireRoutes } = await import('../src/realm.js');
+const { newRealm, advanceSeason, setPolicy, takeRoyalAction, petitionDetails, rule, shireRoutes, commission } = await import('../src/realm.js');
 const { getShire, needs } = await import('../src/realm-state.js');
 const { grievanceKind, matchingAnswer } = await import('../src/allegiance.js');
 const { forecastSeason } = await import('../src/observatory.js');
 const { grainPlea, movingAccount } = await import('../src/prose.js');
-const { settleTrade } = await import('../src/trade.js');
+const { settleTrade, describeHarvest } = await import('../src/trade.js');
 
 function capacity(state, [from, to]) {
   return shireRoutes(state, from).find(r => r.id === to).capacity;
@@ -238,3 +238,118 @@ for (const [kind, open] of [['passEscort', winterHearing], ['lakePassage', thawH
     }
   });
 }
+
+test('Alderwater disables drainage, and either end can shelter the pass', () => {
+  const state = market();
+  for (const shire of state.shires) assert.equal(commission(state, shire.id, 'drainage'), state);
+  for (const site of PASS) {
+    const paid = commission(state, site, 'waystation');
+    assert.equal(paid.silver, state.silver - 24);
+    const built = advanceSeason(advanceSeason(paid));
+    const gate = getShire(built, 'rimegate');
+    for (const s of built.shires) s.grain = needs(s) + 4;
+    built.weather = 'blizzard';
+    assert.equal(capacity(built, PASS), 3);
+    assert.equal(shipment(built, PASS), 3);
+    built.passEscortUntil = built.turn + 1;
+    assert.equal(shipment(built, PASS), 6);
+    delete built.passEscortUntil;
+    for (const [weather, loss] of [['snow', 3], ['freeze', 5]]) {
+      built.weather = weather;
+      assert.equal(describeHarvest(built, gate).localWeatherLoss, site === gate.id ? loss - 2 : loss);
+      const sheltered = capacity(built, PASS);
+      getShire(built, site).worn = ['waystation'];
+      assert.equal(capacity(built, PASS), sheltered - 2);
+      assert.equal(describeHarvest(built, gate).localWeatherLoss, loss);
+      getShire(built, site).worn = [];
+    }
+    built.embargoes['rimegate-tarnfoot'] = built.turn + 1;
+    assert.equal(shipment(built, PASS), 0);
+  }
+});
+
+test('a thaw boathouse serves its own crossings and hired skiffs retain full capacity', () => {
+  const state = market();
+  state.weather = 'thaw';
+  for (const pair of LAKE_CROSSINGS) {
+    const [seat, shore] = pair;
+    getShire(state, shore).built = ['boathouse'];
+    for (const border of [pair, [...pair].reverse()]) {
+      assert.equal(capacity(state, border), 4);
+      assert.equal(shipment(state, border), 4);
+    }
+    const other = LAKE_CROSSINGS.find(([, id]) => id !== shore);
+    assert.equal(capacity(state, other), 0);
+    getShire(state, shore).toll = 2;
+    assert.equal(shipment(state, pair), 2);
+    getShire(state, shore).toll = 0;
+    state.thawSkiffs = true;
+    assert.equal(shipment(state, pair), 6);
+    state.embargoes[[seat, shore].sort().join('-')] = 1;
+    assert.equal(shipment(state, pair), 0);
+    state.embargoes = {};
+    state.thawSkiffs = false;
+    getShire(state, shore).worn = ['boathouse'];
+    assert.equal(shipment(state, pair), 0);
+  }
+  getShire(state, 'bellness').built = ['boathouse'];
+  for (const pair of LAKE_CROSSINGS) assert.equal(shipment(state, pair), 4);
+});
+
+test('winter reserves take effect next season, leave eight more grain and cost one silver per shire', () => {
+  const state = market();
+  for (const s of state.shires) s.grain = 80;
+  const chosen = setPolicy(state, 'winterReserve');
+  assert.equal(chosen.policy, 'customary');
+  assert.match(chosen.chronicle[0].detail, /hold back grain for winter/);
+  const ordinary = advanceSeason(state, { weather: 'mild' });
+  const winter = advanceSeason(chosen, { weather: 'mild' });
+  assert.equal(winter.policy, 'winterReserve');
+  for (const s of winter.shires) {
+    const report = getShire(ordinary, s.id).report;
+    assert.equal(s.report.silver, report.silver - 1);
+    assert.equal(s.report.tradeBalance, report.tradeBalance - 8);
+  }
+  // A cart of eight is available above Tarnfoot's usual reserve, with no other suppliers.
+  for (const policy of ['customary', 'winterReserve']) {
+    const m = market();
+    m.weather = 'mild';
+    m.policy = policy;
+    const seller = getShire(m, 'tarnfoot');
+    seller.grain = Math.ceil(needs(seller) * 1.38) + 8;
+    getShire(m, 'rimegate').grain = 0;
+    settleTrade(m);
+    assert.equal(seller.report.sent, policy === 'customary' ? 8 : 0);
+  }
+});
+
+test('ice crews clear the pass for two seasons or one landing through its next thaw', () => {
+  const original = market();
+  for (const id of PASS) {
+    const paid = takeRoyalAction(original, id, 'breakIce');
+    assert.equal(paid.silver, original.silver - 12);
+    assert.equal(getShire(paid, id).record.at(-1).action, 'breakIce');
+    assert.equal(takeRoyalAction(paid, 'bellness', 'breakIce'), paid);
+    paid.weather = 'blizzard';
+    for (const turn of [0, 1, 2]) {
+      paid.turn = turn;
+      assert.equal(shipment(paid, PASS), turn < 2 ? 6 : 0);
+    }
+  }
+  const border = LAKE_CROSSINGS.find(pair => pair.includes('birchfold'));
+  let paid = takeRoyalAction(original, 'birchfold', 'breakIce');
+  paid = advanceSeason(paid, { weather: 'mild' });
+  paid.weather = 'thaw';
+  assert.equal(capacity(paid, border), 8);
+  assert.equal(capacity(paid, LAKE_CROSSINGS[0]), 0);
+  paid.embargoes[[...border].sort().join('-')] = paid.turn + 1;
+  assert.equal(shipment(paid, border), 0);
+  paid.embargoes = {};
+  assert.ok(shipment(paid, border) > 0);
+  paid = advanceSeason(advanceSeason(advanceSeason(paid), { weather: 'freeze' }), { weather: 'thaw' });
+  assert.equal(paid.weather, 'thaw');
+  assert.equal(capacity(paid, border), 0);
+  const seat = takeRoyalAction(original, 'bellness', 'breakIce');
+  seat.weather = 'thaw';
+  for (const pair of LAKE_CROSSINGS) assert.ok(capacity(seat, pair) > 0);
+});

@@ -1,7 +1,9 @@
+import { BASE_ROYAL_ACTIONS } from './base-council.js';
+import { BASE_WORKS } from './base-works.js';
 import { REALM } from './current-realm.js';
 import {
   FRANCHISE_REVENUE, FRANCHISE_TOLL, HIGH_AUTHORITY, LOW_AUTHORITY, SAFE_PASSAGE_CAPACITY,
-  SEED_RESERVE_GRAIN, SHIRES, WEATHER, WORKS, addEntry, allowsWork, clamp, getShire, grainCapacity,
+  REPAIR_AGE, workAge, ageWork, POLICIES, SEED_RESERVE_GRAIN, SHIRES, WEATHER, WORKS, addEntry, allowsWork, clamp, getShire, grainCapacity,
   householdCapacity, inForce, inService, needs, reeveTitle, remember, ruleTools,
   shireInfo, siteOf,
 } from './realm-state.js';
@@ -20,7 +22,7 @@ import {
 } from './allegiance.js';
 
 export {
-  HIGH_AUTHORITY, LOW_AUTHORITY, SEASONS, SHIRES, WORKS, dateLabel, grainCapacity,
+  REPAIR_AGE, WORN_AGE, workAge, HIGH_AUTHORITY, LOW_AUTHORITY, POLICIES, SEASONS, SHIRES, WORKS, dateLabel, grainCapacity,
   householdCapacity, shireInfo,
 } from './realm-state.js';
 export { goodCommons, remainingCommons, shireRoutes } from './trade.js';
@@ -33,13 +35,6 @@ export const SEASON_MS = 24_000;
 export const AWAY_BLOCK_MS = 5 * 60 * 1000;
 export const OFFLINE_LIMIT = 8 * 60 * 60 * 1000;
 
-export const POLICIES = {
-  customary: { name: 'Customary dues', icon: 'scale', description: 'Keep ordinary shire dues and local tolls in place.' },
-  light: { name: 'Lighten the dues', icon: 'hand-coins', description: 'Each shire gains 2 contentment. The Crown collects 2 less silver per shire.' },
-  roads: { name: 'Open the roads', icon: 'route', description: 'Each trade route can carry 5 more grain. The Crown collects 1 less silver per shire.' },
-  levy: { name: 'Raise a levy', icon: 'coins', description: 'Collect 3 extra silver per shire. Each shire loses 3 contentment.' },
-};
-
 const WEATHER_BY_SEASON = REALM.weatherBySeason;
 const AWAY_SILVER_PER_BLOCK = 3;
 const AWAY_SILVER_PER_SEASON = 36;
@@ -47,35 +42,6 @@ const AWAY_SILVER_PER_SEASON = 36;
 export const weatherName = (weather) => WEATHER[weather].name;
 export const number = (value) => value.toLocaleString('en-US');
 export const nextSeasonWeather = (state) => [...WEATHER_BY_SEASON[(state.turn + 1) % 4]];
-
-export const REPAIR_AGE = 24;
-export const WORN_AGE = 32;
-
-export function workAge(shire, kind, turn) {
-  const service = shire.serviced?.[kind] ?? shire.record?.findLast(e => e.kind === 'completed' && e.work === kind)?.turn;
-  return service == null ? 0 : Math.max(0, turn - service);
-}
-
-function ageWorks(state, shire) {
-  for (const kind of shire.built) {
-    shire.serviced ??= {};
-    shire.serviced[kind] ??= state.turn - workAge(shire, kind, state.turn);
-    const age = workAge(shire, kind, state.turn);
-    const work = WORKS[kind].name.toLowerCase();
-    const place = shireInfo(shire.id).name;
-    if (age === REPAIR_AGE) addEntry(state, 'works', `${WORKS[kind].name} upkeep in ${shireInfo(shire.id).name}`,
-      choose(state.turn + shire.built.indexOf(kind), [
-        `The ${work} at ${place} has served since ${when(shire.serviced[kind])} and now needs mending.`,
-        `In ${when(state.turn)} ${place} called for a crew to mend its ${work}.`,
-      ]), shire.id);
-    if (age >= WORN_AGE && !shire.worn?.includes(kind)) {
-      (shire.worn ??= []).push(kind);
-      remember(state, shire, 'failure', `In ${when(state.turn)} the ${WORKS[kind].name.toLowerCase()} in ${shireInfo(shire.id).name} fell out of service.`, { work: kind });
-      addEntry(state, 'works', `${shireInfo(shire.id).name}’s ${WORKS[kind].name.toLowerCase()} needs repair`,
-        `By ${when(state.turn)} the ${WORKS[kind].name.toLowerCase()} at ${shireInfo(shire.id).name} could no longer serve the shire.`, shire.id);
-    }
-  }
-}
 
 export function repairCost(kind, state, id) {
   const base = Math.ceil(WORKS[kind].cost / 2);
@@ -104,7 +70,8 @@ export function repair(previous, id, kind) {
 
 export function shireEffects(state, id) {
   const shire = getShire(state, id);
-  const effects = [];
+  const effects = shire.built.filter(kind => !Object.hasOwn(BASE_WORKS, kind) && inService(shire, kind))
+    .map(kind => ({ label: WORKS[kind].name, detail: WORKS[kind].description }));
   if (id === siteOf('court') && inService(shire, 'court') && state.benchCircuitUntil > state.turn) {
     effects.push({ label: `Royal circuit at ${shireInfo(id).name}`, detail: 'The Crown saves up to 18 silver each season while the bench remains in service.', expires: state.benchCircuitUntil });
   }
@@ -133,14 +100,7 @@ export function newRealm(now = Date.now(), seed = 614831, terms = null) {
   };
 }
 
-export const ROYAL_ACTIONS = {
-  visit: { name: 'Visit the shire', cost: 14, icon: 'crown',
-    text: 'Next season this shire gains 6 contentment and each neighboring shire loses 2. For four seasons the host contributes 3 silver to mediation. Neighboring reeves ask 2 extra.' },
-  keeper: { name: 'Appoint a grain keeper', cost: 18, icon: 'wheat',
-    text: 'For the next four seasons the shire holds another 8 grain back from ordinary exports. The reeve resents the appointment and asks 3 extra silver for mediation.' },
-  inquiry: { name: 'Inquire into storage losses', cost: 9, icon: 'scroll-text',
-    text: 'Inspect the next harvest. Salvage up to 4 grain from storage losses. Evidence of spoilage can prompt a granary hearing.' },
-};
+export const ROYAL_ACTIONS = { ...BASE_ROYAL_ACTIONS, ...REALM.royalActions };
 
 export function takeRoyalAction(previous, id, kind) {
   if (!Object.hasOwn(ROYAL_ACTIONS, kind) || !getShire(previous, id)) return previous;
@@ -150,8 +110,8 @@ export function takeRoyalAction(previous, id, kind) {
   const shire = getShire(state, id);
   state.silver -= action.cost;
   state.nextRoyalAction = state.turn + 3;
-  const deed = { visit: 'set out to visit', inquiry: 'ordered an inspection of the grain bins in', keeper: 'appointed a grain keeper for' }[kind];
-  const detail = `In ${when(state.turn)} the Crown ${deed} ${shireInfo(id).name}.`;
+  const result = action.execute && !action.delayed ? action.execute(state, shire, ruleTools(state)) : '';
+  const detail = `In ${when(state.turn)} the Crown ${action.deed} ${shireInfo(id).name}.${result ? ' ' + result : ''}`;
   remember(state, shire, 'initiative', detail, { action: kind });
   const claim = activeClaim(shire);
   if (claim?.waiting && ((kind === 'inquiry' && claim.kind === 'hunger' && claim.need !== 'food' && shire.report?.loss > 0) ||
@@ -165,6 +125,10 @@ function receiveInitiative(state, shire) {
   const order = shire.record?.findLast(e => e.kind === 'initiative' && e.turn === state.turn - 1);
   if (!order) return;
   const act = ROYAL_ACTIONS[order.action];
+  if (act?.delayed) {
+    act.execute(state, shire, ruleTools(state));
+    return;
+  }
   function respond(party, words, surcharge) {
     const detail = `${reeveTitle(party.id)} recalls the Crown’s order of ${when(order.turn)} in ${shireInfo(shire.id).name}. ${words}`;
     remember(state, party, 'royalResponse', detail, { action: order.action, surcharge, until: state.turn + 3 });
@@ -196,6 +160,7 @@ function completeWorks(state, shire) {
   const work = WORKS[shire.project.kind];
   (shire.serviced ??= {})[shire.project.kind] = state.turn;
   if (shire.project.repair) {
+    if (shire.extraWear) delete shire.extraWear[shire.project.kind];
     shire.worn = (shire.worn ?? []).filter(k => k !== shire.project.kind);
     remember(state, shire, 'repaired', `${work.name} restored to service.`, { work: shire.project.kind });
     addEntry(state, 'works', `${info.name} completes repairs`, work.name + ' returns to full service.', shire.id);
@@ -463,7 +428,7 @@ export function advanceSeason(previous, { weather } = {}) {
       shire.friction = clamp(shire.friction + change, 0, 12);
     }
     if (shire.tollFranchiseUntil === state.turn) remember(state, shire, 'charter', `The toll charter at ${shireInfo(shire.id).name} ran out in ${when(state.turn)}.`);
-    ageWorks(state, shire);
+    for (const kind of shire.built) ageWork(state, shire, kind);
     const crop = describeHarvest(state, shire);
     shire.report = { opening: shire.grain, ...crop, bought: 0, sent: 0, eaten: 0, loss: 0, shortage: 0, silver: 0, partners: [] };
     shire.grain += crop.harvest;
@@ -633,7 +598,7 @@ export function workTerms(state, shire, kind, to) {
     const plain = { ...shire, built: shire.built.filter(k => k !== kind) };
     effect = `At current settlement, +${fieldCrop(improved, plots, 2, 'flood') - fieldCrop(plain, plots, 2, 'flood')} grain in a flooded autumn. Further marginal grants can also benefit.`;
   }
-  return { eligible, effect, text: `${work.description}${effect ? ' ' + effect : ''} ${work.duration} seasons to build. Costs 1 silver in local dues each season in service.` };
+  return { eligible, effect, text: `${work.description}${effect ? ' ' + effect : ''} ${work.duration} seasons to build. Costs ${work.upkeep} silver in local dues each season in service.` };
 }
 
 export function commission(previous, shireId, kind, to) {
@@ -646,7 +611,7 @@ export function commission(previous, shireId, kind, to) {
 export function setPolicy(previous, policy) {
   if (!Object.hasOwn(POLICIES, policy) || previous.nextPolicy === policy) return previous;
   const state = { ...previous, nextPolicy: policy, chronicle: [...previous.chronicle] };
-  addEntry(state, 'ruling', `The Crown sets ${POLICIES[policy].name.toLowerCase()}`, `From ${when(state.turn + 1)} ${{ customary: 'the shires will pay their customary dues', light: 'the shires will owe less in dues', levy: 'the Crown will collect a heavier levy', roads: 'the Crown will open the roads to more grain carts' }[policy]}.`);
+  addEntry(state, 'ruling', `The Crown sets ${POLICIES[policy].name.toLowerCase()}`, `From ${when(state.turn + 1)} ${POLICIES[policy].chronicle}.`);
   return state;
 }
 
