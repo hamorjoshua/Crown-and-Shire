@@ -66,7 +66,11 @@ test('border capacity limits the route list and deliveries, and cannot reopen an
   const lookup = state => routes(state).find(r => r.id === 'kingsbridge').capacity;
   const base = lookup(market());
   assert.ok(base > 0);
-  for (const [override, expected] of [[undefined, base], [null, base], [base + 4.9, base + 4], [-2, 0], [0, 0]]) {
+  const cases = [
+    [undefined, base], [null, base], [NaN, base], [Infinity, base], [-Infinity, base],
+    [base + 4.9, base + 4], [-2, 0], [0, 0],
+  ];
+  for (const [override, expected] of cases) {
     const state = market();
     state.borderCapacity = override;
     assert.equal(lookup(state), expected);
