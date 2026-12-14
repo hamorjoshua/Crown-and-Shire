@@ -9,12 +9,12 @@ import { placeholderCopy, placeholderShires } from '../placeholder.js';
 // walls and border each other. Chalkford, Westlea and Kilnfield lie across the river, joined by road, and reach the
 // walls only by the two crossings below.
 const shires = placeholderShires([
-  { id: 'chalkford', name: 'Chalkford', x: 22, y: 21, neighbors: ['westlea', 'bellmarket'] },
-  { id: 'westlea', name: 'Westlea', x: 12, y: 52, neighbors: ['chalkford', 'kilnfield'] },
-  { id: 'kilnfield', name: 'Kilnfield', x: 24, y: 83, neighbors: ['westlea', 'peargarth'] },
-  { id: 'bellmarket', name: 'Gatewick', x: 60, y: 30, neighbors: ['chalkford', 'rookkeep', 'peargarth'] },
-  { id: 'peargarth', name: 'Peargarth', x: 74, y: 72, neighbors: ['kilnfield', 'bellmarket', 'rookkeep'] },
-  { id: 'rookkeep', name: 'Rook Keep', x: 83, y: 24, neighbors: ['bellmarket', 'peargarth'], yield: 18, income: 9, capacity: 120 },
+  { id: 'chalkford', name: 'Chalkford', x: 26, y: 24, label: { x: 20, y: 11 }, neighbors: ['westlea', 'bellmarket'] },
+  { id: 'westlea', name: 'Westlea', x: 13, y: 49, label: { x: 16, y: 62 }, neighbors: ['chalkford', 'kilnfield'] },
+  { id: 'kilnfield', name: 'Kilnfield', x: 24, y: 78, label: { x: 38, y: 88 }, neighbors: ['westlea', 'peargarth'] },
+  { id: 'bellmarket', name: 'Gatewick', x: 55, y: 32, label: { x: 54, y: 51 }, neighbors: ['chalkford', 'rookkeep', 'peargarth'] },
+  { id: 'peargarth', name: 'Peargarth', x: 83, y: 60, label: { x: 78, y: 82 }, neighbors: ['kilnfield', 'bellmarket', 'rookkeep'] },
+  { id: 'rookkeep', name: 'Rook Keep', x: 86, y: 21, label: { x: 81, y: 38 }, neighbors: ['bellmarket', 'peargarth'], yield: 18, income: 9, capacity: 120 },
 ]);
 const OUTER = ['chalkford', 'westlea', 'kilnfield'];
 // The two river crossings, the ford and the ferry to the postern, which raiders can cut. For the march's rules to

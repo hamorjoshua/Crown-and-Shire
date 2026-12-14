@@ -566,7 +566,13 @@ function realmMap(forecast, movements) {
         return `<div class="map-trail blocked-trade" aria-hidden="true" style="${style}"></div><span class="map-closure" aria-hidden="true" style="${style}">${icon('minus')}</span>`;
       }).join('')}
 
+      <svg class="map-leaders" aria-hidden="true" focusable="false">
+        ${SHIRES.filter(info => info.label).map(({ x, y, label }) => `
+          <line x1="${label.x}%" y1="${label.y}%" x2="${x}%" y2="${y}%"/>
+          <circle cx="${x}%" cy="${y}%" r="2.5"/>`).join('')}
+      </svg>
       ${SHIRES.map((info) => {
+        const label = info.label ?? info;
         const shire = state.shires.find(({ id }) => id === info.id);
         const status = shireStatus(shire);
         const works = shire.built.map((kind) => WORKS[kind].name);
@@ -574,9 +580,9 @@ function realmMap(forecast, movements) {
         const risk = forecast.shires[info.id].risk;
         return button('map-shire', [info.name, status, FORECAST_LABELS[risk], ...works].join(', '),
           `<span class="pin-label">${info.name}${watching && risk !== 'secure' ? `<b class="pin-risk ${risk}" aria-hidden="true">!</b>` : ''}</span>
-            ${shire.project && shire.project.kind !== 'road' ? `<span class="pin-works" aria-hidden="true">${icon('wrench')}</span>` : ''}`,
+            ${shire.project && shire.project.kind !== 'road' ? `<span class="pin-works${label.y > 75 ? ' above' : ''}" aria-hidden="true">${icon('wrench')}</span>` : ''}`,
           `map-pin ${status.toLowerCase()}${info.id === mapShire ? ' chosen' : ''}`,
-          `data-value="${info.id}" aria-pressed="${info.id === mapShire}" style="--x:${info.x}%;--y:${info.y}%" `);
+          `data-value="${info.id}" aria-pressed="${info.id === mapShire}" style="--x:${label.x}%;--y:${label.y}%" `);
       }).join('')}
     </div>
     <div class="map-key"><span class="map-weather-label">${icon(weatherIcon(state.weather))} ${weatherName(state.weather)}</span>

@@ -22,12 +22,12 @@ export default defineRealm({
     ],
   },
   shires: [
-    { id: 'highfell', reeve: 'Edith', name: 'Highfell', terrain: 'Upland pastures', icon: 'mountain', x: 19, y: 22, yield: 20, income: 3, capacity: 73, neighbors: ['greenholt', 'kingsbridge', 'barleywick'], start: { homes: 51, grain: 23, contentment: 64, friction: 1 } },
-    { id: 'greenholt', reeve: 'Oswin', name: 'Greenholt', terrain: 'The royal forest', icon: 'trees', x: 73, y: 17, yield: 25, income: 4, capacity: 82, neighbors: ['highfell', 'kingsbridge', 'thornabbey'], start: { homes: 57, grain: 26, contentment: 61, friction: 2 } },
-    { id: 'kingsbridge', reeve: 'Alys', name: 'Kingsbridge', terrain: 'Seat of the Crown', icon: 'castle', x: 49, y: 44, yield: 31, income: 9, capacity: 126, neighbors: ['highfell', 'greenholt', 'barleywick', 'reedmere', 'thornabbey'], start: { homes: 86, grain: 42, contentment: 76, friction: 0 } },
-    { id: 'barleywick', reeve: 'Martin', name: 'Barleywick', terrain: 'Open fields', icon: 'wheat', x: 21, y: 76, yield: 43, income: 5, capacity: 114, neighbors: ['highfell', 'kingsbridge', 'reedmere'], start: { homes: 78, grain: 72, contentment: 74, friction: 0 } },
-    { id: 'reedmere', reeve: 'Agnes', name: 'Reedmere', terrain: 'Lowland marshes', icon: 'waves', x: 76, y: 80, yield: 24, income: 3, capacity: 78, neighbors: ['barleywick', 'kingsbridge', 'thornabbey'], start: { homes: 49, grain: 8, contentment: 44, friction: 3 } },
-    { id: 'thornabbey', reeve: 'Hugh', name: 'Thorn Abbey', terrain: 'Abbey and market', icon: 'church', x: 85, y: 48, yield: 33, income: 5, capacity: 97, neighbors: ['greenholt', 'kingsbridge', 'reedmere'], start: { homes: 61, grain: 43, contentment: 70, friction: 0 } },
+    { id: 'highfell', reeve: 'Edith', name: 'Highfell', terrain: 'Upland pastures', icon: 'mountain', x: 14, y: 19, label: { x: 15, y: 36 }, yield: 20, income: 3, capacity: 73, neighbors: ['greenholt', 'kingsbridge', 'barleywick'], start: { homes: 51, grain: 23, contentment: 64, friction: 1 } },
+    { id: 'greenholt', reeve: 'Oswin', name: 'Greenholt', terrain: 'The royal forest', icon: 'trees', x: 80, y: 24, label: { x: 62, y: 15 }, yield: 25, income: 4, capacity: 82, neighbors: ['highfell', 'kingsbridge', 'thornabbey'], start: { homes: 57, grain: 26, contentment: 61, friction: 2 } },
+    { id: 'kingsbridge', reeve: 'Alys', name: 'Kingsbridge', terrain: 'Seat of the Crown', icon: 'castle', x: 47, y: 47, label: { x: 42, y: 60 }, yield: 31, income: 9, capacity: 126, neighbors: ['highfell', 'greenholt', 'barleywick', 'reedmere', 'thornabbey'], start: { homes: 86, grain: 42, contentment: 76, friction: 0 } },
+    { id: 'barleywick', reeve: 'Martin', name: 'Barleywick', terrain: 'Open fields', icon: 'wheat', x: 17, y: 66, label: { x: 16, y: 91 }, yield: 43, income: 5, capacity: 114, neighbors: ['highfell', 'kingsbridge', 'reedmere'], start: { homes: 78, grain: 72, contentment: 74, friction: 0 } },
+    { id: 'reedmere', reeve: 'Agnes', name: 'Reedmere', terrain: 'Lowland marshes', icon: 'waves', x: 82, y: 78, label: { x: 69, y: 91 }, yield: 24, income: 3, capacity: 78, neighbors: ['barleywick', 'kingsbridge', 'thornabbey'], start: { homes: 49, grain: 8, contentment: 44, friction: 3 } },
+    { id: 'thornabbey', reeve: 'Hugh', name: 'Thorn Abbey', terrain: 'Abbey and market', icon: 'church', x: 90, y: 48, label: { x: 73, y: 58 }, yield: 33, income: 5, capacity: 97, neighbors: ['greenholt', 'kingsbridge', 'reedmere'], start: { homes: 61, grain: 43, contentment: 70, friction: 0 } },
   ],
   // The seat of the Crown: where the royal courthouse sits and the circuit is held.
   seat: 'kingsbridge',

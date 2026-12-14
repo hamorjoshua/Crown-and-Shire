@@ -8,12 +8,12 @@ import { placeholderCopy, placeholderShires } from '../placeholder.js';
 // A lake with the seat on a peninsula in the middle (docs/design/maps/north.png). Bellness reaches the other
 // shores only across the water; the rest are joined by a shore road, and Rimegate by a pass to Tarnfoot alone.
 const shires = placeholderShires([
-  { id: 'rimegate', name: 'Rimegate', x: 12, y: 17, neighbors: ['tarnfoot'] },
-  { id: 'tarnfoot', name: 'Tarnfoot', x: 21, y: 50, neighbors: ['rimegate', 'larchbank', 'bellness'] },
-  { id: 'larchbank', name: 'Larchbank', x: 18, y: 80, neighbors: ['tarnfoot', 'bellness', 'sillwick'] },
-  { id: 'bellness', name: 'Bellness', x: 48, y: 57, neighbors: ['tarnfoot', 'larchbank', 'birchfold', 'sillwick'], yield: 26, income: 8, capacity: 110 },
-  { id: 'birchfold', name: 'Birchfold', x: 80, y: 22, neighbors: ['bellness', 'sillwick'] },
-  { id: 'sillwick', name: 'Sillwick', x: 80, y: 80, neighbors: ['larchbank', 'bellness', 'birchfold'] },
+  { id: 'rimegate', name: 'Rimegate', x: 10, y: 17, label: { x: 26, y: 15 }, neighbors: ['tarnfoot'] },
+  { id: 'tarnfoot', name: 'Tarnfoot', x: 17, y: 47, label: { x: 32, y: 48 }, neighbors: ['rimegate', 'larchbank', 'bellness'] },
+  { id: 'larchbank', name: 'Larchbank', x: 14, y: 75, label: { x: 30, y: 85 }, neighbors: ['tarnfoot', 'bellness', 'sillwick'] },
+  { id: 'bellness', name: 'Bellness', x: 55, y: 46, label: { x: 55, y: 73 }, neighbors: ['tarnfoot', 'larchbank', 'birchfold', 'sillwick'], yield: 26, income: 8, capacity: 110 },
+  { id: 'birchfold', name: 'Birchfold', x: 83, y: 23, label: { x: 80, y: 40 }, neighbors: ['bellness', 'sillwick'] },
+  { id: 'sillwick', name: 'Sillwick', x: 88, y: 79, label: { x: 78, y: 72 }, neighbors: ['larchbank', 'bellness', 'birchfold'] },
 ]);
 
 // Borders that cross the lake: frozen in a deep freeze (an ice road), open water in summer (boats), and impassable

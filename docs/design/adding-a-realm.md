@@ -52,7 +52,8 @@ A realm is one `defineRealm({...})` call in `src/realms/<id>/index.js`, listed i
 | `reeve` | The reeve's first name. |
 | `terrain` | One line, e.g. "Upland pastures". |
 | `icon` | An icon from `src/icons.js`. |
-| `x`, `y` | Map position in percent. |
+| `x`, `y` | Landmark and route endpoint in map percentages. |
+| `label` | Optional `{ x, y }` giving the centre of an offset nameplate in map percentages. |
 | `yield` | Base harvest. |
 | `income` | Silver. |
 | `capacity` | Households the land holds. |
@@ -132,7 +133,7 @@ The realm also needs these:
 
 - **A map for each season.** Add four rules in `src/style.css` beside the vale's, e.g. `.realm-map.realm-north.season-winter { background-image: url('./art/maps/north-winter.webp'); }`. Until then a realm's map is bare parchment. The vale's summer map is `public/realm.webp`.
 - **Draw maps at 2:1 (1536×768).** The game displays the whole painting on phones. Keep every settlement and key feature inside the frame and leave room for its label.
-- **Map pin nudges.** Pins sit at `x`, `y`. A pin near an edge may need a nudge in `style.css`, as the vale's `.map-pin[data-value="thornabbey"]` has.
+- **Shire labels.** Place the shire’s landmark point on a recognizable feature and its label in nearby open terrain. A short leader line joins them. Check the names at phone width across all four seasons.
 - **Shared plates that may not suit the setting.** The season frames beside the page title (`src/art/seasons/`: the hare in spring, and so on) are the vale's. The north needs snowy ones, and the march grim ones: give them realm names and choose them in `header()` in `src/app.js`. The same goes for the policy charges and works plates if the setting calls for it.
 
 Record sources and licences as the vale's art does.
