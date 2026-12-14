@@ -65,7 +65,7 @@ The simulation assumes six shires. Keep six unless that is changed on purpose.
 ### Works
 
 - **Site works.** `works` places the works whose rules belong to one place: `timber` (timber yard), `court` (courthouse and circuit), `fair` (grain fair), `terraces`, `kiln`. Each needs `sites`, a list of shire ids. Use `[]` to leave a work out of the realm.
-- **Renaming any work.** Any work, site or not, can also be renamed or redescribed with `name`, `icon` and `description`. Generic text otherwise comes from `BASE_WORKS` in `src/realm.js`.
+- **Renaming any work.** Any work, site or not, can also be renamed or redescribed with `name`, `icon` and `description`. Generic text otherwise comes from `BASE_WORKS` in `src/realm-state.js`.
 - **The seat** (`seat`) is the Crown's shire. The courthouse should normally stand there.
 
 ### Weather and the year
@@ -75,6 +75,7 @@ The simulation assumes six shires. Keep six unless that is changed on purpose.
   - `factor`, which multiplies the harvest;
   - optional `roadPenalty`, the loads taken off every road that season (the vale's hard frost is 3; a blizzard of 99 closes the roads);
   - optional `icon` from `src/icons.js`.
+  - optional `plea` and `trouble`, each a non-empty string. A grain petitioner speaks the capitalized first-person clause in `plea` ("The frost bit into our harvest"). Migration accounts use the lowercase clause in `trouble` ("frost cut the crop"). Both require a recorded crop loss. Omit either to use the ordinary shortage or migration wording.
 - `harvest` is four multipliers, spring to winter. The vale's add up to 4.1; the north's to 3.1, with 0 in winter.
 - `weatherBySeason` is four lists to draw each season's weather from. Repeat an entry to make it likelier.
 - **Damp:** stores rot only after wet seasons, so a realm without `rain` or `flood` never loses grain to damp.
@@ -92,12 +93,23 @@ These are keyed by shire id:
 
 ### Rules of its own
 
-`rules` adds behaviour the shared simulation does not have. There are two hooks, each called with the season's state and a `tools` object:
+`rules` adds behaviour the shared simulation does not have. The two seasonal hooks change the live state in place. Forecasts run the same hooks on copies of that state.
 
 - `afterHarvest(state, tools)`: each shire's crop is in its stores and its `report` is fresh, but no grain has been traded or eaten. Use it for raids, cold losses or requisitions.
 - `afterSeason(state, tools)`: trade, consumption, migration and legitimacy are settled, and the chronicle has its season entries. Use it for things like a front advancing, garrison costs or shires falling. Legitimacy is clamped to 0–100 after it runs, and a close at zero deposes.
 
-A hook changes `state` in place. Store anything the realm needs to remember on `state` or on a shire, under a name of its own, e.g. `state.front`. `tools` holds these:
+The optional `rules.routeCapacity(state, route, tools)` hook reads the capacity of one border. An embargo closes the border before this hook runs. Otherwise the shared rules first apply paving, markets, trust, safe passage, policy, damage, tolls, weather penalties and friction. The hook receives:
+
+| Route field | Meaning |
+| --- | --- |
+| `from`, `to` | Buyer ID, then seller ID. Grain travels from seller to buyer. |
+| `key` | Both IDs sorted and joined with a hyphen, identical in either direction. |
+| `turn`, `season`, `weather` | Turn being priced, its season index (spring = 0), and the state's weather ID. |
+| `capacity`, `paved` | Shared load limit and whether a royal road is in service. |
+
+Return a number to replace the limit. It is rounded down and bounded at zero. Return zero to close the border, or `null` or `undefined` to keep the shared limit. For example, a pack could return `0` for `route.key === 'rimegate-tarnfoot' && route.weather === 'blizzard'`. Keep this hook free of side effects. The route list asks about the next turn using the current weather and the ordinary pre-weather capacity. Each forecast and live shipment uses the weather and penalty for its simulated turn. For a seeded route effect, `tools.roll(label)` uses the turn being priced.
+
+Store anything the realm needs to remember on `state` or on a shire, under a name of its own, e.g. `state.front`. `tools` holds these:
 
 | Tool | What it does |
 | --- | --- |
@@ -111,6 +123,16 @@ A hook changes `state` in place. Store anything the realm needs to remember on `
 `raids` in `src/realms/march/index.js` is a complete example.
 
 **A hook's effects must show where the player looks.** A chronicle entry is the minimum. If a rule changes what next season's forecast should say, the forecast in `src/observatory.js` already runs the real `advanceSeason`, hooks included. Check that the shire forecast and the court read sensibly afterwards.
+
+### Realm-specific petitions
+
+A pack can supply a `petitions` object keyed by kind. From `afterHarvest` or `afterSeason`, push a hearing onto `state.petitions` with a unique `id`, its registered `kind`, a valid `shire` ID, `opened: state.turn`, and a `cause` for the testimony. Additional fields can carry the evidence the handler needs.
+
+- `details(state, petition, tools)` reads the state and returns `{ title, subject, hearing, options }`. Use `hearing` for the consequence of leaving the case unanswered. The court supplies the three-season countdown. Each option has an `id`, `name`, and effects `text`, plus optional `icon`, silver `cost` and `disabled`.
+- `resolve(state, petition, optionId, tools)` applies the chosen option to a copy of the state. The court checks the option and funds, deducts its cost once, then calls the handler. Add the ruling's consequences and records here. The court removes the resolved petition and clamps legitimacy to 0–100.
+- `expire(state, petition, tools)` is optional. At age three the court removes the hearing. A supplied handler owns its consequences and can file a follow-up. Without a handler, the usual four-point unheard cost goes into the season's authority account.
+
+Handlers receive the same tools as seasonal hooks. Forecasts evaluate rulings and expiry on copies, so keep effects in the supplied state. Shared hearings continue to open normally. Their reserved kinds are `grain`, `toll`, `land`, `appeal`, `compensation`, `granary`, `migration`, `shipment`, `repayment` and `roadClaim`.
 
 ### Art
 
@@ -142,8 +164,7 @@ Record sources and licences as the vale's art does.
 
 A few lines of copy still assume the vale. They only appear when the vale's own works do, so they are safe while other realms leave those works out (`sites: []`). Move them into the pack if a realm keeps the work:
 
-- `src/realm.js`: "the abbey" in the fair's effect line, and the title of repayment hearings over fair dues.
-- `src/prose.js`: crop troubles name only flood, frost and dry. Other weather falls back to a generic line. Add the realm's own weather to `grainPlea` and `cropTrouble` if it should be named.
+- The fair effect in `src/realm.js` and the fair-dues entries in `src/trade.js` and `src/court.js` refer to the abbey.
 - The header still reads "Crown & Shire" in every realm. Showing the realm's name is a design choice, not a fix.
 
 ## The order of work

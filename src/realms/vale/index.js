@@ -42,9 +42,9 @@ export default defineRealm({
   weather: {
     mild: { name: 'Mild weather', factor: 1 },
     rain: { name: 'Steady rain', factor: 1.1 },
-    dry: { name: 'Dry skies', factor: 0.77 },
-    frost: { name: 'Hard frost', factor: 0.71, roadPenalty: 3 },
-    flood: { name: 'River flooding', factor: 0.94 },
+    dry: { name: 'Dry skies', factor: 0.77, plea: 'Our crop suffered in the dry weather', trouble: 'the fields dried out' },
+    frost: { name: 'Hard frost', factor: 0.71, roadPenalty: 3, plea: 'The frost bit into our harvest', trouble: 'frost cut the crop' },
+    flood: { name: 'River flooding', factor: 0.94, plea: 'The river took part of our crop', trouble: 'floodwater covered the fields' },
   },
   harvest: [0.89, 1.05, 1.53, 0.65],
   weatherBySeason: [

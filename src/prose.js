@@ -25,8 +25,9 @@ export function voice(shire, kind, turn, recordIndex = shire.record?.length ?? 0
 export function grainPlea(state, shire, prior, crowded) {
   const { shortage, bought, weatherLoss } = shire.report;
   let trouble;
-  if (weatherLoss && ['flood', 'frost', 'dry'].includes(state.weather)) {
-    trouble = { flood: 'The river took part of our crop', frost: 'The frost bit into our harvest', dry: 'Our crop suffered in the dry weather' }[state.weather];
+  const plea = REALM.weather[state.weather]?.plea;
+  if (weatherLoss && plea) {
+    trouble = plea;
   } else if (prior?.bought > bought) {
     trouble = bought ? 'Less grain came down the road' : 'No grain came down the road';
   } else if (crowded) {
@@ -72,7 +73,7 @@ export function judgment(p, ruling, first, other, bench) {
 // Draw on the recorded harvest and the grain that actually reached the shire.
 function cropTrouble(state, report) {
   if (!report.weatherLoss) return '';
-  return { flood: 'floodwater covered the fields', frost: 'frost cut the crop', dry: 'the fields dried out' }[state.weather] ?? '';
+  return REALM.weather[state.weather]?.trouble ?? '';
 }
 
 export function movingAccount(state, origin, from, to, moving) {
