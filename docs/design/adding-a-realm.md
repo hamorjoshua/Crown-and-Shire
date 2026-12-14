@@ -132,6 +132,8 @@ A pack can supply a `petitions` object keyed by kind. From `afterHarvest` or `af
 - `resolve(state, petition, optionId, tools)` applies the chosen option to a copy of the state. The court checks the option and funds, deducts its cost once, then calls the handler. Add the ruling's consequences and records here. The court removes the resolved petition and clamps legitimacy to 0–100.
 - `expire(state, petition, tools)` is optional. At age three the court removes the hearing. A supplied handler owns its consequences and can file a follow-up. Without a handler, the usual four-point unheard cost goes into the season's authority account.
 
+A hearing for access to a route can set `refusalGrievance: 'road'`. A refusal recorded with the petition kind in `request` then counts as a road grievance, including in existing saves. Other custom refusals default to `hunger`. Record `grantsPassage: true` on a ruling that secures passage so a reeve can recognize the remedy.
+
 Handlers receive the same tools as seasonal hooks. Forecasts evaluate rulings and expiry on copies, so keep effects in the supplied state. Shared hearings continue to open normally. Their reserved kinds are `grain`, `toll`, `land`, `appeal`, `compensation`, `granary`, `migration`, `shipment`, `repayment` and `roadClaim`.
 
 ### Art

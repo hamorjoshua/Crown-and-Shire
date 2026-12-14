@@ -28,10 +28,10 @@ function routeCapacity(state, route) {
 const unheardCost = 4;
 const hearing = `Leaving this plea unheard costs ${unheardCost} legitimacy.`;
 
-function recordRuling(state, petition, tools, title, detail, kind = petition.kind) {
+function recordRuling(state, petition, tools, title, detail, kind = petition.kind, facts = {}) {
   const sponsor = tools.getShire(state, petition.kind === 'passEscort' ? 'rimegate' : 'bellness');
   sponsor.cooldowns[petition.kind] = petition.opened + 6;
-  tools.remember(state, tools.getShire(state, petition.shire), kind, detail, { request: petition.kind, hearing: petition.id });
+  tools.remember(state, tools.getShire(state, petition.shire), kind, detail, { request: petition.kind, hearing: petition.id, ...facts });
   tools.addEntry(state, 'ruling', title, detail, petition.shire);
 }
 
@@ -44,6 +44,7 @@ function expire(state, petition, tools) {
 }
 
 const passEscort = {
+  refusalGrievance: 'road',
   details() {
     return { title: 'Sled teams for Rimegate', subject: 'The pass above Tarnfoot', icon: 'mountain', hearing, options: [
       { id: 'arbitrate', name: 'Hire sled teams', cost: 18, icon: 'cart', text: '8 grain now · Crews keep the pass clear for the next 2 seasons, carrying at least 6 loads in snow, freeze or blizzard' },
@@ -57,7 +58,7 @@ const passEscort = {
       gate.grain += 8;
       state.passEscortUntil = state.turn + 2;
       recordRuling(state, petition, tools, 'Sled teams take the pass',
-        'Rimegate received eight grain. The Crown hired crews at Tarnfoot to clear the way up for two seasons.', 'grainDelivery');
+        'Rimegate received eight grain. The Crown hired crews at Tarnfoot to clear the way up for two seasons.', 'grainDelivery', { grantsPassage: true });
     } else if (option === 'relief') {
       gate.grain += 14;
       recordRuling(state, petition, tools, 'The Crown buys grain at Rimegate',
@@ -72,6 +73,7 @@ const passEscort = {
 };
 
 const lakePassage = {
+  refusalGrievance: 'road',
   details() {
     return { title: 'Passage through the lake ice', subject: 'The Alderwater landings', icon: 'waves', hearing, options: [
       { id: 'arbitrate', name: 'Hire skiffs for the thaw', cost: 14, icon: 'waves', text: 'All four lake crossings carry grain in the next thaw trading season' },
@@ -83,14 +85,15 @@ const lakePassage = {
     if (option === 'arbitrate') {
       state.thawSkiffs = true;
       recordRuling(state, petition, tools, 'Boatmen take the Crown’s silver',
-        'The boatmen agreed to work all four Bellness crossings for one season in the broken ice.');
+        'The boatmen agreed to work all four Bellness crossings for one season in the broken ice.', petition.kind, { grantsPassage: true });
     } else if (option === 'shore') {
       for (const [, shore] of LAKE_CROSSINGS) {
         const landing = tools.getShire(state, shore);
         landing.friction = Math.max(0, landing.friction - 3);
       }
       recordRuling(state, petition, tools, 'The carriers take the shore road',
-        'The Crown sent carriers around the lake. The four shore reeves agreed to let the loads pass with fewer delays.');
+        'The Crown sent carriers around the lake. The four shore reeves agreed to let the loads pass with fewer delays.', petition.kind,
+        { grantsPassage: petition.shire !== 'bellness' });
     } else {
       state.legitimacy -= 2;
       recordRuling(state, petition, tools, 'The landings must wait',

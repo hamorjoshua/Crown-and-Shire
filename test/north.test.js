@@ -6,6 +6,7 @@ import north, { LAKE_CROSSINGS, PASS } from '../src/realms/north/index.js';
 process.env.CROWN_REALM = 'north';
 const { newRealm, advanceSeason, petitionDetails, rule, shireRoutes } = await import('../src/realm.js');
 const { getShire, needs } = await import('../src/realm-state.js');
+const { grievanceKind, matchingAnswer } = await import('../src/allegiance.js');
 const { forecastSeason } = await import('../src/observatory.js');
 const { grainPlea, movingAccount } = await import('../src/prose.js');
 const { settleTrade } = await import('../src/trade.js');
@@ -200,7 +201,8 @@ for (const [kind, open] of [['lakePassage', thawHearing], ['passEscort', winterH
     state = advanceSeason(state);
     assert.equal(state.legitimacy, advanceSeason(without).legitimacy - 4);
     assert.ok(!state.petitions.some(q => q.id === p.id));
-    assert.ok(getShire(state, p.shire).record.some(e => e.kind === 'refused' && e.hearing === p.id));
+    const expired = getShire(state, p.shire).record.find(e => e.kind === 'refused' && e.hearing === p.id);
+    assert.equal(grievanceKind(expired), 'road');
   });
 }
 
@@ -214,3 +216,25 @@ test('northern crop losses supply the testimony and the migration account', () =
     assert.ok(movingAccount(state, shire, 'Rimegate', 'Tarnfoot', 1).includes(north.weather[weather].trouble));
   }
 });
+
+for (const [kind, open] of [['passEscort', winterHearing], ['lakePassage', thawHearing]]) {
+  test(`a refused ${kind} is a road grievance and a later passage grant answers it`, () => {
+    const state = open();
+    const p = state.petitions.find(p => p.kind === kind);
+    const refused = rule(state, p.id, 'decline');
+    const shire = getShire(refused, p.shire);
+    const since = shire.record.length - 1;
+    const cause = shire.record[since];
+    assert.equal(grievanceKind(cause), 'road');
+    assert.equal(grievanceKind({ kind: 'refused', request: 'grain' }), 'hunger');
+
+    refused.petitions.push({ ...p, id: 'renewed' });
+    for (const choice of petitionDetails(refused, p).options.filter(o => o.id !== 'decline')) {
+      const ruled = rule(refused, 'renewed', choice.id);
+      const applicant = getShire(ruled, p.shire);
+      const answer = matchingAnswer(applicant, cause, since);
+      const securesRoute = choice.id === 'arbitrate' || (choice.id === 'shore' && p.shire !== 'bellness');
+      assert.equal(answer, securesRoute ? applicant.record.at(-1) : undefined);
+    }
+  });
+}

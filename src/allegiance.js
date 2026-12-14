@@ -1,3 +1,4 @@
+import { REALM } from './current-realm.js';
 import { homeOf, upper, voice, when } from './prose.js';
 
 // Record positions identify a particular debt, failed work or hearing across saves.
@@ -13,7 +14,7 @@ export function grievanceKind(event) {
       ['delegated', 'unheard', 'refused in favor of a toll charter'].includes(event.answer))) {
     if (event.request === 'compensation') return 'debt';
     if (event.request === 'toll' || (!event.request && event.detail?.includes('toll request'))) return 'road';
-    return 'hunger';
+    return REALM.petitions?.[event.request]?.refusalGrievance ?? 'hunger';
   }
 }
 
@@ -73,13 +74,14 @@ export function matchingAnswer(shire, cause, since) {
       break;
     }
     case 'road':
-      return later.findLast(e => ['arbitrate', 'buyout'].includes(e.kind) || localVisit(e));
+      return later.findLast(e => grantsPassage(e) || localVisit(e));
     case 'hunger':
       if (!shire.report?.shortage) return later.findLast(e => immediateFood(e) || (e.kind === 'grantHarvest' && e.grant > since) ||
         (['completed', 'repaired'].includes(e.kind) && e.work === 'granary' && !shire.worn?.includes('granary')));
   }
 }
 
+const grantsPassage = e => e.grantsPassage || ['arbitrate', 'buyout'].includes(e.kind);
 const localVisit = e => e.kind === 'royalResponse' && e.action === 'visit' && e.surcharge < 0;
 const immediateFood = e => ['relief', 'grainDelivery'].includes(e.kind);
 const fairHearing = e => e.kind === 'judgment' && (e.outcome === 'won' || e.bench);
@@ -156,7 +158,7 @@ export function reconciliation(shire, history) {
   }
   if (hard || (kind === 'work' && answer.kind === 'completed')) {
     const hearing = later.findLast(e => {
-      if (localVisit(answer)) return fairHearing(e) || ['arbitrate', 'buyout'].includes(e.kind);
+      if (localVisit(answer)) return fairHearing(e) || grantsPassage(e);
       if (localVisit(e)) return true;
       return fairHearing(e) && e.hearing !== answer.hearing && (!fairHearing(answer) || e.outcome !== answer.outcome);
     });
