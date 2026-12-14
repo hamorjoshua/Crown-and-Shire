@@ -1,58 +1,280 @@
-// The north: the second realm, the Alderwater. A skeleton: its mechanics are set, and its shire names and layout
-// come from the concept map (docs/design/realm-maps.md). Reeves, numbers and copy are placeholders until the naming
-// sheet is written. Preview it at ?realm=north. See docs/design/realms.md (what the north is for) and
-// docs/design/adding-a-realm.md (how to finish it).
+// The Alderwater. Border pairs follow the landings in docs/design/realm-maps.md.
 import { defineRealm } from '../define.js';
-import { placeholderCopy, placeholderShires } from '../placeholder.js';
 
-// A lake with the seat on a peninsula in the middle (docs/design/maps/north.png). Bellness reaches the other
-// shores only across the water; the rest are joined by a shore road, and Rimegate by a pass to Tarnfoot alone.
-const shires = placeholderShires([
-  { id: 'rimegate', name: 'Rimegate', x: 10, y: 17, label: { x: 26, y: 15 }, neighbors: ['tarnfoot'] },
-  { id: 'tarnfoot', name: 'Tarnfoot', x: 17, y: 47, label: { x: 32, y: 48 }, neighbors: ['rimegate', 'larchbank', 'bellness'] },
-  { id: 'larchbank', name: 'Larchbank', x: 14, y: 75, label: { x: 30, y: 85 }, neighbors: ['tarnfoot', 'bellness', 'sillwick'] },
-  { id: 'bellness', name: 'Bellness', x: 55, y: 46, label: { x: 55, y: 73 }, neighbors: ['tarnfoot', 'larchbank', 'birchfold', 'sillwick'], yield: 26, income: 8, capacity: 110 },
-  { id: 'birchfold', name: 'Birchfold', x: 83, y: 23, label: { x: 80, y: 40 }, neighbors: ['bellness', 'sillwick'] },
-  { id: 'sillwick', name: 'Sillwick', x: 88, y: 79, label: { x: 78, y: 72 }, neighbors: ['larchbank', 'bellness', 'birchfold'] },
-]);
-
-// Borders that cross the lake: frozen in a deep freeze (an ice road), open water in summer (boats), and impassable
-// in the thaw. For the north's rules to come; nothing reads it yet.
 export const LAKE_CROSSINGS = [['bellness', 'tarnfoot'], ['bellness', 'larchbank'], ['bellness', 'birchfold'], ['bellness', 'sillwick']];
-// The pass: the first border to close in a blizzard. Also for the rules to come.
 export const PASS = ['rimegate', 'tarnfoot'];
 
-export default defineRealm({
-  id: 'north',
-  name: 'The north',
-  saveKey: 'crown-and-shire-north-v1',
-  startYear: 1309,
-  opening: { silver: 110, legitimacy: 65, weather: 'snow', selected: 'bellness', tolls: {}, petitions: [], chronicle: [] },
-  shires,
-  seat: 'bellness',
-  // No site works until the naming sheet decides where (or whether) they stand. Drainage stays generic.
-  works: {
-    timber: { sites: [] }, court: { sites: ['bellness'] }, fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: [] },
+const borderKey = ends => [...ends].sort().join('-');
+const crossings = new Set(LAKE_CROSSINGS.map(borderKey));
+const pass = borderKey(PASS);
+const landings = [...new Set(LAKE_CROSSINGS.flat())];
+
+function routeCapacity(state, route) {
+  const { key, weather, capacity, turn } = route;
+  if (crossings.has(key)) {
+    if (weather === 'blizzard') return 0;
+    if (weather === 'thaw') return state.thawSkiffs ? capacity : 0;
+    if (weather === 'freeze') return capacity + 4;
+    if (weather === 'snow') return capacity - 2;
+  }
+  if (key === pass) {
+    const escorted = turn <= (state.passEscortUntil ?? -1);
+    if (weather === 'blizzard') return escorted ? 6 : 0;
+    if (weather === 'snow' || weather === 'freeze') return escorted ? Math.max(6, capacity) : capacity - 3;
+  }
+  return capacity;
+}
+
+const unheardCost = 4;
+const hearing = `Leaving this plea unheard costs ${unheardCost} legitimacy.`;
+
+function recordRuling(state, petition, tools, title, detail, kind = petition.kind) {
+  const sponsor = tools.getShire(state, petition.kind === 'passEscort' ? 'rimegate' : 'bellness');
+  sponsor.cooldowns[petition.kind] = petition.opened + 6;
+  tools.remember(state, tools.getShire(state, petition.shire), kind, detail, { request: petition.kind, hearing: petition.id });
+  tools.addEntry(state, 'ruling', title, detail, petition.shire);
+}
+
+function expire(state, petition, tools) {
+  state.legitimacy -= unheardCost;
+  const place = tools.shireInfo(petition.shire).name;
+  const request = petition.kind === 'passEscort' ? 'sled teams for the pass' : 'boats for the thaw';
+  recordRuling(state, petition, tools, `${place} leaves court unheard`,
+    `The reeve of ${place} asked for ${request}. The court closed without an answer.`, 'refused');
+}
+
+const passEscort = {
+  details() {
+    return { title: 'Sled teams for Rimegate', subject: 'The pass above Tarnfoot', icon: 'mountain', hearing, options: [
+      { id: 'arbitrate', name: 'Hire sled teams', cost: 18, icon: 'cart', text: '8 grain now · Crews keep the pass clear for the next 2 seasons, carrying at least 6 loads in snow, freeze or blizzard' },
+      { id: 'relief', name: 'Buy grain at the gate', cost: 12, icon: 'wheat', text: '14 grain for Rimegate now · The pass still depends on the weather' },
+      { id: 'decline', name: 'Leave the pass to Rimegate', icon: 'mountain', text: '−2 legitimacy · The reeve remembers the refusal' },
+    ] };
   },
-  // Every season is snowy. Starting values to balance: a shorter, summer-heavy growing year (3.1 against the vale's
-  // 4.1 over four seasons, nothing in winter), and weather that closes the roads rather than spoiling the bins.
-  // There is no rain here, so damp never rots the stores (see dampStores): storage is the north's strength.
+  resolve(state, petition, option, tools) {
+    const gate = tools.getShire(state, petition.shire);
+    if (option === 'arbitrate') {
+      gate.grain += 8;
+      state.passEscortUntil = state.turn + 2;
+      recordRuling(state, petition, tools, 'Sled teams take the pass',
+        'Rimegate received eight grain. The Crown hired crews at Tarnfoot to clear the way up for two seasons.', 'grainDelivery');
+    } else if (option === 'relief') {
+      gate.grain += 14;
+      recordRuling(state, petition, tools, 'The Crown buys grain at Rimegate',
+        'The Crown bought fourteen grain for the households above the falls. The pass wardens still have to clear their own road.', 'grainDelivery');
+    } else {
+      state.legitimacy -= 2;
+      recordRuling(state, petition, tools, 'Rimegate must clear its own pass',
+        'The Crown turned down the pass warden’s plea. Rimegate must find its own sled teams.', 'refused');
+    }
+  },
+  expire,
+};
+
+const lakePassage = {
+  details() {
+    return { title: 'Passage through the lake ice', subject: 'The Alderwater landings', icon: 'waves', hearing, options: [
+      { id: 'arbitrate', name: 'Hire skiffs for the thaw', cost: 14, icon: 'waves', text: 'All four lake crossings carry grain in the next thaw trading season' },
+      { id: 'shore', name: 'Send carriers around the shore', icon: 'cart', text: '−3 friction at the four shore landings · The lake stays closed in thaw' },
+      { id: 'decline', name: 'Wait for open water', icon: 'snowflake', text: '−2 legitimacy' },
+    ] };
+  },
+  resolve(state, petition, option, tools) {
+    if (option === 'arbitrate') {
+      state.thawSkiffs = true;
+      recordRuling(state, petition, tools, 'Boatmen take the Crown’s silver',
+        'The boatmen agreed to work all four Bellness crossings for one season in the broken ice.');
+    } else if (option === 'shore') {
+      for (const [, shore] of LAKE_CROSSINGS) {
+        const landing = tools.getShire(state, shore);
+        landing.friction = Math.max(0, landing.friction - 3);
+      }
+      recordRuling(state, petition, tools, 'The carriers take the shore road',
+        'The Crown sent carriers around the lake. The four shore reeves agreed to let the loads pass with fewer delays.');
+    } else {
+      state.legitimacy -= 2;
+      recordRuling(state, petition, tools, 'The landings must wait',
+        'The Crown declined to hire boats. The crews must wait for open water.', 'refused');
+    }
+  },
+  expire,
+};
+
+function openPlea(state, tools, kind, shire, cause, title) {
+  const sponsor = tools.getShire(state, kind === 'passEscort' ? 'rimegate' : 'bellness');
+  if (state.turn < (sponsor.cooldowns[kind] ?? 0) || state.petitions.some(p => p.kind === kind)) return;
+  if (tools.roll(kind) >= 0.8) return;
+  state.petitions.push({ id: `${shire}-${kind}-${state.turn}`, shire, kind, opened: state.turn, cause });
+  tools.addEntry(state, 'petition', title, cause, shire);
+}
+
+function afterSeason(state, tools) {
+  const gate = tools.getShire(state, 'rimegate');
+  const blizzard = state.weather === 'blizzard';
+  if (state.turn > (state.passEscortUntil ?? -1) && (blizzard || (state.turn % 4 === 3 && gate.report.shortage))) {
+    const evidence = blizzard ? 'Snow has closed our only road down to Tarnfoot.' : `We came up ${gate.report.shortage} grain short above the falls.`;
+    const request = tools.choose(state.turn + gate.record.length, [
+      'Pay the sled crews to keep a way through for us.',
+      'Hire teams at both ends so the men from Tarnfoot can hand the loads on.',
+      'Give the crews wages to dig out the road and bring grain up.',
+      'Set a team to work below the gate. We can haul the sacks from there.',
+    ]);
+    openPlea(state, tools, 'passEscort', gate.id, `${evidence} ${request}`, 'Rimegate asks for sled teams');
+  }
+  if (state.weather !== 'thaw') return;
+  // Court sits after trade. A paid crew serves one actual thaw, even if open water comes first.
+  if (state.thawSkiffs) {
+    delete state.thawSkiffs;
+    tools.addEntry(state, 'trade', 'The boatmen finish their hire', 'The crews kept the Bellness landings open for the thaw.', 'bellness');
+    return;
+  }
+  const ports = landings.map(id => tools.getShire(state, id));
+  const buyer = ports.find(port => port.report.shortage);
+  // The trade report counts grain offered above the seller's reserve before households eat.
+  const seller = ports.find(port => port.grain > 0 && port.report.tradeBalance > port.report.sent);
+  if (!buyer || !seller) return;
+  const from = tools.shireInfo(seller.id).name;
+  openPlea(state, tools, 'lakePassage', buyer.id,
+    `We lacked ${buyer.report.shortage} grain. There is grain to spare at ${from}, but the lake ice is breaking up. Hire the shallow boats to work the Bellness crossings.`,
+    `${tools.shireInfo(buyer.id).name} asks for boats`);
+}
+
+export default defineRealm({
+  id: 'north', name: 'The north', saveKey: 'crown-and-shire-north-v1', startYear: 1309,
+  seat: 'bellness',
+  opening: {
+    silver: 126, legitimacy: 66, weather: 'thaw', selected: 'bellness', tolls: { tarnfoot: 2 },
+    petitions: [
+      { id: 'bellness-lakePassage-0', kind: 'lakePassage', shire: 'bellness', opened: 0,
+        cause: 'Birchfold still has barley from last summer. We have twelve sacks left on the quay and broken ice between us and their barns. Hire the skiffs to work the crossing.' },
+    ],
+    chronicle: [
+      { turn: 0, type: 'trade', shire: 'bellness', title: 'Broken ice at Bellness', detail: 'The sled road has broken up around the peninsula. Across the water, Birchfold still holds grain from last summer.' },
+      { turn: 0, type: 'people', shire: 'rimegate', title: 'The pass warden counts the stores', detail: 'Rimegate has sixteen grain left from winter. Until summer brings another crop, its only way to fetch more leads down to Tarnfoot.' },
+    ],
+  },
+  shires: [
+    { id: 'rimegate', name: 'Rimegate', reeve: 'Hilda', terrain: 'The pass above the falls', icon: 'mountain',
+      x: 10, y: 17, label: { x: 26, y: 15 }, neighbors: ['tarnfoot'], yield: 16, income: 3, capacity: 60,
+      start: { homes: 43, grain: 16, contentment: 59, friction: 2 } },
+    { id: 'tarnfoot', name: 'Tarnfoot', reeve: 'Alan', terrain: 'Mill and western landing', icon: 'route',
+      x: 17, y: 47, label: { x: 32, y: 48 }, neighbors: ['rimegate', 'larchbank', 'bellness'], yield: 28, income: 6, capacity: 79,
+      start: { homes: 54, grain: 38, contentment: 65, friction: 2 } },
+    { id: 'larchbank', name: 'Larchbank', reeve: 'Emma', terrain: 'Timber lots on the western shore', icon: 'trees',
+      x: 14, y: 75, label: { x: 30, y: 85 }, neighbors: ['tarnfoot', 'bellness', 'sillwick'], yield: 25, income: 5, capacity: 69,
+      start: { homes: 48, grain: 33, contentment: 68, friction: 0 } },
+    { id: 'bellness', name: 'Bellness', reeve: 'Osbert', terrain: 'Harbour on the peninsula', icon: 'castle',
+      x: 55, y: 46, label: { x: 55, y: 73 }, neighbors: ['tarnfoot', 'larchbank', 'birchfold', 'sillwick'], yield: 29, income: 10, capacity: 99,
+      start: { homes: 73, grain: 12, contentment: 61, friction: 1 } },
+    { id: 'birchfold', name: 'Birchfold', reeve: 'Margery', terrain: 'Sheltered barley slopes', icon: 'wheat',
+      x: 83, y: 23, label: { x: 80, y: 40 }, neighbors: ['bellness', 'sillwick'], yield: 41, income: 5, capacity: 93,
+      start: { homes: 63, grain: 59, contentment: 74, friction: 0 } },
+    { id: 'sillwick', name: 'Sillwick', reeve: 'Gilbert', terrain: 'Fishery at the southern landing', icon: 'waves',
+      x: 88, y: 79, label: { x: 78, y: 72 }, neighbors: ['larchbank', 'bellness', 'birchfold'], yield: 26, income: 5, capacity: 76,
+      start: { homes: 51, grain: 30, contentment: 65, friction: 1 } },
+  ],
+  works: {
+    timber: { sites: ['larchbank'] }, court: { sites: ['bellness'] },
+    fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: [] },
+  },
+  rules: { routeCapacity, afterSeason },
+  petitions: { passEscort, lakePassage },
   weather: {
     mild: { name: 'Clear cold', factor: 1, icon: 'sun' },
-    snow: { name: 'Heavy snow', factor: 0.9, roadPenalty: 3, icon: 'snowflake' },
-    thaw: { name: 'Spring thaw', factor: 0.92, roadPenalty: 2, icon: 'waves' },
-    freeze: { name: 'Deep freeze', factor: 0.8, roadPenalty: 6, icon: 'snowflake' },
-    blizzard: { name: 'Blizzard', factor: 0.75, roadPenalty: 99, icon: 'snowflake' },
+    snow: { name: 'Heavy snow', factor: 0.9, roadPenalty: 3, icon: 'snowflake',
+      plea: 'Snow laid our barley flat', trouble: 'snow flattened the barley' },
+    thaw: { name: 'Spring thaw', factor: 0.92, roadPenalty: 2, icon: 'waves',
+      plea: 'Meltwater stood in our furrows', trouble: 'meltwater soaked the fields' },
+    freeze: { name: 'Deep freeze', factor: 0.8, roadPenalty: 6, icon: 'snowflake',
+      plea: 'The ground froze before we could lift the whole crop', trouble: 'the ground froze around the crop' },
+    blizzard: { name: 'Blizzard', factor: 0.75, roadPenalty: 99, icon: 'snowflake',
+      plea: 'Drifts buried part of our crop', trouble: 'drifts buried the crop' },
   },
-  harvest: [0.35, 1.75, 1, 0],
+  // Summer supplies just over half the annual crop. No winter harvest or damp rot: a full
+  // store can carry a shire through winter, but the small pass crop still needs outside grain.
+  // On the balance seed, ignoring court costs the Crown in season 22. The opening purse
+  // covers relief and crews until taxes come in; that strategy closes season 100 at 56.
+  harvest: [0.55, 1.95, 1.15, 0],
   weatherBySeason: [
     ['thaw', 'snow', 'mild', 'thaw', 'snow'],
-    ['mild', 'mild', 'snow', 'mild', 'mild'],
-    ['snow', 'mild', 'freeze', 'snow', 'mild'],
+    ['mild', 'mild', 'snow', 'thaw', 'mild'],
+    ['snow', 'snow', 'mild', 'mild', 'freeze', 'blizzard', 'snow', 'snow', 'mild', 'mild'],
     ['blizzard', 'freeze', 'snow', 'blizzard', 'freeze'],
   ],
-  weatherLosses: {},
-  drainageBonus: {},
-  apart: [],
-  ...placeholderCopy(shires),
+  weatherLosses: { rimegate: { snow: [3, 3], freeze: [5, 5] }, tarnfoot: { thaw: [3, 3] } },
+  drainageBonus: {}, apart: [],
+  districts: {
+    rimegate: 'the pass', tarnfoot: 'the mill yards', larchbank: 'the timber lots',
+    bellness: 'the harbour', birchfold: 'the barley slopes', sillwick: 'the fishing grounds',
+  },
+  traits: {
+    rimegate: ['The smallest harvest', 'One road down to Tarnfoot', 'The pass closes in a blizzard'],
+    tarnfoot: ['Mill at the foot of the pass', 'Joins the pass to the western shore road', 'Meltwater costs 3 grain in thaw'],
+    larchbank: ['Small fields beside the timber lots', 'Can build the royal timber yard'],
+    bellness: ['The richest shire in silver', 'Four lake crossings', 'Can build the royal courthouse'],
+    birchfold: ['The largest summer harvest', 'Grain goes by boat to Bellness or by road to Sillwick'],
+    sillwick: ['Fishing boats share the southern landing with grain carriers', 'The shore road joins Larchbank to Birchfold'],
+  },
+  voices: {
+    rimegate: {
+      home: 'the families above the falls',
+      hearing: ['I came down from the pass', 'I spoke for the families at the gate'],
+      grain: ['send sacks light enough for our sleds', 'put grain aside for the climb home'],
+      granary: ['give us a grain store above the falls', 'let us keep winter grain at the gate'],
+      toll: ['let our teams through Tarnfoot free of toll', 'waive the charge on the climb home'],
+      compensation: ['pay for the sacks we hauled down', 'settle the bill with the pass wardens'],
+      leave: ['I will hold the gate for the claimant', 'the pass wardens have given the claimant their word'],
+      back: ['I hold the gate for you again', 'the pass wardens answer to you again'],
+    },
+    tarnfoot: {
+      home: 'the mill hands and their families',
+      hearing: ['I brought the mill account', 'I came from the foot of the falls'],
+      grain: ['give me grain to put through the stones', 'send a load to our mill'],
+      granary: ['let us store grain beside the mill', 'give us a bin for the next grinding'],
+      toll: ['let the wagons reach the mill without a fee', 'waive the toll on grain for grinding'],
+      compensation: ['pay for the grain that left our mill', 'settle the miller’s account'],
+      leave: ['I will answer to the claimant for the mill', 'the mill hands stand with the claimant'],
+      back: ['you have the mill hands with you again', 'I bring the mill back under your rule'],
+    },
+    larchbank: {
+      home: 'the families in the timber lots',
+      hearing: ['I came in from the timber lots', 'I spoke for the cutters'],
+      grain: ['send bread grain for the cutting crews', 'put a sack on each timber cart going home'],
+      granary: ['give us leave to frame a grain barn', 'grant a store near the cutting ground'],
+      toll: ['let the timber carts bring grain back toll free', 'lift the charge on our wood road'],
+      compensation: ['pay the cutters for the grain they gave', 'replace the sacks taken from our wood camp'],
+      leave: ['the cutters will answer to the claimant', 'I give the claimant my word for the timber lots'],
+      back: ['the timber lots answer to you again', 'I speak for the cutters when I pledge to you again'],
+    },
+    bellness: {
+      home: 'the households on the peninsula',
+      hearing: ['I came up from the quay', 'I brought the landing book to court'],
+      grain: ['put grain on the quay for our households', 'send a load to the harbour steps'],
+      granary: ['give us covered bins by the quay', 'let us store grain above the landing steps'],
+      toll: ['lift the charge on loads bound for the peninsula', 'let the crews land grain free of toll'],
+      compensation: ['pay for the grain counted out on our quay', 'settle the bill in the landing book'],
+      leave: ['I give the claimant my word for the harbour', 'our landing crews will answer to the claimant'],
+      back: ['I pledge the harbour to you again', 'the landing crews answer to you once more'],
+    },
+    birchfold: {
+      home: 'the farms on the eastern slopes',
+      hearing: ['I came from the barley slopes', 'I brought the growers’ case'],
+      grain: ['send bread grain so we can keep our seed', 'leave enough grain to sow the east fields'],
+      granary: ['grant us a barn for the summer barley', 'let us store the seed apart from the winter grain'],
+      toll: ['let our barley through without a toll', 'lift the charge on carts from the east fields'],
+      compensation: ['pay the growers for the barley they sent', 'make good the seed taken from our bins'],
+      leave: ['the barley growers stand with the claimant', 'I pledge the east fields to the claimant'],
+      back: ['the east fields are yours to govern again', 'I give you my word again for the growers'],
+    },
+    sillwick: {
+      home: 'the fishing households',
+      hearing: ['I came in from the net sheds', 'I spoke for the crews at the south landing'],
+      grain: ['put our grain on the fish carts going home', 'send bread grain to the net sheds'],
+      granary: ['give the fishing crews a grain loft', 'let us keep winter sacks above the boat sheds'],
+      toll: ['let our fish carts bring flour back toll free', 'lift the charge at the south landing'],
+      compensation: ['pay for the grain we took off our carts', 'pay back the crews who gave up their sacks'],
+      leave: ['our boat crews will stand with the claimant', 'I give the claimant my word for the south landing'],
+      back: ['the boat crews stand with you again', 'I pledge the south landing to you once more'],
+    },
+  },
 });

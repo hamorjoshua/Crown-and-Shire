@@ -5,11 +5,9 @@ How to finish the north and the march. Read [Realms](realms.md) first: it says w
 ## Where things stand
 
 - **The vale** is the first realm and is open. Its data, its rules about particular shires and its reeves' voices live in `src/realms/vale/index.js`. The game plays exactly as it did before realms existed, and existing saves load.
-- **The north and the march** are skeletons, closed:
-  - their mechanics are set, with first-guess numbers;
-  - their six shires have names, positions and borders. Reeve names and opening values still use placeholders;
-  - both have seasonal realm maps and [shire banners](shire-banners.jpg), selector portraits, ledger miniatures and botanical route ribbons. Each banner shows [its reeve](shire-reeves.jpg) thriving, steady or strained according to the shire’s condition.
-  - the [almanac illustrations](shire-almanac.jpg) pair each landmark with its reeve at work. They were generated with OpenAI ImageGen using the approved banners and steady portraits as references.
+- **The north** has its own economy, reeves, weather, crossings and petitions. It is closed pending playtesting.
+- **The march** is closed and still uses placeholder reeves and opening values.
+- Both have seasonal realm maps and [shire banners](shire-banners.jpg), selector portraits, ledger miniatures and botanical route ribbons. Each banner shows [its reeve](shire-reeves.jpg) thriving, steady or strained. The [almanac illustrations](shire-almanac.jpg) pair each landmark with its reeve at work. They were generated with OpenAI ImageGen using the approved banners and steady portraits as references.
 - **Preview** either one at `?realm=north` or `?realm=march`. It plays in full, with a striped blank wherever art is missing.
 - **Balance** runs for any realm: `CROWN_REALM=north npm run balance`.
 - **Campaign rules** are in `src/campaign.js`: the 25-year term, carrying silver and legitimacy forward, and deposition. They are covered by `test/campaign.test.js`.
@@ -76,7 +74,7 @@ The simulation assumes six shires. Keep six unless that is changed on purpose.
   - optional `roadPenalty`, the loads taken off every road that season (the vale's hard frost is 3; a blizzard of 99 closes the roads);
   - optional `icon` from `src/icons.js`.
   - optional `plea` and `trouble`, each a non-empty string. A grain petitioner speaks the capitalized first-person clause in `plea` ("The frost bit into our harvest"). Migration accounts use the lowercase clause in `trouble` ("frost cut the crop"). Both require a recorded crop loss. Omit either to use the ordinary shortage or migration wording.
-- `harvest` is four multipliers, spring to winter. The vale's add up to 4.1; the north's to 3.1, with 0 in winter.
+- `harvest` is four multipliers, spring to winter. The vale's add up to 4.1; the north's to 3.65, with 0 in winter.
 - `weatherBySeason` is four lists to draw each season's weather from. Repeat an entry to make it likelier.
 - **Damp:** stores rot only after wet seasons, so a realm without `rain` or `flood` never loses grain to damp.
 - `weatherLosses` holds extra grain particular shires lose in particular weather: `{ shireId: { weather: [loss, lossWithDrainage] } }`.
@@ -180,12 +178,12 @@ A few lines of copy still assume the vale. They only appear when the vale's own 
    CROWN_REALM=north npm run balance
    ```
 
-   Each realm should be harder than the one before. It must not be unwinnable for a player who answers petitions and builds. The skeletons' first-guess numbers fail that test, so this is the first balancing job:
+   Each realm should be harder than the one before. It must not be unwinnable for a player who answers petitions and builds. The standard seed gives these comparison points:
 
    | After 100 seasons | Vale | North | March |
    | --- | --- | --- | --- |
-   | Petitions ignored | 0 legitimacy (zero from season 31) | 0 (from season 20) | 0 (from season 15) |
-   | Relief and arbitration | 77 legitimacy | 0 | 0 |
+   | Petitions ignored | 0 legitimacy (first zero in season 26) | 0 (first zero in season 22) | 0 (from season 15) |
+   | Relief and arbitration | 77 legitimacy | 56 | 0 |
 
    The scripts' strategies are vale-shaped (they buy relief and arbitrate; they don't build). A managed strategy for the realm's own problems, such as stockpiling before winter in the north or defending the outer shires in the march, is worth adding to `scripts/balance.js`.
 
