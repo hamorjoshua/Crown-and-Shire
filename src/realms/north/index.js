@@ -195,13 +195,13 @@ export default defineRealm({
       start: { homes: 51, grain: 30, contentment: 65, friction: 1 } },
   ],
   policies: {
-    winterReserve: { name: 'Winter reserves', icon: 'wheat', art: 'sheaf', effect: 'Hold +8 grain from export',
+    winterReserve: { name: 'Winter reserves', icon: 'wheat', art: 'winter-reserve', effect: 'Hold +8 grain from export',
       silver: '−1 silver', taxDelta: -1, reserveExtra: 8,
       description: 'Each shire keeps eight more grain in store before offering any for sale. The Crown takes one less silver per shire.',
       chronicle: 'the shires will hold back grain for winter before loading the carts' },
   },
   royalActions: {
-    breakIce: { name: 'Dispatch ice crews', cost: 12, icon: 'waves', deed: 'sent ice crews to',
+    breakIce: { name: 'Dispatch ice crews', cost: 12, icon: 'waves', plate: 'orders/break-ice', deed: 'sent ice crews to',
       text: 'At Rimegate or Tarnfoot, crews clear the pass for two seasons. At another landing, crews open its lake crossings for the next thaw. Embargoes still apply.',
       execute(state, shire) {
         if (PASS.includes(shire.id)) {
@@ -214,10 +214,10 @@ export default defineRealm({
   },
   works: {
     drainage: { sites: [] },
-    waystation: { name: 'Pass waystation', shortName: 'Waystation', art: 'road', icon: 'mountain',
+    waystation: { name: 'Pass waystation', shortName: 'Waystation', icon: 'mountain',
       cost: 24, duration: 2, upkeep: 1, sites: PASS,
       description: 'Crews carry 3 loads through a blizzard and cut the extra pass penalty in snow or freeze to 1 load. At Rimegate, shelter saves up to 2 grain from the crop in snow or freeze.' },
-    boathouse: { name: 'Thaw boathouse', shortName: 'Boathouse', art: 'market', icon: 'waves',
+    boathouse: { name: 'Thaw boathouse', shortName: 'Boathouse', icon: 'waves',
       cost: 26, duration: 2, upkeep: 1, sites: landings,
       description: 'Boats carry up to 4 loads on each lake crossing at this landing during thaw. Hired skiffs can carry the full road allowance.' },
     timber: { sites: ['larchbank'] }, court: { sites: ['bellness'] },

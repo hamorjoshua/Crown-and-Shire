@@ -192,7 +192,7 @@ export default defineRealm({
       chronicle: 'the shires will pay for a watch along the outer fields' },
   },
   royalActions: {
-    musterGuard: { name: 'Muster a river guard', cost: 14, icon: 'shield', deed: 'mustered a river guard at',
+    musterGuard: { name: 'Muster a river guard', cost: 14, icon: 'shield', plate: 'orders/muster-guard', deed: 'mustered a river guard at',
       text: 'Guard the local crossing or Westlea’s fields for two seasons. Inside the walls, issue 6 grain from the siege stores and ease friction by 3.',
       execute(state, shire) {
         const crossing = crossings.find(c => c.outer === shire.id);
@@ -211,10 +211,10 @@ export default defineRealm({
       } },
   },
   works: {
-    palisade: { name: 'Timber palisade', shortName: 'Palisade', icon: 'shield', art: 'timber',
+    palisade: { name: 'Timber palisade', shortName: 'Palisade', icon: 'shield',
       cost: 24, duration: 2, upkeep: 1, sites: OUTER,
       description: 'The watch shelters half the grain raiders would take and reduces the chance of losing the crossing. Each raid adds two seasons of wear to the timbers.' },
-    gatehouse: { name: 'Billeting hall', shortName: 'Billet hall', icon: 'users-round', art: 'court',
+    gatehouse: { name: 'Billeting hall', shortName: 'Billet hall', icon: 'users-round',
       cost: 26, duration: 2, upkeep: 1, sites: hosts, housing: 10,
       description: 'Rooms for 10 more households. Levying quarters adds only 1 friction here. The ward loses 1 friction each season while the hall serves.' },
     timber: { sites: [] }, court: { sites: ['rookkeep'] }, fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: ['kilnfield'] },
