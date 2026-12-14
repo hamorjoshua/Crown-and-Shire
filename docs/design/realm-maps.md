@@ -33,7 +33,7 @@ A lake that the seasons open and close. From the southern shore, the player look
 | Birchfold | 2: Bellness, Sillwick | elk · silver birch |
 | Sillwick | 3: Larchbank, Bellness, Birchfold | salmon · cloudberry |
 
-The lake crossings and the pass are listed in the realm's file (`LAKE_CROSSINGS`, `PASS`) for the rules to use. No rule reads them yet.
+The Alderwater rules use `LAKE_CROSSINGS` and `PASS` for route badges, forecasts and shipments. A thaw closes the crossings. A skiff grant buys one thaw trading season, and a sled escort clears the pass for two seasons. An embargo still stops either crew.
 
 **Open question.** As drawn, Bellness has no road of its own, so in the thaw the seat is cut off entirely. That is dramatic, but it may be too harsh. A track around the north shore from Bellness to Birchfold would fix it.
 

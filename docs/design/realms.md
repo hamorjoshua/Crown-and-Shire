@@ -14,7 +14,7 @@ For how to build a realm, see [Adding a realm](adding-a-realm.md).
    - roads that snow narrows, and that blizzards close outright;
    - less to trade, and less of it able to move.
 
-   One thing gets easier: with no rain, damp never rots the stores, so storing grain is the north's strength. A skeleton exists with starting mechanics and the Alderwater's layout: a lake whose crossings the seasons open and close (see [Realm maps](realm-maps.md)). Reeves and copy are placeholders. Closed.
+   One thing gets easier: with no rain, damp never rots the stores, so storing grain is the north's strength. Bellness depends on four lake crossings and Rimegate has one pass. Reeve petitions can fund skiffs in the thaw or sled crews on the pass. Closed pending playtesting. See [Realm maps](realm-maps.md).
 3. **The march** (`src/realms/march/`). A keep with a few shires inside its walls and others outside them, under invasion. It looks grim and inhospitable: ruined in places, the fields burned. War brings its own problems:
    - raids on the outer shires;
    - smoke and fighting that cut the roads;
@@ -77,7 +77,7 @@ Everything else stays behind: shires, works, the chronicle, the reeves' memories
 
 ## Open questions
 
-- **Idle play and deposition.** Left untended at live speed, the vale's petitions go unheard, and a season closes at zero legitimacy around season 31. That is about 12 minutes at 1×, and sooner at 4× or 10×. Untended, the north reaches zero around season 20 and the march around season 15. Before deposition existed this cost nothing. Now an idle player is deposed. The options:
+- **Idle play and deposition.** Left untended at live speed, the vale's petitions go unheard, and a season closes at zero legitimacy in season 26 on the standard seed. That is about 12 minutes at 1×, and sooner at 4× or 10×. Untended, the north reaches zero in season 22 and the march around season 15. Before deposition existed this cost nothing. Now an idle player is deposed. The options:
   - pause the calendar automatically when legitimacy is low;
   - let unanswered petitions settle locally instead of costing legitimacy while nobody is playing;
   - accept it.
@@ -90,5 +90,5 @@ Everything else stays behind: shires, works, the chronicle, the reeves' memories
 
   The data is in the realm's save when the dialog opens, and the report should be kept in `campaign.closed`.
 - **The end of the campaign.** What the player sees after the march's term.
-- **Balance.** The north's and march's numbers are first guesses, and too harsh: a balance strategy that answers every petition with relief and arbitration ends the vale's reign at 77 legitimacy, but the north's and the march's at 0. The balance script runs any realm with `CROWN_REALM=<id>` (see Adding a realm).
+- **Balance.** On the standard seed, relief and arbitration finishes the vale at 77 legitimacy and the north at 56. The march still falls to zero. The balance script runs any realm with `CROWN_REALM=<id>` (see Adding a realm).
 - **The march's war.** Which shires lie inside the walls, how raids escalate, and whether outer shires can be lost. Each of these is a rule in the march's pack (see Adding a realm, "Rules of its own").
