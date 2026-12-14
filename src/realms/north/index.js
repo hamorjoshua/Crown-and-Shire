@@ -9,18 +9,26 @@ const crossings = new Set(LAKE_CROSSINGS.map(borderKey));
 const pass = borderKey(PASS);
 const landings = [...new Set(LAKE_CROSSINGS.flat())];
 
-function routeCapacity(state, route) {
+function routeCapacity(state, route, tools) {
+  const hasWork = kind => [route.from, route.to].some(id => tools.inService(tools.getShire(state, id), kind));
   const { key, weather, capacity, turn } = route;
   if (crossings.has(key)) {
     if (weather === 'blizzard') return 0;
-    if (weather === 'thaw') return state.thawSkiffs ? capacity : 0;
+    if (weather === 'thaw') {
+      if (state.thawSkiffs || state.iceCrews?.[route.from] || state.iceCrews?.[route.to]) return capacity;
+      return hasWork('boathouse') ? Math.min(4, capacity) : 0;
+    }
     if (weather === 'freeze') return capacity + 4;
     if (weather === 'snow') return capacity - 2;
   }
   if (key === pass) {
     const escorted = turn <= (state.passEscortUntil ?? -1);
-    if (weather === 'blizzard') return escorted ? 6 : 0;
-    if (weather === 'snow' || weather === 'freeze') return escorted ? Math.max(6, capacity) : capacity - 3;
+    const sheltered = hasWork('waystation');
+    if (weather === 'blizzard') return escorted ? 6 : sheltered ? 3 : 0;
+    if (weather === 'snow' || weather === 'freeze') {
+      if (escorted) return Math.max(6, capacity);
+      return sheltered ? Math.max(3, capacity - 1) : capacity - 3;
+    }
   }
   return capacity;
 }
@@ -77,7 +85,7 @@ const lakePassage = {
   details() {
     return { title: 'Passage through the lake ice', subject: 'The Alderwater landings', icon: 'waves', hearing, options: [
       { id: 'arbitrate', name: 'Hire skiffs for the thaw', cost: 14, icon: 'waves', text: 'All four lake crossings carry grain in the next thaw trading season' },
-      { id: 'shore', name: 'Send carriers around the shore', icon: 'cart', text: '−3 friction at the four shore landings · The lake stays closed in thaw' },
+      { id: 'shore', name: 'Send carriers around the shore', icon: 'cart', text: '−3 friction at the four shore landings · Boat capacity stays the same' },
       { id: 'decline', name: 'Wait for open water', icon: 'snowflake', text: '−2 legitimacy' },
     ] };
   },
@@ -97,7 +105,7 @@ const lakePassage = {
     } else {
       state.legitimacy -= 2;
       recordRuling(state, petition, tools, 'The landings must wait',
-        'The Crown declined to hire boats. The crews must wait for open water.', 'refused');
+        'The Crown declined to hire boats. The landing crews must make their own arrangements.', 'refused');
     }
   },
   expire,
@@ -115,7 +123,9 @@ function afterSeason(state, tools) {
   const gate = tools.getShire(state, 'rimegate');
   const blizzard = state.weather === 'blizzard';
   if (state.turn > (state.passEscortUntil ?? -1) && (blizzard || (state.turn % 4 === 3 && gate.report.shortage))) {
-    const evidence = blizzard ? 'Snow has closed our only road down to Tarnfoot.' : `We came up ${gate.report.shortage} grain short above the falls.`;
+    const sheltered = PASS.some(id => tools.inService(tools.getShire(state, id), 'waystation'));
+    const passReport = sheltered ? 'Our waystation crews can handle only three loads in these drifts.' : 'Snow has closed our only road down to Tarnfoot.';
+    const evidence = blizzard ? passReport : `We came up ${gate.report.shortage} grain short above the falls.`;
     const request = tools.choose(state.turn + gate.record.length, [
       'Pay the sled crews to keep a way through for us.',
       'Hire teams at both ends so the men from Tarnfoot can hand the loads on.',
@@ -125,6 +135,14 @@ function afterSeason(state, tools) {
     openPlea(state, tools, 'passEscort', gate.id, `${evidence} ${request}`, 'Rimegate asks for sled teams');
   }
   if (state.weather !== 'thaw') return;
+  // A landing crew's hire ends after the first thaw trade, even if lake-wide skiffs worked too.
+  if (state.iceCrews) {
+    for (const id of Object.keys(state.iceCrews)) {
+      tools.addEntry(state, 'trade', 'Ice crews finish their hire',
+        `The ice crews at ${tools.shireInfo(id).name} have finished their work for the thaw.`, id);
+    }
+    delete state.iceCrews;
+  }
   // Court sits after trade. A paid crew serves one actual thaw, even if open water comes first.
   if (state.thawSkiffs) {
     delete state.thawSkiffs;
@@ -176,7 +194,32 @@ export default defineRealm({
       x: 88, y: 79, label: { x: 78, y: 72 }, neighbors: ['larchbank', 'bellness', 'birchfold'], yield: 26, income: 5, capacity: 76,
       start: { homes: 51, grain: 30, contentment: 65, friction: 1 } },
   ],
+  policies: {
+    winterReserve: { name: 'Winter reserves', icon: 'wheat', art: 'sheaf', effect: 'Hold +8 grain from export',
+      silver: '−1 silver', taxDelta: -1, reserveExtra: 8,
+      description: 'Each shire keeps eight more grain in store before offering any for sale. The Crown takes one less silver per shire.',
+      chronicle: 'the shires will hold back grain for winter before loading the carts' },
+  },
+  royalActions: {
+    breakIce: { name: 'Dispatch ice crews', cost: 12, icon: 'waves', deed: 'sent ice crews to',
+      text: 'At Rimegate or Tarnfoot, crews clear the pass for two seasons. At another landing, crews open its lake crossings for the next thaw. Embargoes still apply.',
+      execute(state, shire) {
+        if (PASS.includes(shire.id)) {
+          state.passEscortUntil = Math.max(state.passEscortUntil ?? 0, state.turn + 2);
+          return 'The crews will clear the pass between Rimegate and Tarnfoot for two seasons.';
+        }
+        (state.iceCrews ??= {})[shire.id] = true;
+        return 'The crews will cut a channel for the boats at this landing when the ice breaks.';
+      } },
+  },
   works: {
+    drainage: { sites: [] },
+    waystation: { name: 'Pass waystation', shortName: 'Waystation', art: 'road', icon: 'mountain',
+      cost: 24, duration: 2, upkeep: 1, sites: PASS,
+      description: 'Crews carry 3 loads through a blizzard and cut the extra pass penalty in snow or freeze to 1 load. At Rimegate, shelter saves up to 2 grain from the crop in snow or freeze.' },
+    boathouse: { name: 'Thaw boathouse', shortName: 'Boathouse', art: 'market', icon: 'waves',
+      cost: 26, duration: 2, upkeep: 1, sites: landings,
+      description: 'Boats carry up to 4 loads on each lake crossing at this landing during thaw. Hired skiffs can carry the full road allowance.' },
     timber: { sites: ['larchbank'] }, court: { sites: ['bellness'] },
     fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: [] },
   },
@@ -204,19 +247,19 @@ export default defineRealm({
     ['snow', 'snow', 'mild', 'mild', 'freeze', 'blizzard', 'snow', 'snow', 'mild', 'mild'],
     ['blizzard', 'freeze', 'snow', 'blizzard', 'freeze'],
   ],
-  weatherLosses: { rimegate: { snow: [3, 3], freeze: [5, 5] }, tarnfoot: { thaw: [3, 3] } },
+  weatherLosses: { rimegate: { snow: [3, 1, 'waystation'], freeze: [5, 3, 'waystation'] }, tarnfoot: { thaw: [3, 3] } },
   drainageBonus: {}, apart: [],
   districts: {
     rimegate: 'the pass', tarnfoot: 'the mill yards', larchbank: 'the timber lots',
     bellness: 'the harbour', birchfold: 'the barley slopes', sillwick: 'the fishing grounds',
   },
   traits: {
-    rimegate: ['The smallest harvest', 'One road down to Tarnfoot', 'The pass closes in a blizzard'],
-    tarnfoot: ['Mill at the foot of the pass', 'Joins the pass to the western shore road', 'Meltwater costs 3 grain in thaw'],
-    larchbank: ['Small fields beside the timber lots', 'Can build the royal timber yard'],
-    bellness: ['The richest shire in silver', 'Four lake crossings', 'Can build the royal courthouse'],
-    birchfold: ['The largest summer harvest', 'Grain goes by boat to Bellness or by road to Sillwick'],
-    sillwick: ['Fishing boats share the southern landing with grain carriers', 'The shore road joins Larchbank to Birchfold'],
+    rimegate: ['The smallest harvest', 'One road down to Tarnfoot', 'A waystation shelters the crop and keeps the pass open in a blizzard'],
+    tarnfoot: ['Mill at the foot of the pass', 'Joins the pass to the western shore road', 'Meltwater costs 3 grain in thaw', 'A waystation serves the pass and a boathouse serves the lake'],
+    larchbank: ['Small fields beside the timber lots', 'Can build the royal timber yard and a thaw boathouse'],
+    bellness: ['The richest shire in silver', 'Four lake crossings', 'Can build the royal courthouse', 'A boathouse serves all four crossings here'],
+    birchfold: ['The largest summer harvest', 'Grain goes by boat to Bellness or by road to Sillwick', 'A thaw boathouse can send grain to Bellness'],
+    sillwick: ['Fishing boats share the southern landing with grain carriers', 'The shore road joins Larchbank to Birchfold', 'A boathouse keeps the Bellness crossing open in thaw'],
   },
   voices: {
     rimegate: {

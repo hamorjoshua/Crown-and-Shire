@@ -1,7 +1,7 @@
 import { REALM } from './current-realm.js';
 import {
   FRANCHISE_REVENUE, FRANCHISE_TOLL, ORDINARY_STORAGE, SAFE_PASSAGE_CAPACITY,
-  SEED_RESERVE_GRAIN, WEATHER, WORKS, addEntry, clamp, getShire, grainCapacity,
+  POLICIES, SEED_RESERVE_GRAIN, WEATHER, WORKS, addEntry, clamp, getShire, grainCapacity,
   householdCapacity, inForce, inService, needs, reeveTitle, remember, ruleTools, shireInfo,
   siteOf,
 } from './realm-state.js';
@@ -127,8 +127,9 @@ export function fieldCrop(shire, plots, season, weather) {
 export function describeHarvest(state, shire) {
   const info = shireInfo(shire.id);
   const drainBonus = REALM.drainageBonus?.[shire.id];
-  const drainage = inService(shire, 'drainage') && drainBonus != null;
-  const losses = REALM.weatherLosses?.[shire.id]?.[state.weather]?.[drainage ? 1 : 0] ?? 0;
+  const [ordinaryLoss = 0, shelteredLoss = ordinaryLoss, shelter = 'drainage'] =
+    REALM.weatherLosses?.[shire.id]?.[state.weather] ?? [];
+  const losses = inService(shire, shelter) ? shelteredLoss : ordinaryLoss;
   const labor = clamp(shire.homes / info.capacity + 0.34, 0.55, 1.32);
   const care = shire.contentment >= 75 ? 1.08 : shire.contentment < 35 ? 0.88 : 1;
   const yieldBeforeWeather = info.yield * HARVEST[state.turn % 4] * labor * care;
@@ -139,7 +140,7 @@ export function describeHarvest(state, shire) {
   const fieldHarvest = fieldCrop(shire, plots, season, state.weather);
   // Converted common pasture no longer supplies winter fodder. Grain replaces it.
   const fodder = season === 3 ? winterFodder(plots) : 0;
-  const drained = drainage && ['rain', 'flood'].includes(state.weather) ? drainBonus : 0;
+  const drained = inService(shire, 'drainage') && drainBonus != null && ['rain', 'flood'].includes(state.weather) ? drainBonus : 0;
   const standingCrop = Math.max(0, Math.round(yieldBeforeWeather * WEATHER[state.weather].factor) + drained - losses - fodder) + fieldHarvest;
   const wetHarvest = state.weather === 'rain' || state.weather === 'flood';
   const dried = wetHarvest && inService(shire, 'kiln') && inService(shire, 'granary') ? Math.floor(standingCrop / 2) : 0;
@@ -152,7 +153,8 @@ export function describeHarvest(state, shire) {
 const roadPenalty = state => WEATHER[state.weather].roadPenalty ?? 0;
 
 const tradeTarget = shire => Math.ceil(needs(shire) * 1.08);
-const tradeReserve = (shire, turn) => Math.ceil(needs(shire) * 1.38) + (inForce(shire.keeperUntil, turn) ? 8 : 0);
+const tradeReserve = (state, shire) => Math.ceil(needs(shire) * 1.38) +
+  (inForce(shire.keeperUntil, state.turn) ? 8 : 0) + (POLICIES[state.policy]?.reserveExtra ?? 0);
 
 export function settleTrade(state) {
   const used = new Map();
@@ -175,7 +177,7 @@ export function settleTrade(state) {
   delete state.pendingJudgments;
   for (const shire of state.shires) {
     const deficit = Math.max(0, tradeTarget(shire) - shire.grain);
-    shire.report.tradeBalance = deficit ? -deficit : Math.max(0, shire.grain - tradeReserve(shire, state.turn));
+    shire.report.tradeBalance = deficit ? -deficit : Math.max(0, shire.grain - tradeReserve(state, shire));
   }
   for (const buyer of [...state.shires].sort((a, b) => a.grain / needs(a) - b.grain / needs(b))) {
     const target = tradeTarget(buyer);
@@ -183,7 +185,7 @@ export function settleTrade(state) {
     neighbors.sort((a, b) => (b.grain - needs(b)) - (a.grain - needs(a)));
     for (const seller of neighbors) {
       if (buyer.grain >= target) break;
-      const reserve = tradeReserve(seller, state.turn);
+      const reserve = tradeReserve(state, seller);
       const key = routeKey(buyer.id, seller.id);
       const winter = roadPenalty(state);
       const reserved = used.get(key) ?? 0;
@@ -303,7 +305,8 @@ export function finishSeason(state, shire) {
   shire.report.grainDues = grainDues;
   shire.report.closing = shire.grain;
 
-  const dues = state.policy === 'light' ? 2 : state.policy === 'levy' ? -3 : 0;
+  const policy = POLICIES[state.policy];
+  const dues = policy?.contentmentDelta ?? 0;
   const conditions = shortage ? -Math.min(9, 2 + shortage) : shire.grain > demand * 0.55 ? 2 : 1;
   const hasToll = roadToll(shire, state.turn) > 0;
   shire.contentment = clamp(shire.contentment + conditions + dues - Number(hasToll), 0, 100);
@@ -313,7 +316,7 @@ export function finishSeason(state, shire) {
   const traded = shire.report.bought + shire.report.sent;
   shire.report.marketDues = inService(shire, 'market') ? Math.min(8, Math.floor(traded / 2)) : 0;
   let tax = info.income + shire.report.marketDues;
-  tax += state.policy === 'light' ? -2 : state.policy === 'levy' ? 3 : state.policy === 'roads' ? -1 : 0;
+  tax += policy?.taxDelta ?? 0;
   if (shortage || shire.contentment < 35) tax = Math.floor(tax / 2);
   if (state.legitimacy < 40 && shire.contentment < 65) tax = Math.floor(tax / 2);
   if (inForce(shire.localDuesUntil, state.turn)) tax -= 2;

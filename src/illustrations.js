@@ -15,6 +15,7 @@ export function print(subject) {
   return illustration(subject, 'block-print');
 }
 
-export function charge(subject) {
+export function charge(subject, fallback) {
+  if (!plates[`./art/charges/${subject}.webp`] && fallback) return `<span class="charge">${fallback()}</span>`;
   return illustration(`charges/${subject}`, 'charge');
 }

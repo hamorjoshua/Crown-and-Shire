@@ -26,7 +26,15 @@ const ferry = {
     state.petitions.push({ ...petition, id: 'follow-up', kind: 'fare', opened: state.turn });
   },
 };
+const delayedInspection = {
+  name: 'Inspect the ferry', icon: 'waves', cost: 5, text: 'Inspect the landing next season.',
+  deed: 'sent an inspector to', delayed: true,
+  execute(state, shire, tools) {
+    tools.remember(state, shire, 'inspection', 'The inspector examined the landing.');
+  },
+};
 entry.pack = defineRealm({ ...vale,
+  royalActions: { inspectFerry: delayedInspection },
   weather: { ...vale.weather, squall: { name: 'Lake squall', factor: 0.8,
     plea: 'The lake drowned our crop', trouble: 'lake water covered the fields' } },
   petitions: { ferry, fare: { details: ferry.details, resolve: ferry.resolve } },
@@ -43,7 +51,7 @@ entry.pack = defineRealm({ ...vale,
     },
   },
 });
-const { newRealm, shireRoutes, advanceSeason, rule, petitionDetails } = await import('../src/realm.js');
+const { newRealm, shireRoutes, advanceSeason, rule, petitionDetails, takeRoyalAction } = await import('../src/realm.js');
 const { settleTrade } = await import('../src/trade.js');
 const { forecastSeason } = await import('../src/observatory.js');
 const { grainPlea, movingAccount } = await import('../src/prose.js');
@@ -174,4 +182,54 @@ test('grain pleas and crop trouble use the realm weather wording only when crops
   state.weather = 'mild';
   shire.report.weatherLoss = 3;
   assert.match(grainPlea(state, shire, { bought: 3 }), /No grain came down the road/);
+});
+
+test('custom works require a complete commission and valid sites', () => {
+  const work = { name: 'Ford watch', icon: 'shield', description: 'A watch at the ford.',
+    cost: 12, duration: 2, upkeep: 0, sites: [vale.seat] };
+  const pack = watch => defineRealm({ ...vale, works: { ...vale.works, watch } });
+  assert.doesNotThrow(() => pack(work));
+  for (const field of Object.keys(work)) {
+    const missing = { ...work };
+    delete missing[field];
+    assert.throws(() => pack(missing), new RegExp(field));
+  }
+  for (const [field, value] of Object.entries({ cost: 0, duration: NaN, upkeep: -1, sites: 'a ford',
+    name: ' ', icon: {}, description: '', shortName: false, art: [] })) {
+    assert.throws(() => pack({ ...work, [field]: value }), new RegExp(field));
+  }
+  assert.throws(() => pack({ ...work, sites: ['absent'] }), /unknown shire/);
+});
+
+test('realm laws and orders reject reserved keys, incomplete definitions and invalid amounts', () => {
+  const law = { name: 'Store grain', description: 'Keep grain for winter.', chronicle: 'the shires will hold back grain',
+    effect: 'Hold +8 grain', art: 'sheaf', silver: '−1 silver' };
+  for (const [group, item, builtIn] of [
+    ['policies', law, 'roads'], ['royalActions', delayedInspection, 'keeper'],
+  ]) {
+    const pack = (key, definition) => defineRealm({ ...vale, [group]: { [key]: definition } });
+    assert.throws(() => pack(builtIn, item), /built-in/);
+    assert.throws(() => defineRealm({ ...vale, [group]: [] }), /map/);
+    assert.doesNotThrow(() => pack('local', item));
+    for (const field of Object.keys(item).filter(k => k !== 'delayed')) {
+      const missing = { ...item };
+      delete missing[field];
+      assert.throws(() => pack('local', missing), new RegExp(field));
+    }
+  }
+  for (const field of ['taxDelta', 'contentmentDelta', 'reserveExtra']) {
+    assert.throws(() => defineRealm({ ...vale, policies: { local: { ...law, [field]: NaN } } }), new RegExp(field));
+  }
+  assert.throws(() => defineRealm({ ...vale, royalActions: { local: { ...delayedInspection, cost: 0 } } }), /cost/);
+});
+
+test('a delayed custom order survives serialization and executes once the next season', () => {
+  const start = newRealm(0);
+  const ordered = takeRoyalAction(start, 'highfell', 'inspectFerry');
+  const records = state => state.shires.find(s => s.id === 'highfell').record;
+  assert.equal(ordered.silver, start.silver - 5);
+  assert.match(records(ordered).at(-1).detail, /sent an inspector to Highfell/);
+  assert.ok(!records(ordered).some(e => e.kind === 'inspection'));
+  const received = advanceSeason(JSON.parse(JSON.stringify(ordered)));
+  assert.deepEqual(records(advanceSeason(received)).filter(e => e.kind === 'inspection').map(e => e.turn), [1]);
 });

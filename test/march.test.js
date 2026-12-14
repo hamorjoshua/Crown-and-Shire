@@ -4,12 +4,12 @@ import march, { CROSSINGS, OUTER } from '../src/realms/march/index.js';
 
 // Node runs this file in its own process. Select the pack before loading the engine.
 process.env.CROWN_REALM = 'march';
-const { newRealm, advanceSeason, petitionDetails, rule, shireRoutes } = await import('../src/realm.js');
-const { getShire, needs, ruleTools } = await import('../src/realm-state.js');
+const { newRealm, advanceSeason, setPolicy, takeRoyalAction, petitionDetails, rule, shireRoutes, commission, repair, repairCost, shireEffects, workAge } = await import('../src/realm.js');
+const { getShire, needs, ruleTools, inService, householdCapacity } = await import('../src/realm-state.js');
 const { grievanceKind } = await import('../src/allegiance.js');
 const { grainPlea, movingAccount } = await import('../src/prose.js');
 const { forecastSeason } = await import('../src/observatory.js');
-const { settleTrade } = await import('../src/trade.js');
+const { settleTrade, describeHarvest } = await import('../src/trade.js');
 
 const keyOf = pair => [...pair].sort().join('-');
 
@@ -183,4 +183,121 @@ test('smoke and shortage can bring a watch plea without a cut, and both pleas re
   state.turn += 4;
   file();
   assert.equal(state.petitions.length, 2);
+});
+
+test('Westlea drainage saves three grain from rain without a separate drainage bonus', () => {
+  const state = market();
+  state.weather = 'rain';
+  const meadow = getShire(state, 'westlea');
+  const wet = describeHarvest(state, meadow);
+  assert.equal(wet.localWeatherLoss, 4);
+  meadow.built.push('drainage');
+  const drained = describeHarvest(state, meadow);
+  assert.equal(drained.localWeatherLoss, 1);
+  assert.equal(drained.harvest, wet.harvest + 3);
+  assert.equal(drained.drained, 0);
+});
+
+test('a palisade halves the grain taken, lowers crossing risk and can wear out during a raid', () => {
+  const state = market();
+  const key = keyOf(CROSSINGS[0]);
+  const bank = getShire(state, 'chalkford');
+  const strike = cut => {
+    bank.grain = 59;
+    state.cutCrossings = {};
+    march.rules.afterHarvest(state, { ...ruleTools(state), roll: label =>
+      label === 'raid-chalkford' ? 0 : label === 'cut-chalkford' ? cut : 1 });
+  };
+  strike(0.30);
+  assert.equal(bank.grain, 48);
+  assert.equal(state.cutCrossings[key], state.turn);
+  bank.built.push('palisade');
+  bank.serviced = { palisade: 0 };
+  state.turn = 28;
+  strike(0.30);
+  assert.equal(bank.grain, 54);
+  assert.equal(state.cutCrossings[key], undefined);
+  assert.equal(workAge(bank, 'palisade', state.turn), 30);
+  assert.match(state.chronicle[0].detail, /palisade/);
+  strike(0.29);
+  assert.equal(state.cutCrossings[key], state.turn);
+  assert.equal(inService(bank, 'palisade'), false);
+  assert.ok(bank.record.some(e => e.kind === 'failure' && e.work === 'palisade'));
+  strike(0.30);
+  assert.equal(bank.grain, 48);
+  const ordered = repair(state, bank.id, 'palisade');
+  assert.equal(ordered.silver, state.silver - repairCost('palisade'));
+  const restored = advanceSeason(advanceSeason(ordered));
+  assert.ok(inService(getShire(restored, bank.id), 'palisade'));
+  assert.equal(workAge(getShire(restored, bank.id), 'palisade', restored.turn), 0);
+});
+
+test('a working billet hall houses ten more households and eases both levies and seasonal friction', () => {
+  const state = hearings();
+  const p = state.petitions.find(p => p.kind === 'wallRefugees');
+  for (const [, id] of CROSSINGS) {
+    const ward = getShire(state, id);
+    const other = getShire(state, id === 'bellmarket' ? 'peargarth' : 'bellmarket');
+    const base = householdCapacity(ward);
+    const paid = commission(state, id, 'gatehouse');
+    assert.equal(paid.silver, state.silver - 26);
+    assert.equal(householdCapacity(getShire(paid, id)), base);
+    const built = advanceSeason(advanceSeason(paid));
+    assert.equal(householdCapacity(getShire(built, id)), base + 10);
+    assert.ok(shireEffects(built, id).some(e => e.label === 'Billeting hall'));
+    const levy = rule(built, p.id, 'levy');
+    const host = getShire(levy, id);
+    assert.equal(host.friction, getShire(built, id).friction + 1);
+    assert.equal(getShire(levy, other.id).friction, getShire(built, other.id).friction + 2);
+    const before = host.friction;
+    march.rules.afterSeason(levy, ruleTools(levy));
+    assert.equal(host.friction, before - 1);
+    host.worn = ['gatehouse'];
+    assert.equal(householdCapacity(host), base);
+    assert.ok(!shireEffects(levy, id).some(e => e.label === 'Billeting hall'));
+  }
+});
+
+test('frontier watch halves the raid threshold and reduces each shire’s tax by two', () => {
+  const state = market();
+  for (const s of state.shires) s.grain = 100;
+  const chosen = setPolicy(state, 'borderWatch');
+  assert.equal(chosen.policy, 'customary');
+  const ordinary = advanceSeason(state, { weather: 'mild' });
+  const watched = advanceSeason(chosen, { weather: 'mild' });
+  for (const s of watched.shires) assert.equal(s.report.silver, getShire(ordinary, s.id).report.silver - 2);
+  for (const [policy, roll, hit] of [['customary', 0.31, true], ['borderWatch', 0.16, false], ['borderWatch', 0.159, true]]) {
+    const m = market();
+    m.policy = policy;
+    march.rules.afterHarvest(m, { ...ruleTools(m), roll: () => roll });
+    assert.equal(Boolean(getShire(m, 'chalkford').report.raided), hit);
+  }
+});
+
+test('a muster guards either river crossing or Westlea for two seasons and relieves the inner wards immediately', () => {
+  const state = market();
+  for (const id of OUTER) {
+    const paid = takeRoyalAction(state, id, 'musterGuard');
+    assert.equal(paid.silver, state.silver - 14);
+    const crossing = CROSSINGS.find(c => c[0] === id);
+    for (paid.turn = 1; paid.turn <= 3; paid.turn++) {
+      const s = getShire(paid, id);
+      s.grain = 50;
+      march.rules.afterHarvest(paid, { ...ruleTools(paid), roll: () => 0 });
+      assert.equal(s.grain, paid.turn <= 2 ? 50 : 40);
+      if (crossing) assert.equal(paid.cutCrossings?.[keyOf(crossing)], paid.turn <= 2 ? undefined : 3);
+    }
+  }
+  for (const id of ['bellmarket', 'peargarth', 'rookkeep']) {
+    const ward = getShire(state, id);
+    ward.friction = id === 'rookkeep' ? 1 : 5;
+    const result = takeRoyalAction(state, id, 'musterGuard');
+    const relieved = getShire(result, id);
+    assert.equal(relieved.grain, ward.grain + 6);
+    assert.equal(relieved.friction, Math.max(0, ward.friction - 3));
+    assert.equal(result.nextRoyalAction, 3);
+    assert.equal(takeRoyalAction(result, 'westlea', 'musterGuard'), result);
+  }
+  state.silver = 13;
+  assert.equal(takeRoyalAction(state, 'chalkford', 'musterGuard'), state);
 });

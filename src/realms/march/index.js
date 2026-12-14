@@ -22,15 +22,22 @@ function raids(state, tools) {
     const crossing = crossings.find(c => c.outer === id);
     if (crossing && state.garrisonedCrossings?.[crossing.key] >= state.turn) continue;
     const risk = (state.weather === 'smoke' ? 0.32 : 0.12) + (id === 'westlea' ? 0.12 : 0);
-    if (tools.roll(`raid-${id}`) >= risk) continue;
+    if (id === 'westlea' && state.westleaGuardUntil >= state.turn) continue;
+    const raidRisk = state.policy === 'borderWatch' ? risk / 2 : risk;
+    if (tools.roll(`raid-${id}`) >= raidRisk) continue;
     const shire = tools.getShire(state, id);
-    const taken = Math.floor(shire.grain / 5);
-    if (!taken) continue;
+    const defended = tools.inService(shire, 'palisade');
+    const taken = Math.floor(shire.grain / (defended ? 10 : 5));
+    if (!taken && !defended) continue;
     shire.grain -= taken;
     shire.report.raided = taken;
     const name = tools.shireInfo(id).name;
-    let detail = `Raiders took ${taken} grain from the stores at ${name}.`;
-    if (crossing && tools.roll(`cut-${id}`) < 0.65) {
+    let detail = taken ? `Raiders took ${taken} grain from the stores at ${name}.` : `The grain stayed safe at ${name}.`;
+    if (defended) {
+      tools.ageWork(state, shire, 'palisade', 2);
+      detail += ' The watch held the raiders back at the palisade. The timbers took the blows.';
+    }
+    if (crossing && tools.roll(`cut-${id}`) < (defended ? 0.3 : 0.65)) {
       (state.cutCrossings ??= {})[crossing.key] = state.turn;
       detail += ` They held the ${crossing.name} and turned back the carts.`;
     }
@@ -88,7 +95,7 @@ const wallRefugees = {
   details(state, p, tools) {
     return { title: 'Room inside the walls', subject: tools.shireInfo(p.shire).name, icon: 'users-round', hearing, options: [
       { id: 'arbitrate', name: 'Pay for bread and beds', cost: 14, text: '12 grain and −3 friction at the host gate · +1 legitimacy' },
-      { id: 'levy', name: 'Levy emergency quarters', text: '5 grain at the host gate · +2 friction in Gatewick and Peargarth' },
+      { id: 'levy', name: 'Levy emergency quarters', text: '5 grain at the host gate · +2 friction in each gate ward, or +1 with a working billet hall' },
       { id: 'decline', name: 'Turn the families back', text: '−2 legitimacy · The host reeve remembers the refusal' },
     ] };
   },
@@ -104,7 +111,7 @@ const wallRefugees = {
       host.grain += 5;
       for (const id of hosts) {
         const ward = tools.getShire(state, id);
-        ward.friction = Math.min(12, ward.friction + 2);
+        ward.friction = Math.min(12, ward.friction + (tools.inService(ward, 'gatehouse') ? 1 : 2));
       }
       judgment(state, p, tools, 'The gate wards share their rooms', `Gatewick and Peargarth had to find beds at their own expense. The levy brought five grain to ${place}.`, 'grainDelivery');
     } else {
@@ -123,6 +130,10 @@ function openPlea(state, tools, kind, shire, title, cause) {
 }
 
 function afterSeason(state, tools) {
+  for (const id of hosts) {
+    const ward = tools.getShire(state, id);
+    if (ward.friction > 0 && tools.inService(ward, 'gatehouse')) ward.friction--;
+  }
   const outer = OUTER.map(id => tools.getShire(state, id));
   const available = crossings.filter(c => !(state.garrisonedCrossings?.[c.key] >= state.turn));
   const short = outer.find(s => s.report.shortage && (s.id === 'westlea' || available.some(c => c.outer === s.id)));
@@ -175,7 +186,37 @@ export default defineRealm({
       x: 86, y: 21, label: { x: 81, y: 38 }, neighbors: ['bellmarket', 'peargarth'], yield: 18, income: 11, capacity: 69,
       start: { homes: 60, grain: 23, contentment: 62, friction: 1 } },
   ],
+  policies: {
+    borderWatch: { name: 'Frontier watch', icon: 'shield', art: 'shield', effect: 'Halves raid risk',
+      silver: '−2 silver', taxDelta: -2, description: 'Each shire pays two silver from its dues to watch the outer fields. Raids are half as likely.',
+      chronicle: 'the shires will pay for a watch along the outer fields' },
+  },
+  royalActions: {
+    musterGuard: { name: 'Muster a river guard', cost: 14, icon: 'shield', deed: 'mustered a river guard at',
+      text: 'Guard the local crossing or Westlea’s fields for two seasons. Inside the walls, issue 6 grain from the siege stores and ease friction by 3.',
+      execute(state, shire) {
+        const crossing = crossings.find(c => c.outer === shire.id);
+        if (crossing) {
+          const guards = state.garrisonedCrossings ??= {};
+          guards[crossing.key] = Math.max(guards[crossing.key] ?? 0, state.turn + 2);
+          return `The guard will hold the ${crossing.name} and watch the grain stores on the outer bank.`;
+        }
+        if (shire.id === 'westlea') {
+          state.westleaGuardUntil = state.turn + 2;
+          return 'The guard will watch the meadow farms for two seasons.';
+        }
+        shire.friction = Math.max(0, shire.friction - 3);
+        shire.grain += 6;
+        return 'The guard issued six grain from the siege stores to the households inside the walls.';
+      } },
+  },
   works: {
+    palisade: { name: 'Timber palisade', shortName: 'Palisade', icon: 'shield', art: 'timber',
+      cost: 24, duration: 2, upkeep: 1, sites: OUTER,
+      description: 'The watch shelters half the grain raiders would take and reduces the chance of losing the crossing. Each raid adds two seasons of wear to the timbers.' },
+    gatehouse: { name: 'Billeting hall', shortName: 'Billet hall', icon: 'users-round', art: 'court',
+      cost: 26, duration: 2, upkeep: 1, sites: hosts, housing: 10,
+      description: 'Rooms for 10 more households. Levying quarters adds only 1 friction here. The ward loses 1 friction each season while the hall serves.' },
     timber: { sites: [] }, court: { sites: ['rookkeep'] }, fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: ['kilnfield'] },
   },
   petitions: { crossingWatch, wallRefugees },
@@ -204,11 +245,11 @@ export default defineRealm({
     bellmarket: 'the market yards', peargarth: 'the postern', rookkeep: 'the citadel',
   },
   traits: {
-    chalkford: ['The ford carries grain to Gatewick', 'Dry chalk costs 3 grain in dry weather'],
-    westlea: ['The largest crop and the greatest risk of raids', 'Every load bound for the walls goes through another outer shire'],
-    kilnfield: ['The ferry takes grain to Peargarth', 'Clay pits supply the royal kiln'],
-    bellmarket: ['The siege stores stand inside the market gate', 'Ford carts supply the road up to Rook Keep'],
-    peargarth: ['The postern admits ferry traffic', 'Frost costs the orchard district 2 grain'],
+    chalkford: ['The ford carries grain to Gatewick', 'Dry chalk costs 3 grain in dry weather', 'A palisade guards the ford stores'],
+    westlea: ['The largest crop and the greatest risk of raids', 'Every load bound for the walls goes through another outer shire', 'A palisade shelters the oat stores'],
+    kilnfield: ['The ferry takes grain to Peargarth', 'Clay pits supply the royal kiln', 'A palisade protects grain at the ferry'],
+    bellmarket: ['The siege stores stand inside the market gate', 'Ford carts supply the road up to Rook Keep', 'A billeting hall gives families rooms inside the gate'],
+    peargarth: ['The postern admits ferry traffic', 'Frost costs the orchard district 2 grain', 'A billeting hall can house families from the landing'],
     rookkeep: ['The richest shire in silver and the smallest crop', 'The garrison draws grain from both gates', 'Site of the royal courthouse'],
   },
   voices: {
