@@ -151,7 +151,7 @@ Art is looked up by shire id, so a realm's files sit beside the vale's in the sa
 
 | Art | Files, per shire `<id>` |
 | --- | --- |
-| Reeve portrait | `src/art/reeves/<id>.webp` |
+| Reeve portrait for petition previews and hearing testimony | `src/art/reeves/<id>.webp` |
 | Reeve vignettes | `src/art/reeve-vignettes/<id>-steady.webp`, `-strained.webp`, `-thriving.webp` |
 | Shire scene, each season | `src/art/shires/<id>-spring.webp`, `-summer`, `-autumn`, `-winter` |
 | Land card | `src/art/landscapes/<id>.webp` |
@@ -161,6 +161,8 @@ Art is looked up by shire id, so a realm's files sit beside the vale's in the sa
 | Shire miniature | `src/art/shire-miniatures/<id>.webp` |
 | Ruling plate | `src/art/rulings/<id>.webp` |
 | Crest | `src/art/shire-marks/<id>.svg` (a plain ribbon until drawn) |
+
+The North and March petition portraits were illustrated with OpenAI ImageGen using the steady shire vignettes for likenesses and the Vale petition portraits for the oval composition.
 
 The realm also needs these:
 
