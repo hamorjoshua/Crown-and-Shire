@@ -55,6 +55,9 @@ export function defineRealm(pack) {
     for (const [kind, handler] of Object.entries(registry)) {
       if (BUILT_IN_PETITIONS.has(kind)) fail(`petitions.${kind} is a built-in petition kind`);
       if (!handler || typeof handler !== 'object') fail(`petitions.${kind} needs a handler object`);
+      if ('refusalGrievance' in handler && !['road', 'hunger'].includes(handler.refusalGrievance)) {
+        fail(`petitions.${kind}.refusalGrievance must be road or hunger`);
+      }
       for (const method of ['details', 'resolve', 'expire']) {
         if (method === 'expire' && !(method in handler)) continue;
         if (typeof handler[method] !== 'function') fail(`petitions.${kind}.${method} must be a function`);
