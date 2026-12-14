@@ -107,7 +107,9 @@ The optional `rules.routeCapacity(state, route, tools)` hook reads the capacity 
 | `turn`, `season`, `weather` | Turn being priced, its season index (spring = 0), and the state's weather ID. |
 | `capacity`, `paved` | Shared load limit and whether a royal road is in service. |
 
-Return a number to replace the limit. It is rounded down and bounded at zero. Return zero to close the border, or `null` or `undefined` to keep the shared limit. For example, a pack could return `0` for `route.key === 'rimegate-tarnfoot' && route.weather === 'blizzard'`. Keep this hook free of side effects. The route list asks about the next turn using the current weather and the ordinary pre-weather capacity. Each forecast and live shipment uses the weather and penalty for its simulated turn. For a seeded route effect, `tools.roll(label)` uses the turn being priced.
+Return a finite number to replace the limit. It is rounded down and bounded at zero. Zero closes the border. A missing or non-finite result keeps the shared limit. Keep this hook free of side effects.
+
+Use `route.season` for calendar rules such as closing lake crossings every spring. The route badge prices the next turn using current weather and the ordinary pre-weather capacity. For a weather rule such as closing the pass in a blizzard, `route.weather` on the badge therefore describes conditions already observed. Forecasts use the weather of each simulated season, and live shipments use the weather drawn for that season. In all three contexts, `tools.roll(label)` uses the turn being priced.
 
 Store anything the realm needs to remember on `state` or on a shire, under a name of its own, e.g. `state.front`. `tools` holds these:
 

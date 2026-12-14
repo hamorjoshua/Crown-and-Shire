@@ -82,7 +82,7 @@ function routeCapacity(state, buyer, seller, key, turn, winterPenalty = 0, exemp
   if (!REALM.rules?.routeCapacity) return capacity;
   const route = { from: buyer.id, to: seller.id, key, turn, season: turn % 4, weather: state.weather, capacity, paved };
   const result = REALM.rules.routeCapacity(state, route, ruleTools(state, turn));
-  return typeof result === 'number' ? Math.max(0, Math.floor(result)) : capacity;
+  return Number.isFinite(result) ? Math.max(0, Math.floor(result)) : capacity;
 }
 
 export function roadToll(shire, turn) {
