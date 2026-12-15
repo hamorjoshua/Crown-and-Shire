@@ -70,6 +70,27 @@ export function succeed(campaign, report) {
   };
 }
 
+// The last realm's term served: the campaign is over. Its report joins the others, and the record remembers the
+// ending, so it can be shown again. A reign that carries on afterwards (state.extended) changes none of this.
+export function finish(campaign, report) {
+  if (campaign.finished) return campaign;
+  return { ...campaign, closed: [...campaign.closed, report], finished: { realmId: report.realmId, turns: report.turns } };
+}
+
+// How the chroniclers remember the whole reign: whether the Crown ever fell, and how it stood at the end.
+export function campaignVerdict(campaign) {
+  const last = campaign.closed.at(-1);
+  const falls = campaign.depositions.length;
+  const strong = (last?.legitimacy ?? 0) >= 60;
+  if (!falls) return strong
+    ? { title: 'A reign remembered as just', detail: 'The Crown held every realm without a fall, and ended as strong as it began.' }
+    : { title: 'A reign that never fell', detail: 'The Crown held every realm without a fall, though its authority wore thin by the end.' };
+  const times = falls === 1 ? 'once' : falls === 2 ? 'twice' : `${falls} times`;
+  return strong
+    ? { title: 'A reign that rose again', detail: `The Crown was deposed ${times} and took each realm back, ending strong.` }
+    : { title: 'A reign that endured', detail: `The Crown was deposed ${times} and saw its term through all the same.` };
+}
+
 // Deposed: the realm starts again from its opening, on the same terms the Crown first brought into it. The fall is
 // recorded; the campaign does not go back to the first realm.
 export function depose(campaign, report) {

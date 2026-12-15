@@ -1474,3 +1474,12 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
 .reign-seasons li { padding: var(--space-2) 0; font-size: .9rem; }
 .reign-seasons .muted { margin-left: var(--space-1); font-size: .8rem; }
 .reign-outcome { margin: var(--space-5) 0 0; padding-top: var(--space-3); border-top: 1px solid #c9b78c; font-size: .92rem; line-height: 1.45; }
+.away-dialog ul.campaign-realms { list-style: none; padding: 0; margin: var(--space-4) 0 0; }
+.campaign-realm { padding: var(--space-3) 0; }
+.campaign-realm + .campaign-realm { border-top: 1px solid var(--hairline); }
+.campaign-realm p { margin: 2px 0 0; font-size: .88rem; line-height: 1.42; }
+.campaign-realm strong { font: 560 1.05rem/1.3 var(--serif); }
+.campaign-marks { display: flex; gap: 4px; margin-bottom: var(--space-2); }
+.campaign-marks .shire-mark { width: 21px; height: 24px; }
+.campaign-falls { color: #8b3b2b; }
+.campaign-again { width: 100%; margin-top: var(--space-2); min-height: 44px; }

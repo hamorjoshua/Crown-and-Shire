@@ -124,3 +124,22 @@ test('a closing report tells how each shire ended and names the hardest seasons'
   // The report is plain data, as the campaign record stores it.
   assert.deepEqual(JSON.parse(JSON.stringify(report)), report);
 });
+
+test('the campaign ends after the last realm, and its verdict weighs falls and the closing standing', async () => {
+  const { finish, campaignVerdict } = await import('../src/campaign.js');
+  const report = (realmId, legitimacy) => ({ realmId, ending: 'served', turns: REIGN.seasons, legitimacy, silver: 40, grain: 0, homes: 400,
+    carried: { silver: 40, legitimacy: 60 } });
+  let campaign = { ...newCampaign(), realmId: 'march', closed: [report('vale', 70), report('north', 60)] };
+  // The march has no successor, so its term served finishes the campaign.
+  assert.equal(succeed(campaign, report('march', 65)).next, null);
+  campaign = finish(campaign, report('march', 65));
+  assert.deepEqual(campaign.closed.map(r => r.realmId), ['vale', 'north', 'march']);
+  assert.deepEqual(campaign.finished, { realmId: 'march', turns: REIGN.seasons });
+  assert.equal(finish(campaign, report('march', 10)), campaign, 'a finished campaign is not finished twice');
+  assert.equal(restoreCampaign(JSON.stringify(campaign)).finished.realmId, 'march');
+  assert.equal(campaignVerdict(campaign).title, 'A reign remembered as just');
+  const fell = { ...campaign, depositions: [report('north', 0), report('north', 0)] };
+  assert.match(campaignVerdict(fell).detail, /deposed twice/);
+  assert.equal(campaignVerdict({ ...fell, closed: [...fell.closed.slice(0, 2), report('march', 30)] }).title, 'A reign that endured');
+  assert.equal(campaignVerdict({ ...campaign, closed: [...campaign.closed.slice(0, 2), report('march', 30)] }).title, 'A reign that never fell');
+});
