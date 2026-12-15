@@ -490,9 +490,9 @@ function disputeDetails(state, p) {
       `${there} sends up to ${half} grain next harvest`,
     ],
     shipment: [
-      `${here} has first claim on up to ${p.amount} of ${there}’s surplus next harvest, within road capacity`,
+      `${here} has first claim on up to ${p.amount} of ${there}’s surplus next harvest`,
       `${there} keeps its reserve · Ordinary trade decides next season`,
-      `Up to ${half} of ${there}’s surplus is held for ${here} next harvest, within road capacity`,
+      `Up to ${half} of ${there}’s surplus is held for ${here} next harvest`,
     ],
     repayment: [
       `${there} returns up to ${p.amount} grain from its stores and next harvest`,
@@ -506,13 +506,14 @@ function disputeDetails(state, p) {
     ],
   };
   const [favorClaimant, favorRespondent, compromise] = awards[p.kind];
+  const limit = p.kind === 'shipment' ? ['Only as much as the road can carry'] : [];
   const friction = (winner, loser) => `Friction eases in ${winner} and rises in ${loser}`;
   const bench = court ? [`${shireInfo(siteOf('court')).name}’s courthouse covers ${saving} silver${keepsCircuitAtBench(state, p) ? ' and keeps the circuit there for a year' : ''}`] : [];
   const options = [
-    { id: 'claimant', name: `Find for ${here}`, icon: 'scale', text: [favorClaimant, friction(here, there)].join(' · ') },
+    { id: 'claimant', name: `Find for ${here}`, icon: 'scale', text: [favorClaimant, friction(here, there), ...limit].join(' · ') },
     { id: 'respondent', name: `Find for ${there}`, icon: 'landmark', text: [favorRespondent, friction(there, here)].join(' · ') },
     { id: 'settle', bench: court, name: 'Broker a settlement', icon: 'hand-coins', cost: fee,
-      text: [compromise, 'Friction eases in both', higherFee, ...bench, ...reactions.map(e => e.detail)].filter(Boolean).join(' · ') },
+      text: [compromise, 'Friction eases in both', ...limit, higherFee, ...bench, ...reactions.map(e => e.detail)].filter(Boolean).join(' · ') },
     { id: 'decline', name: 'Leave it to both shires', icon: 'minus', text: `−${DELEGATION_COST} legitimacy · Both reeves remember it` },
   ];
   const remaining = PETITION_SEASONS + p.opened - state.turn;
@@ -702,8 +703,8 @@ function petitionTerms(state, petition) {
       const fodder = winterFodder(existing + count) - winterFodder(existing);
       const marginal = count - Math.min(count, Math.max(0, fertilePlots(shire) - existing));
       return [
-        `${count} plots${marginal ? `, ${marginal} marginal` : ''}`,
         `+${gain('mild')} grain a mild harvest, +${gain('flood')} in floods${workable < count ? ` (${workable} plots workable now)` : ''}`,
+        `${count} plots${marginal ? `, ${marginal} marginal` : ''}`,
         `New households eat about ${needs({ homes: count })} grain a season`,
         `Winter fodder costs ${fodder} grain`,
       ].join(' · ');
