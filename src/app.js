@@ -1097,15 +1097,17 @@ function grainWarning(risk) {
   </svg>`;
 }
 
+// Styled like the grain forecast's warning (amber outline when a shire is near its housing capacity, solid red when
+// it is full) on a rounded square, with a solid arrow up to the ceiling where the grain warning has its exclamation mark.
 function capacityMark(homes, capacity) {
   if (homes < capacity * 0.9) return '';
   const full = homes >= capacity;
   const label = full ? 'At capacity' : 'Near capacity';
-  return `<svg class="capacity-mark${full ? ' full' : ''}" viewBox="-4 -4 24 24" role="img" aria-label="${label}">
+  return `<svg class="caution capacity-mark ${full ? 'short' : 'at-risk'}" viewBox="0 0 18 18" role="img" aria-label="${label}">
     <title>${label}</title>
-    <rect x="-3" y="-3" width="22" height="22" stroke-width="1.5"/>
-    <path d="M2 2h12" stroke-width="${full ? 3 : 1.5}"/>
-    <path d="${full ? 'M8 14V3m-4 4 4-4 4 4' : 'M8 14V7m-4 4 4-4 4 4'}"/>
+    <rect x="1.2" y="1.2" width="15.6" height="15.6" rx="3.2" stroke="currentColor" stroke-width="1.4"/>
+    <rect class="warning-mark" x="4.6" y="4.1" width="8.8" height="2" rx="1"/>
+    <path class="warning-mark" d="M9 7.1 13.1 11.2H10.25V14.1Q10.25 14.9 9.45 14.9H8.55Q7.75 14.9 7.75 14.1V11.2H4.9Z"/>
   </svg>`;
 }
 
