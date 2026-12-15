@@ -353,3 +353,14 @@ test('ice crews clear the pass for two seasons or one landing through its next t
   seat.weather = 'thaw';
   for (const pair of LAKE_CROSSINGS) assert.ok(capacity(seat, pair) > 0);
 });
+
+test('scarce grain makes relief dear and earns little standing', () => {
+  const state = newRealm(0);
+  state.petitions = [{ id: 'sillwick-grain-0', shire: 'sillwick', kind: 'grain', opened: 0, cause: 'We need bread.' }];
+  const option = petitionDetails(state, state.petitions[0]).options.find(o => o.id === 'relief');
+  assert.equal(option.cost, north.reliefCost);
+  assert.match(option.text, new RegExp(`\\+${north.reliefLegitimacy} legitimacy`));
+  const relieved = rule(state, 'sillwick-grain-0', 'relief');
+  assert.equal(relieved.silver, state.silver - north.reliefCost);
+  assert.equal(relieved.legitimacy, state.legitimacy + north.reliefLegitimacy);
+});

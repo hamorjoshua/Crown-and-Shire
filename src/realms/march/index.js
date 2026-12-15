@@ -17,11 +17,17 @@ function routeCapacity(state, route) {
   return state.cutCrossings?.[route.key] >= route.turn ? 0 : route.capacity;
 }
 
+// Raids grow bolder as the reign goes on, up to a cap, and every raid that meets no palisade costs the Crown standing.
+export const RAID_ESCALATION = { perYear: 0.005, cap: 0.1 };
+export const RAID_LEGITIMACY = 1;
+export const raidEscalation = turn => Math.min(RAID_ESCALATION.cap, RAID_ESCALATION.perYear * Math.floor(turn / 4));
+
 function raids(state, tools) {
   for (const id of OUTER) {
     const crossing = crossings.find(c => c.outer === id);
     if (crossing && state.garrisonedCrossings?.[crossing.key] >= state.turn) continue;
-    const risk = (state.weather === 'smoke' ? 0.32 : 0.12) + (id === 'westlea' ? 0.12 : 0);
+    // The war escalates: each year of the reign adds to the chance of a raid (see RAID_ESCALATION).
+    const risk = (state.weather === 'smoke' ? 0.32 : 0.12) + (id === 'westlea' ? 0.12 : 0) + raidEscalation(state.turn);
     if (id === 'westlea' && state.westleaGuardUntil >= state.turn) continue;
     const raidRisk = state.policy === 'borderWatch' ? risk / 2 : risk;
     if (tools.roll(`raid-${id}`) >= raidRisk) continue;
@@ -36,6 +42,9 @@ function raids(state, tools) {
     if (defended) {
       tools.ageWork(state, shire, 'palisade', 2);
       detail += ' The watch held the raiders back at the palisade. The timbers took the blows.';
+    } else {
+      state.legitimacy -= RAID_LEGITIMACY;
+      detail += ` The Crown could not keep them out (−${RAID_LEGITIMACY} legitimacy).`;
     }
     if (crossing && tools.roll(`cut-${id}`) < (defended ? 0.3 : 0.65)) {
       (state.cutCrossings ??= {})[crossing.key] = state.turn;
@@ -157,6 +166,9 @@ function afterSeason(state, tools) {
 
 export default defineRealm({
   id: 'march', name: 'The march', saveKey: 'crown-and-shire-march-v1', startYear: 1334, seat: 'rookkeep',
+  // War makes grain dear, and the people expect bread from a Crown at war: relief costs more and earns little standing.
+  reliefCost: 28,
+  reliefLegitimacy: 1,
   opening: {
     silver: 118, legitimacy: 55, weather: 'smoke', selected: 'chalkford', tolls: { bellmarket: 1 },
     petitions: [{ id: 'chalkford-crossingWatch-0', kind: 'crossingWatch', shire: 'chalkford', opened: 0,
@@ -213,7 +225,7 @@ export default defineRealm({
   works: {
     palisade: { name: 'Timber palisade', shortName: 'Palisade', icon: 'shield',
       cost: 24, duration: 2, upkeep: 1, sites: OUTER,
-      description: 'The watch shelters half the grain raiders would take and reduces the chance of losing the crossing. Each raid adds two seasons of wear to the timbers.' },
+      description: 'The watch shelters half the grain raiders would take and reduces the chance of losing the crossing. A raid on an outer shire without one costs 1 legitimacy, and raids grow bolder each year. Each raid adds two seasons of wear to the timbers.' },
     gatehouse: { name: 'Billeting hall', shortName: 'Billet hall', icon: 'users-round',
       cost: 26, duration: 2, upkeep: 1, sites: hosts, housing: 10,
       description: 'Rooms for 10 more households. Levying quarters adds only 1 friction here. The ward loses 1 friction each season while the hall serves.' },
@@ -230,7 +242,8 @@ export default defineRealm({
   },
   // Autumn fills the outer barns. The small winter crop leaves the crowded gates dependent
   // on those stores. The opening purse covers guards and early grain relief until taxes arrive.
-  // Standard seed: the unheard court falls in season 15; relief and arbitration finish at 39.
+  // The hardest realm: dear relief, and raids that escalate and cost legitimacy where no palisade stands
+  // (RAID_ESCALATION, RAID_LEGITIMACY). Compare realms with npm run balance:campaign.
   harvest: [0.67, 0.90, 1.13, 0.45],
   weatherBySeason: [
     ['mild', 'rain', 'smoke', 'mild', 'rain'],

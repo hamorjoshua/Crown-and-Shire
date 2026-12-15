@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "balance": "node scripts/balance.js",
     "balance:sweep": "node scripts/balance.js --sweep",
-    "test": "node --test"
+    "test": "node --test",
+    "balance:campaign": "node scripts/campaign-balance.js"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.8",

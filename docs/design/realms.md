@@ -80,5 +80,5 @@ Everything else stays behind: shires, works, the chronicle, the reeves' memories
 
   The data is in the realm's save when the dialog opens, and the report should be kept in `campaign.closed`.
 - **The end of the campaign.** What the player sees after the march's term.
-- **Balance.** On the standard seed, relief and arbitration finishes the vale at 77 legitimacy and the north at 56. The march finishes at 39. The balance script runs any realm with `CROWN_REALM=<id>` (see Adding a realm).
+- **Balance.** Each later realm is much harder than the vale. The north makes relief dear: 26 silver instead of 24, and it earns 1 legitimacy instead of 4. The march charges 28 for relief, also earning 1. Its raids grow 0.5% likelier each year, up to 10% more, and a raid on an outer shire without a palisade costs 1 legitimacy. `npm run balance:campaign` plays the campaign in order on carried terms. Across 32 seeds the strongest scripted ruler is deposed in none of the vale's reigns, about a sixth of the north's and nearly half of the march's. Playtesting should confirm the north and march are hard but fair.
 - **The march's war.** Whether raids should escalate or an outer shire can be lost permanently remains open for playtesting.

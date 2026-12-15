@@ -163,6 +163,10 @@ function afterSeason(state, tools) {
 export default defineRealm({
   id: 'north', name: 'The north', saveKey: 'crown-and-shire-north-v1', startYear: 1309,
   seat: 'bellness',
+  // Grain is scarce, so relief costs more than in the vale (24), and northern households expect the Crown to see them
+  // through a hard year: relief earns 1 legitimacy here, not 4.
+  reliefCost: 26,
+  reliefLegitimacy: 1,
   opening: {
     silver: 126, legitimacy: 66, weather: 'thaw', selected: 'bellness', tolls: { tarnfoot: 2 },
     petitions: [
@@ -238,8 +242,8 @@ export default defineRealm({
   },
   // Summer supplies just over half the annual crop. No winter harvest or damp rot: a full
   // store can carry a shire through winter, but the small pass crop still needs outside grain.
-  // On the balance seed, ignoring court costs the Crown in season 22. The opening purse
-  // covers relief and crews until taxes come in; that strategy closes season 100 at 56.
+  // Harder than the vale through dear relief (reliefCost, reliefLegitimacy above). Compare realms with
+  // npm run balance:campaign, which plays the whole campaign on carried terms.
   harvest: [0.55, 1.95, 1.15, 0],
   weatherBySeason: [
     ['thaw', 'snow', 'mild', 'thaw', 'snow'],

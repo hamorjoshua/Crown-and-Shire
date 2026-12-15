@@ -24,6 +24,10 @@ const EMBARGO_SEASONS = 3;
 const SAFE_PASSAGE_SEASONS = 4;
 const TOLL_SEASONS = 6;
 const CHARTER_BUYOUT = 12;
+// What the Crown pays for relief grain. A realm where grain is dear sets its own price (reliefCost in its pack).
+const RELIEF_COST = REALM.reliefCost ?? 24;
+// The standing relief earns when no reeve backs the claimant. A harsh realm can grant less (reliefLegitimacy).
+const RELIEF_LEGITIMACY = REALM.reliefLegitimacy ?? 4;
 
 function landClaimChange(shire, turn) {
   const last = shire.lastLandClaim;
@@ -733,8 +737,8 @@ function petitionTerms(state, petition) {
         { id: 'grant', name: granary ? 'Commission the granary' : 'Pay compensation', cost, disabled,
           icon: granary ? 'wrench' : 'coins', text: disabled ? 'The works slot is occupied or a granary already stands.' :
             `${granary ? 'Begin construction' : 'Pay one silver per grain taken'} · The reeve helps ease friction next season` },
-        ...(granary ? [{ id: 'relief', name: 'Send relief grain instead', cost: 24, icon: 'wheat',
-          text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and ${state.shires.some(s => s.claimant) ? 'a helpful ruling toward restoring authority' : '+4 legitimacy'} · Keep the works slot free.` }] : []),
+        ...(granary ? [{ id: 'relief', name: 'Send relief grain instead', cost: RELIEF_COST, icon: 'wheat',
+          text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and ${state.shires.some(s => s.claimant) ? 'a helpful ruling toward restoring authority' : `+${RELIEF_LEGITIMACY} legitimacy`} · Keep the works slot free.` }] : []),
         { ...delegate, text: `−${DELEGATION_COST} legitimacy · The reeve raises the grievance next season` },
       ],
     };
@@ -759,7 +763,7 @@ function petitionTerms(state, petition) {
     return {
       hearing, title: `Grain for ${name}`, subject: 'Food relief', icon: 'wheat',
       options: [
-        { id: 'relief', name: 'Buy relief grain', icon: 'coins', text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and ${state.shires.some(s => s.claimant) ? 'a helpful ruling toward restoring authority' : '+4 legitimacy'}`, cost: 24 },
+        { id: 'relief', name: 'Buy relief grain', icon: 'coins', text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and ${state.shires.some(s => s.claimant) ? 'a helpful ruling toward restoring authority' : `+${RELIEF_LEGITIMACY} legitimacy`}`, cost: RELIEF_COST },
         { id: 'requisition', name: 'Requisition from a neighbor', icon: 'arrow-right-left',
           text: objects ? `Reeve ${shireInfo(donor.id).reeve} objects. The compensation claim of ${dateLabel(pastClaim.turn)} was ${pastClaim.answer}.` : amount ? `Move ${amount} grain from ${donorName} · Their road closes for ${EMBARGO_SEASONS} seasons · −7 contentment there.${caution}` : 'Neighbors have no surplus to requisition.',
           donor: donor.id, amount, disabled: amount === 0 || Boolean(objects) },
@@ -913,7 +917,7 @@ export function rule(previous, petitionId, optionId) {
       shire.grain += 22;
       shire.contentment = clamp(shire.contentment + 8, 0, 100);
       shire.seedReserveUntil = state.turn + SEED_RESERVE_SEASONS;
-      if (!state.shires.some(s => s.claimant)) state.legitimacy += 4;
+      if (!state.shires.some(s => s.claimant)) state.legitimacy += RELIEF_LEGITIMACY;
       break;
     case 'requisition': {
       const donor = getShire(state, option.donor);

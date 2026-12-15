@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import march, { CROSSINGS, OUTER } from '../src/realms/march/index.js';
+import march, { CROSSINGS, OUTER, RAID_LEGITIMACY, raidEscalation } from '../src/realms/march/index.js';
 
 // Node runs this file in its own process. Select the pack before loading the engine.
 process.env.CROWN_REALM = 'march';
@@ -300,4 +300,34 @@ test('a muster guards either river crossing or Westlea for two seasons and relie
   }
   state.silver = 13;
   assert.equal(takeRoyalAction(state, 'chalkford', 'musterGuard'), state);
+});
+
+test('war makes relief dear and earns little standing', () => {
+  const state = newRealm(0);
+  state.petitions = [{ id: 'westlea-grain-0', shire: 'westlea', kind: 'grain', opened: 0, cause: 'We need bread.' }];
+  const option = petitionDetails(state, state.petitions[0]).options.find(o => o.id === 'relief');
+  assert.equal(option.cost, march.reliefCost);
+  assert.match(option.text, new RegExp(`\\+${march.reliefLegitimacy} legitimacy`));
+  const relieved = rule(state, 'westlea-grain-0', 'relief');
+  assert.equal(relieved.silver, state.silver - march.reliefCost);
+  assert.equal(relieved.legitimacy, state.legitimacy + march.reliefLegitimacy);
+});
+
+test('raids grow bolder each year, and one that meets no palisade costs legitimacy', () => {
+  assert.equal(raidEscalation(0), 0);
+  assert.ok(raidEscalation(40) > raidEscalation(20));
+  assert.equal(raidEscalation(1000), raidEscalation(400));
+  for (const walled of [false, true]) {
+    const state = market();
+    state.turn = 4;
+    state.weather = 'mild';
+    state.legitimacy = 50;
+    if (walled) getShire(state, 'chalkford').built.push('palisade');
+    const tools = { ...ruleTools(state), roll: label => label === 'raid-chalkford' ? 0 : 1 };
+    march.rules.afterHarvest(state, tools);
+    assert.ok(getShire(state, 'chalkford').report.raided > 0);
+    assert.equal(state.legitimacy, walled ? 50 : 50 - RAID_LEGITIMACY);
+    const entry = state.chronicle.find(e => e.title === 'Raid at Chalkford');
+    assert.equal(entry.detail.includes('legitimacy'), !walled);
+  }
 });
