@@ -477,40 +477,47 @@ function disputeDetails(state, p) {
   const mediationFee = loser >= 0 ? 12 : 6;
   const saving = court ? mediationFee : 0;
   const fee = Math.max(0, mediationFee - saving + reactions.reduce((sum, e) => sum + e.surcharge, 0));
-  const terms = loser < 0 ? 'The ordinary mediation fee is 6 silver.' :
-    `${reeveTitle(loser === 0 ? p.shire : p.other)} cites the loss of ${dateLabel(old[loser].turn)} and insists on Crown-funded mediation at the higher fee.`;
+  const higherFee = loser < 0 ? '' :
+    `${reeveTitle(loser === 0 ? p.shire : p.other)} insists on the higher fee after losing in ${dateLabel(old[loser].turn)}`;
+  const here = shireInfo(p.shire).name;
+  const there = shireInfo(p.other).name;
+  const half = Math.ceil(p.amount / 2);
+  // Effects only, as short lines: the price is shown beside each ruling.
   const awards = {
     migration: [
-      `Reimburse the host up to ${p.amount} grain from the origin shire’s next harvest and stores.`,
-      'Let the origin keep its grain. The host bears the full cost.',
-      `Share the cost. Send the host up to ${Math.ceil(p.amount / 2)} grain next harvest.`,
+      `${there} repays up to ${p.amount} grain from its stores and next harvest`,
+      `${there} keeps its grain · ${here} bears the cost`,
+      `${there} sends up to ${half} grain next harvest`,
     ],
     shipment: [
-      `Give the buyer first claim on up to ${p.amount} surplus grain next harvest, within road capacity.`,
-      'Keep the supplier’s reserve and let ordinary trade decide next season’s shipments.',
-      `Reserve up to ${Math.ceil(p.amount / 2)} surplus grain for the buyer next harvest within road capacity.`,
+      `${here} has first claim on up to ${p.amount} of ${there}’s surplus next harvest, within road capacity`,
+      `${there} keeps its reserve · Ordinary trade decides next season`,
+      `Up to ${half} of ${there}’s surplus is held for ${here} next harvest, within road capacity`,
     ],
     repayment: [
-      `Return up to ${p.amount} grain from the recipient’s stores and next harvest.`,
-      'Release the recipient from repayment so its households keep the grain.',
-      `Return up to ${Math.ceil(p.amount / 2)} grain next harvest.`,
+      `${there} returns up to ${p.amount} grain from its stores and next harvest`,
+      `${there} keeps the grain for its households`,
+      `${there} returns up to ${half} grain next harvest`,
     ],
     roadClaim: [
-      'Waive the charter toll on this road next season through the end of its term.',
-      'Preserve the full toll on this road.',
-      `Cut this road’s charter toll from ${FRANCHISE_TOLL} to ${Math.floor(FRANCHISE_TOLL / 2)} next season through the end of its term.`,
+      'No charter toll on this road from next season to the end of the term',
+      'The full toll stands on this road',
+      `This road’s toll falls from ${FRANCHISE_TOLL} to ${Math.floor(FRANCHISE_TOLL / 2)} from next season to the end of the term`,
     ],
   };
   const [favorClaimant, favorRespondent, compromise] = awards[p.kind];
+  const friction = (winner, loser) => `Friction eases in ${winner} and rises in ${loser}`;
+  const bench = court ? [`${shireInfo(siteOf('court')).name}’s courthouse covers ${saving} silver${keepsCircuitAtBench(state, p) ? ' and keeps the circuit there for a year' : ''}`] : [];
   const options = [
-    { id: 'claimant', name: `Find for ${shireInfo(p.shire).name}`, icon: 'scale', text: favorClaimant },
-    { id: 'respondent', name: `Find for ${shireInfo(p.other).name}`, icon: 'landmark', text: favorRespondent },
-    { id: 'settle', bench: court, name: 'Broker a settlement', icon: 'hand-coins', cost: fee, text: [compromise, terms, ...(court ? [`${shireInfo(siteOf('court')).name}’s courthouse covers up to ${saving} silver.${keepsCircuitAtBench(state, p) ? " The circuit will sit here for four seasons." : ""}`] : []), ...reactions.map(e => e.detail)].join(' ') },
-    { id: 'decline', name: 'Leave it to both shires', icon: 'minus', text: `Lose ${DELEGATION_COST} legitimacy. Both reeves record the delegation.` },
+    { id: 'claimant', name: `Find for ${here}`, icon: 'scale', text: [favorClaimant, friction(here, there)].join(' · ') },
+    { id: 'respondent', name: `Find for ${there}`, icon: 'landmark', text: [favorRespondent, friction(there, here)].join(' · ') },
+    { id: 'settle', bench: court, name: 'Broker a settlement', icon: 'hand-coins', cost: fee,
+      text: [compromise, 'Friction eases in both', higherFee, ...bench, ...reactions.map(e => e.detail)].filter(Boolean).join(' · ') },
+    { id: 'decline', name: 'Leave it to both shires', icon: 'minus', text: `−${DELEGATION_COST} legitimacy · Both reeves remember it` },
   ];
   const remaining = PETITION_SEASONS + p.opened - state.turn;
   return { title: p.title, subject: 'Dispute between shires', icon: 'scale', options,
-    hearing: `Hearing closes in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}. An unanswered dispute costs ${UNHEARD_COST} legitimacy. A judgment eases friction for the winner and raises it for the loser next season. Settlement eases friction for both.${state.legitimacy < LOW_AUTHORITY ? ' An aggrieved reeve may refuse to enforce the order.' : ''}` };
+    hearing: `Hearing closes in ${remaining} ${remaining === 1 ? 'season' : 'seasons'}. Without a ruling, lose ${UNHEARD_COST} legitimacy. A judgment eases friction for the winner and raises it for the loser next season. Settlement eases friction for both.${state.legitimacy < LOW_AUTHORITY ? ' An aggrieved reeve may refuse to enforce the order.' : ''}` };
 }
 
 function judgeDispute(state, p, ruling) {
@@ -687,20 +694,29 @@ function petitionTerms(state, petition) {
   if (petition.kind === 'land') {
     const plots = Math.min(petition.plots, remainingCommons(shire));
     const townPlots = Math.min(plots * 2, remainingCommons(shire));
+    // Each ruling lists only its own effects; what they share (the commons left, the realm's grain) is the brief.
     const farmland = count => {
       const existing = shire.extraPlots ?? 0;
       const workable = workedFarmland(shire, existing + count) - workedFarmland(shire, existing);
       const gain = weather => fieldCrop(shire, existing + count, 2, weather) - fieldCrop(shire, existing, 2, weather);
       const fodder = winterFodder(existing + count) - winterFodder(existing);
       const marginal = count - Math.min(count, Math.max(0, fertilePlots(shire) - existing));
-      return `Open ${count} of ${remainingCommons(shire)} remaining plots (${goodCommons(shire)} good plots left). Realm stores hold ${state.shires.reduce((sum, s) => sum + s.grain, 0)} grain against ${state.shires.reduce((sum, s) => sum + needs(s), 0)} needed per season. ${marginal} have marginal soil. Today’s workforce can tend ${workable} more for +${gain('mild')} grain in a mild autumn, +${gain('flood')} in a flooded one. Drainage protects marginal fields in wet seasons. Winter fodder takes ${fodder} additional grain. At full settlement, new households need about ${needs({ homes: count })} grain each season.`;
+      return [
+        `${count} plots${marginal ? `, ${marginal} marginal` : ''}`,
+        `+${gain('mild')} grain a mild harvest, +${gain('flood')} in floods${workable < count ? ` (${workable} plots workable now)` : ''}`,
+        `New households eat about ${needs({ homes: count })} grain a season`,
+        `Winter fodder costs ${fodder} grain`,
+      ].join(' · ');
     };
+    const stores = state.shires.reduce((sum, s) => sum + s.grain, 0);
+    const need = state.shires.reduce((sum, s) => sum + needs(s), 0);
     return { title: `Common land for ${name}`, subject: 'Crowded shire', icon: 'users-round',
-      hearing: `Hearing closes in ${remaining} seasons. Leaving it unheard costs ${UNHEARD_COST} legitimacy and raises local friction by 3.`,
+      brief: `${remainingCommons(shire)} common plots left, ${goodCommons(shire)} of them good · The realm holds ${stores} grain against ${need} needed a season`,
+      hearing: `Hearing closes in ${remaining} seasons. Without a ruling, lose ${UNHEARD_COST} legitimacy and local friction rises by 3.`,
       options: [
         { id: 'allot', name: 'Survey new plots', plots, disabled: !plots, cost: plots * 3, icon: 'coins', text: farmland(plots) },
-        ...(petition.charter ? [{ id: 'town', name: 'Grant a town charter', plots: townPlots, disabled: !townPlots, cost: townPlots, icon: 'scroll-text', text: farmland(townPlots) + ' The town retains 1 silver of seasonal dues permanently.' }] : []),
-        { id: 'decline', name: 'Keep the commons intact', icon: 'minus', text: 'Preserve the tax base and existing capacity. Lose 1 legitimacy.' },
+        ...(petition.charter ? [{ id: 'town', name: 'Grant a town charter', plots: townPlots, disabled: !townPlots, cost: townPlots, icon: 'scroll-text', text: farmland(townPlots) + ' · The town keeps 1 silver of dues a season' }] : []),
+        { id: 'decline', name: 'Keep the commons intact', icon: 'minus', text: '−1 legitimacy · The commons and their dues stay as they are' },
       ] };
   }
   if (petition.kind === 'appeal') {
@@ -758,14 +774,14 @@ function petitionTerms(state, petition) {
     const verdict = neighborVerdict(donor, shire.id, state.turn);
     const wary = verdict?.outcome === 'lost';
     const amount = Math.min(wary ? 9 : 18, available);
-    const caution = wary ? ` Reeve ${shireInfo(donor.id).reeve} cites the loss to ${name} in ${dateLabel(verdict.turn)} and limits supply to 9 grain.` : '';
+    const caution = wary ? ` · Capped at 9: Reeve ${shireInfo(donor.id).reeve} lost to ${name} in ${dateLabel(verdict.turn)}` : '';
     const donorName = shireInfo(donor.id).name;
     return {
       hearing, title: `Grain for ${name}`, subject: 'Food relief', icon: 'wheat',
       options: [
         { id: 'relief', name: 'Buy relief grain', icon: 'coins', text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and ${state.shires.some(s => s.claimant) ? 'a helpful ruling toward restoring authority' : `+${RELIEF_LEGITIMACY} legitimacy`}`, cost: RELIEF_COST },
         { id: 'requisition', name: 'Requisition from a neighbor', icon: 'arrow-right-left',
-          text: objects ? `Reeve ${shireInfo(donor.id).reeve} objects. The compensation claim of ${dateLabel(pastClaim.turn)} was ${pastClaim.answer}.` : amount ? `Move ${amount} grain from ${donorName} · Their road closes for ${EMBARGO_SEASONS} seasons · −7 contentment there.${caution}` : 'Neighbors have no surplus to requisition.',
+          text: objects ? `Reeve ${shireInfo(donor.id).reeve} objects: the compensation claim of ${dateLabel(pastClaim.turn)} was ${pastClaim.answer}` : amount ? `Move ${amount} grain from ${donorName} · Their road closes for ${EMBARGO_SEASONS} seasons · −7 contentment there${caution}` : 'Neighbors have no surplus to requisition.',
           donor: donor.id, amount, disabled: amount === 0 || Boolean(objects) },
         delegate,
       ],
@@ -826,12 +842,12 @@ export function petitionDetails(state, petition) {
         const alreadyRefused = petition.refusedOffers?.includes(id) || shire.record.some(e => e.kind === 'offerRefused' && e.turn === state.turn);
         return { ...option, cost, refusal: true, disabled: option.disabled || alreadyRefused,
           text: alreadyRefused ? 'The reeve has already refused this offer.' :
-            `The reeve will refuse this offer while their grievance stands. Lose 1 legitimacy${cost ? ` and ${cost} silver` : ''}.` };
+            `The reeve will refuse this while their grievance stands · −1 legitimacy${cost ? ` and ${cost} silver` : ''}` };
       }
       if (compatible && (petition.kind !== 'compensation' || petition.source === debtSource(shire.record, ours.waiting))) redress = [shire.id];
       if (redress.length && id === 'requisition' && getShire(state, option.donor)?.claimant) adverse = [option.donor];
     }
-    const warning = adverse.length ? ` ${shireInfo(adverse[0]).name}’s reeve will remember being made to yield while their own grievance stands.` : '';
+    const warning = adverse.length ? ` · ${shireInfo(adverse[0]).name}’s reeve resents yielding with a grievance unanswered` : '';
     return redress.length ? { ...option, redress, adverse, text: option.text + warning } : option;
   }) };
 }
