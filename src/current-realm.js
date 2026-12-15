@@ -7,12 +7,13 @@ import { REALMS, realmById } from './realms/index.js';
 //   2. ?realm=<id> in the address, a preview that opens any realm, closed or not, without touching the campaign
 //   3. the campaign record's current realm
 //   4. the first realm
+// An address naming no realm (a typo, or a realm since renamed) is ignored rather than leaving a blank page.
 function chosen() {
   const fromEnv = globalThis.process?.env?.CROWN_REALM;
   if (fromEnv) return { id: fromEnv, source: 'environment' };
   try {
     const fromAddress = new URLSearchParams(globalThis.location?.search ?? '').get('realm');
-    if (fromAddress) return { id: fromAddress, source: 'address' };
+    if (fromAddress && realmById(fromAddress)) return { id: fromAddress, source: 'address' };
   } catch { /* no address */ }
   try {
     const campaign = restoreCampaign(globalThis.localStorage?.getItem(CAMPAIGN_KEY));

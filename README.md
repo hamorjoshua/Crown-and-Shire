@@ -17,7 +17,7 @@ The development server prints its address. In Settings, turn on Court sounds for
 
 ## Three realms
 
-A reign spends 25 years in each of three realms: the vale, the snowbound north and the besieged march. When the term is served it moves on, carrying some silver and legitimacy. A season that closes with no legitimacy deposes the Crown, and that realm begins again. Only the vale is open. The north is ready for playtesting. The march still uses placeholder reeves and opening values. Preview them at `?realm=north` and `?realm=march`, or reach from the debug menu (**Settings → Debug menu**, or `#debug`). See [Realms](docs/design/realms.md) for the design and [Adding a realm](docs/design/adding-a-realm.md) to build one.
+A reign spends 25 years in each of three realms: the vale, the snowbound north and the besieged march. When the term is served it moves on, carrying some silver and legitimacy. A season that closes with no legitimacy deposes the Crown, and that realm begins again. Only the vale is open. The north and the march are ready for playtesting. Preview them at `?realm=north` and `?realm=march`, or reach from the debug menu (**Settings → Debug menu**, or `#debug`). See [Realms](docs/design/realms.md) for the design and [Adding a realm](docs/design/adding-a-realm.md) to build one.
 
 ## A season in the realm
 

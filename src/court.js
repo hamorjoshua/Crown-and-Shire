@@ -734,7 +734,7 @@ function petitionTerms(state, petition) {
           icon: granary ? 'wrench' : 'coins', text: disabled ? 'The works slot is occupied or a granary already stands.' :
             `${granary ? 'Begin construction' : 'Pay one silver per grain taken'} · The reeve helps ease friction next season` },
         ...(granary ? [{ id: 'relief', name: 'Send relief grain instead', cost: 24, icon: 'wheat',
-          text: 'Deliver 22 grain and a four-season seed reserve. Keep the works slot free.' }] : []),
+          text: `+22 grain now · +4 each harvest for ${SEED_RESERVE_SEASONS} seasons · +8 contentment and ${state.shires.some(s => s.claimant) ? 'a helpful ruling toward restoring authority' : '+4 legitimacy'} · Keep the works slot free.` }] : []),
         { ...delegate, text: `−${DELEGATION_COST} legitimacy · The reeve raises the grievance next season` },
       ],
     };
