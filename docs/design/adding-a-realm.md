@@ -200,7 +200,7 @@ A few lines of copy still assume the vale. They only appear when the vale's own 
    | Petitions ignored | 0 legitimacy (first zero in season 26) | 0 (by season 40) | 0 (by season 20) |
    | Relief and arbitration only | 77 legitimacy | deposed by season 60 | deposed by season 40 |
 
-   The standard seed starts each realm from its opening purse. In the campaign a realm starts from what the Crown carried out of the last one, often little silver. `npm run balance:campaign` plays the realms in order on carried terms for four rulers over 32 seeds (`SEEDS=` to change). With the current packs, the strongest ruler that also builds is deposed in none of 32 vale reigns, about 5 to 13 of 32 in the north and about 12 to 15 of 32 in the march.
+   The standard seed starts each realm from its opening purse. In the campaign a realm starts from what the Crown carried out of the last one, often little silver. `npm run balance:campaign` plays the realms in order on carried terms for four rulers over 32 seeds (`SEEDS=` to change). With the current packs, the strongest scripted ruler is deposed in none of 32 vale reigns, about 5 of 32 in the north (2 if it builds waystations) and about 15 of 32 in the march.
 
    The scripts' strategies are vale-shaped (they buy relief and arbitrate; they don't build). A managed strategy for the realm's own problems, such as stockpiling before winter in the north or defending the outer shires in the march, is worth adding to `scripts/balance.js`.
 

@@ -598,7 +598,7 @@ export function workTerms(state, shire, kind, to) {
     const plain = { ...shire, built: shire.built.filter(k => k !== kind) };
     effect = `At current settlement, +${fieldCrop(improved, plots, 2, 'flood') - fieldCrop(plain, plots, 2, 'flood')} grain in a flooded autumn. Further marginal grants can also benefit.`;
   }
-  return { eligible, effect, text: `${work.description}${effect ? ' ' + effect : ''} ${work.duration} seasons to build. Costs ${work.upkeep} silver in local dues each season in service.` };
+  return { eligible, effect, text: `${work.description}${effect ? ' ' + effect : ''} ${work.duration} seasons to build. ${work.upkeep ? `Costs ${work.upkeep} silver in local dues each season in service.` : 'No local dues to keep it in service.'}` };
 }
 
 export function commission(previous, shireId, kind, to) {
