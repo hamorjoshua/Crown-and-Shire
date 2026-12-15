@@ -743,6 +743,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
       <div>${icon('clock-3')}<strong>${seasons(remaining)} left</strong></div>
       <p><b>Without a ruling</b> · ${strip(consequence)}</p>
     </div>
+    ${detail.brief ? `<p class="hearing-brief">${detail.brief.split(' · ').map(fact => `<span>${strip(fact)}</span>`).join('')}</p>` : ''}
   </div>
   <div class="ruling-panel">
     <div class="directives">

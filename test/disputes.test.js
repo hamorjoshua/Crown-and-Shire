@@ -58,7 +58,7 @@ test('charter play creates a different pair and the losing reeve changes a later
         const settlement = petitionDetails(state, p).options.find(o => o.id === 'settle');
         if (old?.outcome === 'lost' || old?.outcome === 'won') {
           assert.equal(settlement.cost, 12);
-          assert.match(settlement.text, /cites the loss/);
+          assert.match(settlement.text, /insists on the higher fee/);
           repeat = true;
         } else {
           assert.equal(settlement.cost, 6);
