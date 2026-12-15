@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9">
   <path fill="#754c58" d="M1 1H23V26L12 22.5 1 26Z"/>
-  <path fill="currentColor" d="M13 18Q16 14 21 14 20 19 14 20L10 21 9 20Z"/>
+  <path fill="currentColor" d="M12.6 16.2C14.8 14.8 17.7 14.9 19.8 16.1C18.4 18.6 15.5 19.3 12.5 18.1L10.3 19.7L9.3 18.8Z"/>
   <g fill="currentColor">
-    <ellipse cx="10.5" cy="7" rx="3.25" ry="4"/>
-    <ellipse cx="10.5" cy="7" rx="3.25" ry="4" transform="rotate(72 10.5 11)"/>
-    <ellipse cx="10.5" cy="7" rx="3.25" ry="4" transform="rotate(144 10.5 11)"/>
-    <ellipse cx="10.5" cy="7" rx="3.25" ry="4" transform="rotate(216 10.5 11)"/>
-    <ellipse cx="10.5" cy="7" rx="3.25" ry="4" transform="rotate(288 10.5 11)"/>
+    <circle cx="10.7" cy="6.6" r="2.75"/>
+    <circle cx="10.7" cy="6.6" r="2.75" transform="rotate(72 10.7 10.4)"/>
+    <circle cx="10.7" cy="6.6" r="2.75" transform="rotate(144 10.7 10.4)"/>
+    <circle cx="10.7" cy="6.6" r="2.75" transform="rotate(216 10.7 10.4)"/>
+    <circle cx="10.7" cy="6.6" r="2.75" transform="rotate(288 10.7 10.4)"/>
   </g>
-  <circle cx="10.5" cy="11" r="1.6" fill="#754c58"/>
+  <circle cx="10.7" cy="10.4" r="2.1" fill="#754c58"/>
+  <circle cx="10.7" cy="10.4" r=".85" fill="currentColor"/>
 </svg>

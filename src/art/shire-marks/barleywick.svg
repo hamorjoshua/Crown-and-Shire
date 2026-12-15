@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9;stroke-width:1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9">
   <path fill="#775125" d="M1 1H23V26L12 22.5 1 26Z"/>
-  <g transform="translate(4.5 4.4) scale(.9375)" fill="currentColor">
-    <path d="M8 .2Q3.9 4 8 6.3Q12.1 4 8 .2ZM1.5 3.1Q1 8.2 7.1 8.8Q7 4.9 1.5 3.1ZM14.5 3.1Q15 8.2 8.9 8.8Q9 4.9 14.5 3.1ZM1.4 8.5Q1.4 13.1 7 13.5V16H9V13.5Q14.6 13.1 14.6 8.5 9.7 9.4 8 12 6.3 9.4 1.4 8.5Z"/>
-  </g>
+  <path fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" d="M12 16.2V19.6"/>
+  <path fill="currentColor" d="M12 3.5C10.1 5.5 10.1 7.9 12 9.4C13.9 7.9 13.9 5.5 12 3.5Z"/>
+  <path fill="currentColor" d="M11.1 11.9C7.4 11.5 5.6 9.2 6.2 6.2C9.3 6.7 11.2 8.9 11.1 11.9Z"/>
+  <path fill="currentColor" d="M12.9 11.9C16.6 11.5 18.4 9.2 17.8 6.2C14.7 6.7 12.8 8.9 12.9 11.9Z"/>
+  <path fill="currentColor" d="M11.1 16.5C7 16.3 5.1 13.9 5.6 11C9 11.4 11.1 13.6 11.1 16.5Z"/>
+  <path fill="currentColor" d="M12.9 16.5C17 16.3 18.9 13.9 18.4 11C15 11.4 12.9 13.6 12.9 16.5Z"/>
 </svg>

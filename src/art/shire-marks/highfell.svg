@@ -1,7 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9;stroke-width:1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9">
   <path fill="#48596d" d="M1 1H23V26L12 22.5 1 26Z"/>
-  <g transform="translate(4.5 4.4) scale(.9375)" fill="currentColor">
-    <path d="M.4 14.7C8 13.7 12.7 9.7 12.3 3.1" stroke="currentColor" stroke-width="1.85" fill="none"/>
-    <path d="M12.6 6.3Q9.5 3 12.6 0Q16 3.5 12.6 6.3ZM11.7 8.2Q7.3 7.7 7.5 3.1Q11.6 3.5 11.7 8.2ZM8.4 11.8Q4.1 11.2 4.2 6.6Q8.3 7.5 8.4 11.8ZM10.6 9.6Q11.9 5.8 16 6.8Q14.8 11.1 10.6 9.6ZM7.3 12.8Q10.5 10.2 14 12.3Q11 15.6 7.3 12.8ZM4.6 14.1Q.8 13.7.2 10.1Q4.1 10.4 4.6 14.1Z"/>
-  </g>
+  <path fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" d="M4.8 18.6C10.5 18 15.2 13.8 16.4 7.4"/>
+  <path fill="currentColor" d="M16.6 8.2C14.8 6.4 15.1 4.4 17 3.5C18.6 5.2 18.5 7 16.6 8.2Z"/>
+  <path fill="currentColor" d="M14.7 10.6C11.4 10.1 10.2 8 11.2 5.6C13.7 6.3 15 8.1 14.7 10.6Z"/>
+  <path fill="currentColor" d="M11.6 14.4C8.4 14 7.2 11.9 8.1 9.5C10.6 10.2 11.9 12 11.6 14.4Z"/>
+  <path fill="currentColor" d="M8.1 17C5.4 16.7 4.2 15.1 4.8 13.1C7 13.6 8.2 15 8.1 17Z"/>
+  <path fill="currentColor" d="M14.8 11.9C15.9 9.4 18 8.6 20 9.8C19 12.2 17.1 13.1 14.8 11.9Z"/>
+  <path fill="currentColor" d="M11.6 15.6C13.2 13.5 15.4 13.1 17.3 14.5C15.9 16.7 13.9 17.2 11.6 15.6Z"/>
 </svg>

@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9;stroke-width:1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9">
   <path fill="#69465e" d="M1 1H23V26L12 22.5 1 26Z"/>
-  <g transform="translate(4.5 4.4) scale(.9375)" fill="currentColor">
-    <path fill-rule="evenodd" d="M5.2 5C3.6-1 12.4-1 10.8 5 16 1.7 18.2 9.9 12.4 10 16.9 14 9.4 18 8 12.8 6.6 18-.9 14 3.6 10-2.2 9.9 0 1.7 5.2 5ZM10 8.2a2 2 0 1 0-4 0 2 2 0 1 0 4 0"/>
+  <g fill="currentColor">
+    <path d="M12 4.3L12.9 7.6L11.1 7.6Z" transform="rotate(36 12 12)"/>
+    <path d="M12 4.3L12.9 7.6L11.1 7.6Z" transform="rotate(108 12 12)"/>
+    <path d="M12 4.3L12.9 7.6L11.1 7.6Z" transform="rotate(180 12 12)"/>
+    <path d="M12 4.3L12.9 7.6L11.1 7.6Z" transform="rotate(252 12 12)"/>
+    <path d="M12 4.3L12.9 7.6L11.1 7.6Z" transform="rotate(324 12 12)"/>
+    <path d="M10.1 9.6C8.3 7 9.4 4.4 12 4.4C14.6 4.4 15.7 7 13.9 9.6Z"/>
+    <path d="M10.1 9.6C8.3 7 9.4 4.4 12 4.4C14.6 4.4 15.7 7 13.9 9.6Z" transform="rotate(72 12 12)"/>
+    <path d="M10.1 9.6C8.3 7 9.4 4.4 12 4.4C14.6 4.4 15.7 7 13.9 9.6Z" transform="rotate(144 12 12)"/>
+    <path d="M10.1 9.6C8.3 7 9.4 4.4 12 4.4C14.6 4.4 15.7 7 13.9 9.6Z" transform="rotate(216 12 12)"/>
+    <path d="M10.1 9.6C8.3 7 9.4 4.4 12 4.4C14.6 4.4 15.7 7 13.9 9.6Z" transform="rotate(288 12 12)"/>
   </g>
+  <circle cx="12" cy="12" r="2.45" fill="#69465e"/>
+  <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
 </svg>

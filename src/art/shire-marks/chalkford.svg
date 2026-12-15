@@ -1,8 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9">
   <path fill="#685640" d="M1 1H23V26L12 22.5 1 26Z"/>
-  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-    <path d="M12 12Q8 7 12 3M12 12Q13 6 18 5M12 12Q18 8 20 12M12 12Q18 13 18 18M12 12Q14 18 10 20M12 12Q8 18 5 17M12 12Q6 14 4 10M12 12Q6 10 6 6"/>
-    <path d="M11 7L9 5M15 8L15 5M17 11L19 9M16 15L19 15M12 17L14 19M8 16L8 19M7 12L5 14"/>
+  <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(0 12 12)"><path d="M12 12Q9.6 8.2 12.2 4.4M10.7 8.1Q9.2 7 8.8 5.6"/></g>
+    <g transform="rotate(51.4 12 12)"><path d="M12 12Q9.6 8.2 12.2 4.4M10.7 8.1Q9.2 7 8.8 5.6"/></g>
+    <g transform="rotate(102.9 12 12)"><path d="M12 12Q9.6 8.2 12.2 4.4M10.7 8.1Q9.2 7 8.8 5.6"/></g>
+    <g transform="rotate(154.3 12 12)"><path d="M12 12Q9.6 8.2 12.2 4.4M10.7 8.1Q9.2 7 8.8 5.6"/></g>
+    <g transform="rotate(205.7 12 12)"><path d="M12 12Q9.6 8.2 12.2 4.4M10.7 8.1Q9.2 7 8.8 5.6"/></g>
+    <g transform="rotate(257.1 12 12)"><path d="M12 12Q9.6 8.2 12.2 4.4M10.7 8.1Q9.2 7 8.8 5.6"/></g>
+    <g transform="rotate(308.6 12 12)"><path d="M12 12Q9.6 8.2 12.2 4.4M10.7 8.1Q9.2 7 8.8 5.6"/></g>
   </g>
-  <circle cx="12" cy="12" r="2" fill="currentColor"/>
+  <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
 </svg>
