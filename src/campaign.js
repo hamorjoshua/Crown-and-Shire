@@ -16,6 +16,14 @@ export const REIGN = {
   warnBelow: 15,         // the council warns of deposition below this legitimacy
 };
 
+// An untended court. When nobody has touched the game since a season began and closing it would cost legitimacy
+// (petitions left unheard, a raid, a defection), the calendar stops at the season's end instead, and waits for the
+// player. Returns the legitimacy that closing the season would cost, or 0 when the season may close. A player who
+// has done anything this season is never held: ignoring a petition on purpose still costs what it costs.
+export function unattendedLoss(state, next, attendedTurn) {
+  return attendedTurn < state.turn && next.legitimacy < state.legitimacy ? state.legitimacy - next.legitimacy : 0;
+}
+
 export function newCampaign() {
   return { version: CAMPAIGN_VERSION, realmId: REALMS[0].pack.id, preview: false, closed: [], carried: null, depositions: [] };
 }
@@ -60,6 +68,27 @@ export function succeed(campaign, report) {
     campaign: { ...campaign, realmId: next.pack.id, preview: !next.open, closed: [...campaign.closed, report], carried: report.carried },
     moved: true, next,
   };
+}
+
+// The last realm's term served: the campaign is over. Its report joins the others, and the record remembers the
+// ending, so it can be shown again. A reign that carries on afterwards (state.extended) changes none of this.
+export function finish(campaign, report) {
+  if (campaign.finished) return campaign;
+  return { ...campaign, closed: [...campaign.closed, report], finished: { realmId: report.realmId, turns: report.turns } };
+}
+
+// How the chroniclers remember the whole reign: whether the Crown ever fell, and how it stood at the end.
+export function campaignVerdict(campaign) {
+  const last = campaign.closed.at(-1);
+  const falls = campaign.depositions.length;
+  const strong = (last?.legitimacy ?? 0) >= 60;
+  if (!falls) return strong
+    ? { title: 'A reign remembered as just', detail: 'The Crown held every realm without a fall, and ended as strong as it began.' }
+    : { title: 'A reign that never fell', detail: 'The Crown held every realm without a fall, though its authority wore thin by the end.' };
+  const times = falls === 1 ? 'once' : falls === 2 ? 'twice' : `${falls} times`;
+  return strong
+    ? { title: 'A reign that rose again', detail: `The Crown was deposed ${times} and took each realm back, ending strong.` }
+    : { title: 'A reign that endured', detail: `The Crown was deposed ${times} and saw its term through all the same.` };
 }
 
 // Deposed: the realm starts again from its opening, on the same terms the Crown first brought into it. The fall is

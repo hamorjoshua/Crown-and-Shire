@@ -6,8 +6,8 @@ import march from './march/index.js';
 
 export const REALMS = [
   { pack: vale, open: true },
-  { pack: north, open: false },
-  { pack: march, open: false },
+  { pack: north, open: true },
+  { pack: march, open: true },
 ];
 
 export const realmById = id => REALMS.find(({ pack }) => pack.id === id);

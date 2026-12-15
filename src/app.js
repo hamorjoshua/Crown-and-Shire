@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import royalArms from './art/ornaments/royal-arms.webp?url';
 import { charge, print, woodcut } from './illustrations.js';
 import {
-  LOW_AUTHORITY, REPAIR_AGE, workTerms, goodCommons, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, dateLabel, gameStats,
+  LOW_AUTHORITY, REPAIR_AGE, workTerms, goodCommons, remainingCommons, grainCapacity, householdCapacity, workAge, repairCost, ROYAL_ACTIONS, SHIRES, POLICIES, SEASONS, WORKS, SEASON_MS, advanceSeason, catchUp, closingFacts, dateLabel, gameStats,
   claimantRequest, petitionMemory, newRealm, number, petitionDetails, rule, shireEffects, shireInfo, shireRoutes, shireStatus, weatherName,
 } from './realm.js';
 import { allowsWork, siteOf } from './realm-state.js';
@@ -16,7 +16,7 @@ import { REFERENCE } from './reference.js';
 import { carryOut, liveReceipts, recordOrder, retractOrder, UNDO_MS } from './decisions.js';
 import { restoreSave, STORAGE_KEY } from './save.js';
 import { REALM, PREVIEW } from './current-realm.js';
-import { CAMPAIGN_KEY, closingReport, depose, newCampaign, openingTerms, REIGN, reignEnding, restoreCampaign, succeed } from './campaign.js';
+import { CAMPAIGN_KEY, campaignVerdict, closingReport, depose, finish, newCampaign, openingTerms, REIGN, reignEnding, restoreCampaign, succeed, unattendedLoss } from './campaign.js';
 import { nextRealm, REALMS, realmById } from './realms/index.js';
 
 const LIVE_SPEEDS = [1, 4, 10];
@@ -85,6 +85,10 @@ let watching = false;
 let previousFrame = Date.now();
 let previousSave = Date.now();
 let awayStartedAt = document.hidden ? state.savedAt : null;
+// The last season in which the player did anything (opening the game counts). See unattendedLoss.
+let attendedTurn = state.turn;
+// A season the calendar stopped at because the court sat unattended: { turn, loss }.
+let held = null;
 const SUBVIEWS = new Set(['shire', 'settings', 'reference', 'debug']);
 const returnViews = new Map();
 let returnPosition;
@@ -1214,33 +1218,119 @@ function currentEnding() {
 }
 
 function reignReport(ending) {
-  return closingReport(state, gameStats(state), REALM.id, ending);
+  return closingReport(state, { ...gameStats(state), ...closingFacts(state) }, REALM.id, ending);
 }
 
-// The end of a reign, over the page like the absence report and in its place. Placeholder copy: the closing
-// chronicle this should become is described in docs/design/realms.md.
+// The end of a reign: the closing chronicle, over the page like the absence report and in its place. It reads the
+// same closing report that the campaign keeps (campaign.closed, or campaign.depositions), so the campaign's ending
+// can tell each realm again. See docs/design/realms.md.
 function reignNotice() {
   const ending = currentEnding();
   if (!ending) return '';
   const report = reignReport(ending);
   const served = ending === 'served';
   const next = served && campaign ? succeed(campaign, report) : null;
-  const headline = served ? `${REALM.name}: the reign is complete` : `${REALM.name}: the Crown is deposed`;
-  const details = served ? [
-    `${REIGN.seasons / 4} years in ${REALM.name.toLowerCase()} end with ${report.legitimacy} legitimacy and ${report.silver} silver.`,
-    next?.moved ? `The Crown brings ${report.carried.silver} silver and ${report.carried.legitimacy} legitimacy to ${next.next.pack.name.toLowerCase()}.`
-      : next?.next ? `${next.next.pack.name} is not open yet. The reign continues here until it is.` : 'There is no realm beyond this one.',
-  ] : [
-    `Legitimacy fell to nothing in ${dateLabel(state.turn)}.`,
-    `${REALM.name} begins again from its opening, with what the Crown first brought to it.`,
-  ];
+  const ends = served && campaign && !next?.next;
+  const action = ends ? 'The end of the reign' : served ? (next?.moved ? `Go to ${next.next.pack.name.toLowerCase()}` : 'Continue the reign') : 'Begin again';
+  const outcome = served
+    ? (next?.moved ? `The Crown brings ${report.carried.silver} silver and ${report.carried.legitimacy} legitimacy to ${next.next.pack.name.toLowerCase()}.`
+      : next?.next ? `${next.next.pack.name} is not open yet. The reign continues here until it is.` : 'There is no realm beyond this one. The Crown’s term is complete.')
+    : `${REALM.name} begins again from its opening, with what the Crown first brought to it.`;
   return `<div class="away-layer reign-layer">
-    <section class="away-dialog" role="dialog" aria-modal="true" aria-labelledby="away-title" aria-describedby="away-details">
-      <h2 id="away-title">${icon('crown')} ${strip(headline)}</h2>
-      <ul id="away-details">${details.map((detail) => `<li>${strip(detail)}</li>`).join('')}</ul>
-      ${button(served ? 'succeed' : 'depose', '', served ? (next?.moved ? `Go to ${next.next.pack.name.toLowerCase()}` : 'Continue the reign') : 'Begin again', 'primary away-continue')}
+    <section class="away-dialog reign-dialog" role="dialog" aria-modal="true" aria-labelledby="away-title" aria-describedby="away-details">
+      ${closingChronicle(report)}
+      <p class="reign-outcome">${strip(outcome)}</p>
+      ${button(ends ? 'finish' : served ? 'succeed' : 'depose', '', action, 'primary away-continue')}
     </section>
   </div>`;
+}
+
+// The end of the campaign, after the last realm's term: every realm's closing report, and how the whole reign is
+// remembered. The player can rule on in the last realm or begin a new campaign. See docs/design/realms.md.
+function campaignNotice() {
+  const verdict = campaignVerdict(campaign);
+  const first = realmById(campaign.closed[0]?.realmId)?.pack;
+  const last = campaign.closed.at(-1);
+  const lastPack = realmById(last.realmId)?.pack ?? REALM;
+  const years = campaign.closed.reduce((sum, report) => sum + Math.floor(report.turns / 4), 0);
+  const realms = campaign.closed.map(report => {
+    const pack = realmById(report.realmId)?.pack;
+    if (!pack) return '';
+    const falls = campaign.depositions.filter(fall => fall.realmId === report.realmId).length;
+    const loyal = report.shires ? report.shires.filter(shire => !shire.claimant).length : null;
+    const works = report.shires ? report.shires.reduce((sum, shire) => sum + shire.built.length, 0) : null;
+    const hardest = report.hardest?.[0];
+    const facts = [
+      `${number(report.homes)} households`, `${report.legitimacy} legitimacy at the close`,
+      works == null ? '' : `${works} royal ${works === 1 ? 'work' : 'works'}`,
+      loyal == null ? '' : `${loyal} of ${report.shires.length} reeves loyal`,
+    ].filter(Boolean);
+    return `<li class="campaign-realm">
+      <div class="campaign-marks">${pack.shires.map(shire => shireRibbon(shire.id)).join('')}</div>
+      <p><strong>${strip(pack.name)}</strong> <span class="muted">${pack.startYear} to ${pack.startYear + Math.floor(report.turns / 4)}</span></p>
+      <p>${strip(facts.join(' · '))}.</p>
+      ${hardest ? `<p class="muted">Hardest season: ${SEASONS[hardest.turn % 4]}, ${pack.startYear + Math.floor(hardest.turn / 4)}${hardest.headline ? `. ${strip(hardest.headline)}` : ''}.</p>` : ''}
+      ${falls ? `<p class="campaign-falls">Deposed ${falls === 1 ? 'once' : falls === 2 ? 'twice' : `${falls} times`} before the reign held.</p>` : ''}
+    </li>`;
+  }).join('');
+  return `<div class="away-layer reign-layer">
+    <section class="away-dialog reign-dialog campaign-dialog" role="dialog" aria-modal="true" aria-labelledby="away-title" aria-describedby="away-details">
+      <header class="reign-header">
+        <p class="reign-span">${first ? `${first.startYear} to ${lastPack.startYear + Math.floor(last.turns / 4)}` : ''} · ${years} years</p>
+        <h2 id="away-title">${icon('crown')} ${strip(verdict.title)}</h2>
+      </header>
+      <div id="away-details">
+        <p>${strip(verdict.detail)} The chronicle of the Crown closes in ${strip(lastPack.name.toLowerCase())}.</p>
+        <ul class="campaign-realms">${realms}</ul>
+      </div>
+      ${button('rule-on', '', `Rule on in ${strip(lastPack.name.toLowerCase())}`, 'primary away-continue')}
+      ${button('new-campaign', '', 'Begin a new campaign', 'text-button campaign-again')}
+    </section>
+  </div>`;
+}
+
+// A realm's closing report as a page of the chronicle: the reign in brief, each shire as it was left, and the
+// hardest seasons. Reports kept from before the chronicle existed carry only the totals, and show only those.
+function closingChronicle(report) {
+  const realm = realmById(report.realmId)?.pack ?? REALM;
+  const served = report.ending === 'served';
+  const last = report.turns;
+  const span = `${dateLabel(report.begun?.turn ?? 0)} to ${dateLabel(last)}`;
+  const lead = served
+    ? `${realm.name} is left with ${report.legitimacy} legitimacy, ${number(report.silver)} silver and ${number(report.homes)} households.`
+    : `Legitimacy fell to nothing in ${dateLabel(last)}. ${realm.name} had ${number(report.homes)} households.`;
+  const figure = (label, before, after, unit = '') => `<div><dt>${label}</dt><dd>${before == null ? '' : `<span class="reign-before">${number(before)}${unit} → </span>`}<strong>${number(after)}${unit}</strong></dd></div>`;
+  const shires = (report.shires ?? []).map(shire => {
+    const info = realm.shires.find(item => item.id === shire.id);
+    if (!info) return '';
+    const works = shire.built.map(kind => realm.works?.[kind]?.name ?? WORKS[kind]?.name ?? kind);
+    const reeve = shire.claimant ? `Reeve ${info.reeve} backs the rival claimant.` : `Reeve ${info.reeve} keeps faith with the Crown.`;
+    return `<li class="reign-shire${shire.claimant ? ' is-claimant' : ''}">
+      ${shireRibbon(shire.id)}
+      <div><p><strong>${strip(info.name)}</strong> <span class="reign-status">${strip(shire.status)}</span></p>
+        <p>${number(shire.homes)} households, ${number(shire.grain)} grain in store. ${works.length ? `Built: ${strip(works.join(', '))}.` : 'No royal works.'}</p>
+        <p class="muted">${strip(reeve)}</p></div>
+    </li>`;
+  }).join('');
+  const hardest = (report.hardest ?? []).map(season => `<li><strong>${dateLabel(season.turn)}</strong>
+    <span class="muted">${strip(realm.weather?.[season.weather]?.name ?? '')}</span>
+    <p>${[season.headline, season.shortage ? `${number(season.shortage)} grain short across the realm` : '',
+      season.change < 0 ? `−${-season.change} legitimacy` : ''].filter(Boolean).map(strip).join(' · ')}</p></li>`).join('');
+  return `<header class="reign-header">
+      <p class="reign-span">${strip(span)}</p>
+      <h2 id="away-title">${icon('crown')} ${strip(realm.name)}: ${served ? 'the reign is complete' : 'the Crown is deposed'}</h2>
+    </header>
+    <div id="away-details">
+      <p>${strip(lead)}${report.low && report.low.legitimacy < report.legitimacy ? ` Its lowest point was ${report.low.legitimacy} legitimacy, in ${dateLabel(report.low.turn)}.` : ''}</p>
+      <dl class="reign-figures">
+        ${figure('Legitimacy', report.begun?.legitimacy, report.legitimacy)}
+        ${figure('Silver', report.begun?.silver, report.silver)}
+        ${figure('Households', report.begun?.homes, report.homes)}
+        ${figure('Grain', report.begun?.grain, report.grain)}
+      </dl>
+      ${shires ? `<h3>The shires</h3><ul class="reign-shires">${shires}</ul>` : ''}
+      ${hardest ? `<h3>The hardest seasons</h3><ul class="reign-seasons">${hardest}</ul>` : ''}
+    </div>`;
 }
 
 // Testing shortcuts, used by the debug menu and, in development builds, from the console as crownDebug.lastSeason()
@@ -1272,6 +1362,13 @@ function debugMenu() {
   </section>`;
 }
 
+
+function saveCampaign() {
+  if (!campaign || !storageAvailable) return;
+  try {
+    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(campaign));
+  } catch { /* the ending still shows for this session */ }
+}
 
 // Leave this page's realm: the campaign record is saved and the page reloads into whatever it now names.
 function reloadInto(record, dropKeys = []) {
@@ -1311,6 +1408,8 @@ function settings() {
       <div class="setting-row">${button('sound', 'Court sounds', `Court sounds <strong>${soundEnabled() ? 'On' : 'Off'}</strong>`, 'away-toggle', `aria-pressed="${soundEnabled()}"`)}</div>
       <div class="setting-row">${button('watch', '', `${icon('eye')} Watch the realm`, 'watch-button')}</div>
       <div class="setting-row">${button('new-game', '', 'New Game', 'watch-button')}</div>
+      ${campaign?.finished ? `<div class="setting-row">${button('new-campaign', '', 'Begin a new campaign', 'watch-button')}</div>
+      <p class="muted">The Crown’s term is complete. A new campaign starts again in the vale.</p>` : ''}
       <div class="setting-row">${button('tab', '', 'Debug menu', 'watch-button', 'data-value="debug"')}</div>
       <p class="save-indicator"><i></i>${storageAvailable ? 'Saved on this device' : 'This session only'}</p>
     </div>
@@ -1329,11 +1428,12 @@ function render() {
     <main id="main">
       ${masthead()}
       ${tab === 'petitions' || tab === 'council' ? '' : shireStrip()}
+      ${held?.turn === state.turn && attendedTurn < state.turn ? `<p class="absence-notice" role="status">The calendar stopped at the close of ${dateLabel(state.turn)}: nobody has attended court this season, and closing it now would cost ${held.loss} legitimacy. Answer the petitions waiting, or resume to let the season close.</p>` : ''}
       ${state.legitimacy < REIGN.warnBelow ? `<p class="absence-notice" role="alert">Legitimacy is ${state.legitimacy}. If a season ends with none, the Crown is deposed and ${REALM.name.toLowerCase()} begins again.</p>` : ''}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${gameViews()}
     </main>
-    ${currentEnding() ? reignNotice() : absenceNotice()}`;
+    ${campaign?.finished && !state.extended ? campaignNotice() : currentEnding() ? reignNotice() : absenceNotice()}`;
   // Preserve a narrow screen's scroll position across seasons. Reveal a newly opened shire
   // even when the player reached it from a link elsewhere on the page.
   const stripNav = app.querySelector('.shire-strip');
@@ -1384,7 +1484,14 @@ function step(now) {
   if (state.elapsed >= SEASON_MS && !liveReceipts(journal, state.turn, now).length) {
     journal = null;
     while (state.elapsed >= SEASON_MS && !currentEnding()) {
-      state = advanceSeason({ ...state, elapsed: state.elapsed - SEASON_MS });
+      const next = advanceSeason({ ...state, elapsed: state.elapsed - SEASON_MS });
+      const loss = unattendedLoss(state, next, attendedTurn);
+      if (loss) {
+        held = { turn: state.turn, loss };
+        state = { ...state, elapsed: SEASON_MS, resumeSpeed: state.speed, speed: 0 };
+        break;
+      }
+      state = next;
     }
     if (currentEnding()) state = { ...state, elapsed: 0, resumeSpeed: state.speed || state.resumeSpeed, speed: 0 };
     save(now);
@@ -1553,6 +1660,7 @@ app.addEventListener('click', (event) => {
   const target = event.target.closest('button[data-action]');
   if (!target || target.disabled) return;
   step(Date.now());
+  attendedTurn = state.turn;
   const { action, value, petition } = target.dataset;
   const order = { action, value, petition, shire: target.dataset.shire ?? selectedShire, to: target.dataset.to };
   const before = state;
@@ -1562,6 +1670,8 @@ app.addEventListener('click', (event) => {
     case 'new-game': {
       if (!window.confirm('Start a new game? This will replace your current realm and its saved progress.')) return;
       state = { ...freshRealm(), awayEnabled: state.awayEnabled };
+      attendedTurn = state.turn;
+      held = null;
       previousFrame = state.savedAt;
       storageAvailable = true;
       saveReadFailed = false;
@@ -1670,10 +1780,24 @@ app.addEventListener('click', (event) => {
       message = 'The reign continues.';
       break;
     }
+    case 'finish':
+      campaign = finish(campaign, reignReport('served'));
+      saveCampaign();
+      break;
+    case 'rule-on':
+      // The campaign stays finished; the last realm's reign carries on as an extended reign.
+      state.extended = true;
+      message = 'The reign continues.';
+      break;
+    case 'new-campaign':
+      if (!window.confirm('Begin a new campaign? Every realm starts again from the vale, and the record of this reign is cleared.')) return;
+      return reloadInto(newCampaign(), REALMS.map(({ pack }) => pack.saveKey));
     case 'depose':
       if (campaign) return reloadInto(depose(campaign, reignReport('deposed')), [STORAGE_KEY]);
       state = freshRealm();
       journal = null;
+      attendedTurn = state.turn;
+      held = null;
       updateReceipts();
       message = `${REALM.name} begins again.`;
       break;

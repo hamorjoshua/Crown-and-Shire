@@ -80,12 +80,16 @@ const passEscort = {
   expire,
 };
 
+// The shore road is the cheap answer to the ice, not a free one: otherwise waiting for open water is never worth its
+// legitimacy.
+export const SHORE_CARRIERS = 6;
+
 const lakePassage = {
   refusalGrievance: 'road',
   details() {
     return { title: 'Passage through the lake ice', subject: 'The Alderwater landings', icon: 'waves', hearing, options: [
       { id: 'arbitrate', name: 'Hire skiffs for the thaw', cost: 14, icon: 'waves', text: 'All four lake crossings carry grain in the next thaw trading season' },
-      { id: 'shore', name: 'Send carriers around the shore', icon: 'cart', text: '−3 friction at the four shore landings · Boat capacity stays the same' },
+      { id: 'shore', name: 'Pay carriers around the shore', cost: SHORE_CARRIERS, icon: 'cart', text: '−3 friction at the four shore landings · Boat capacity stays the same' },
       { id: 'decline', name: 'Wait for open water', icon: 'snowflake', text: '−2 legitimacy' },
     ] };
   },

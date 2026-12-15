@@ -88,7 +88,7 @@ export function shireEffects(state, id) {
 // `terms` is what the Crown carried in from the previous realm ({ silver, legitimacy }), or nothing for the first.
 export function newRealm(now = Date.now(), seed = 614831, terms = null) {
   const { opening } = REALM;
-  return {
+  const state = {
     version: 1, realm: REALM.id, savedAt: now, turn: 0, seed,
     silver: terms?.silver ?? opening.silver, legitimacy: terms?.legitimacy ?? opening.legitimacy,
     weather: opening.weather, routes: {}, embargoes: {}, policy: 'customary', nextPolicy: 'customary', speed: 0, resumeSpeed: 1, elapsed: 0,
@@ -97,7 +97,11 @@ export function newRealm(now = Date.now(), seed = 614831, terms = null) {
       { id, homes, grain, contentment, friction, toll: opening.tolls?.[id] ?? 0, record: [], project: null, built: [], cooldowns: {}, report: null })),
     petitions: structuredClone(opening.petitions ?? []),
     chronicle: structuredClone(opening.chronicle ?? []),
+    annals: [],
   };
+  // Where the reign began, for the closing chronicle.
+  state.begun = { ...gameStats(state), turn: 0 };
+  return state;
 }
 
 export const ROYAL_ACTIONS = { ...BASE_ROYAL_ACTIONS, ...REALM.royalActions };
@@ -551,7 +555,31 @@ export function advanceSeason(previous, { weather } = {}) {
   if (state.legitimacy <= 0) state.deposed ??= state.turn;
   const events = state.chronicle.filter((entry) => entry.turn === state.turn);
   state.summary = { tax, upkeep, circuitSaving, imported, shortages: shortages.length, authority, legitimacy: state.legitimacy - legitimacyBefore, events };
+  // The reign's annals: one line a season, kept whole (the chronicle keeps only its latest entries), for the
+  // closing chronicle. Saves from before annals start theirs here.
+  state.annals = [...(state.annals ?? []), {
+    turn: state.turn, weather: state.weather, legitimacy: state.legitimacy, change: state.legitimacy - legitimacyBefore,
+    silver: state.silver, shortage: state.shires.reduce((sum, shire) => sum + (shire.report?.shortage ?? 0), 0),
+    headline: events[0]?.title ?? '',
+  }].slice(-ANNALS_KEPT);
   return state;
+}
+
+const ANNALS_KEPT = 160;
+
+// What a finished reign leaves to the closing chronicle: how each shire ended, and the hardest seasons, the ones that
+// left the most households short and cost the most legitimacy.
+export function closingFacts(state) {
+  const shires = state.shires.map(shire => ({
+    id: shire.id, homes: shire.homes, grain: shire.grain, contentment: shire.contentment, status: shireStatus(shire),
+    built: shire.built.filter(kind => WORKS[kind]), claimant: Boolean(shire.claimant),
+  }));
+  const severity = season => season.shortage + 4 * Math.max(0, -season.change);
+  const hardest = (state.annals ?? []).filter(season => severity(season) > 0)
+    .sort((a, b) => severity(b) - severity(a) || a.turn - b.turn).slice(0, 3)
+    .map(({ turn, weather, shortage, change, headline }) => ({ turn, weather, shortage, change, headline }));
+  const low = (state.annals ?? []).reduce((worst, season) => season.legitimacy < (worst?.legitimacy ?? Infinity) ? season : worst, null);
+  return { shires, hardest, low: low && { turn: low.turn, legitimacy: low.legitimacy }, begun: state.begun ?? null };
 }
 
 export function gameStats(state) {
