@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import north, { LAKE_CROSSINGS, PASS, WAYSTATION_BARNS } from '../src/realms/north/index.js';
+import north, { LAKE_CROSSINGS, PASS, SHORE_CARRIERS, WAYSTATION_BARNS } from '../src/realms/north/index.js';
 
 // node --test isolates each file in a child process. Select its pack before loading the engine.
 process.env.CROWN_REALM = 'north';
@@ -121,6 +121,7 @@ test('thaw petitions need a short landing and spare grain, and cannot be refiled
   for (const s of plenty.shires) s.grain = 0;
   assert.ok(!advanceSeason(plenty, { weather: 'thaw' }).petitions.some(p => p.kind === 'lakePassage'));
   const shore = rule(state, p.id, 'shore');
+  assert.equal(shore.silver, state.silver - SHORE_CARRIERS);
   for (const [, id] of LAKE_CROSSINGS) {
     assert.equal(getShire(shore, id).friction, Math.max(0, getShire(state, id).friction - 3));
   }
