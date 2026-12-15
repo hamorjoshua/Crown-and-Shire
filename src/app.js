@@ -3,6 +3,7 @@ import '@fontsource-variable/fraunces';
 import './style.css';
 import { courtSound, setSound, soundEnabled } from './sound.js';
 import { icon } from './icons.js';
+import { briefTerms, fullTerms, setFullTerms } from './terms.js';
 import royalArms from './art/ornaments/royal-arms.webp?url';
 import { charge, print, woodcut } from './illustrations.js';
 import {
@@ -743,11 +744,12 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
       <div>${icon('clock-3')}<strong>${seasons(remaining)} left</strong></div>
       <p><b>Without a ruling</b> · ${strip(consequence)}</p>
     </div>
-    ${detail.brief ? `<p class="hearing-brief">${detail.brief.split(' · ').map(fact => `<span>${strip(fact)}</span>`).join('')}</p>` : ''}
+    ${detail.brief && fullTerms() ? `<p class="hearing-brief">${detail.brief.split(' · ').map(fact => `<span>${strip(fact)}</span>`).join('')}</p>` : ''}
   </div>
   <div class="ruling-panel">
     <div class="directives">
       <h4>Issue a ruling</h4>
+      ${button('terms', fullTerms() ? 'Show brief terms' : 'Show the full terms of each ruling', fullTerms() ? 'Brief terms' : 'Full terms', 'text-button terms-toggle', `aria-pressed="${fullTerms()}"`)}
       ${detail.options.map(option => {
         const short = (option.cost ?? 0) > state.silver;
         const disabled = option.disabled || short;
@@ -755,7 +757,7 @@ function hearing({ petition, detail, remaining, consequence, enforcement }, fore
           `${rulingMark(petition, option)}<span class="directive-content">
             <span class="ruling-line"><strong>${strip(option.name)}</strong>
               ${option.cost ? `<span class="directive-cost"><b>${option.cost}</b> silver</span>` : ''}</span>
-            <small class="ruling-effects">${option.text.split(' · ').map(effect => `<span>${strip(effect)}</span>`).join(' ')}</small>
+            <small class="ruling-effects">${(fullTerms() ? option.text.split(' · ') : briefTerms(option.text).shown).map(effect => `<span>${strip(effect)}</span>`).join(' ')}</small>
             ${enforcement && ['claimant', 'settle'].includes(option.id) ? `<small class="caveat">${enforcement}</small>` : ''}
             ${disabled ? `<small class="caveat">${short ? 'The treasury is short of silver.' : 'Ruling unavailable.'}</small>` : ''}
           </span>`, 'directive', `data-value="${strip(option.id)}" data-petition="${strip(petition.id)}" ${disabled ? 'disabled' : ''}`);
@@ -1814,6 +1816,10 @@ app.addEventListener('click', (event) => {
     case 'speed':
       state.speed = Number(value);
       message = `Season speed ${state.speed} times.`;
+      break;
+    case 'terms':
+      setFullTerms(!fullTerms());
+      message = fullTerms() ? 'Showing the full terms of each ruling.' : 'Showing brief terms.';
       break;
     case 'sound':
       setSound(!soundEnabled());
