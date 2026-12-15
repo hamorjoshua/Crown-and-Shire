@@ -16,7 +16,7 @@ import { REFERENCE } from './reference.js';
 import { carryOut, liveReceipts, recordOrder, retractOrder, UNDO_MS } from './decisions.js';
 import { restoreSave, STORAGE_KEY } from './save.js';
 import { REALM, PREVIEW } from './current-realm.js';
-import { CAMPAIGN_KEY, closingReport, depose, newCampaign, openingTerms, REIGN, reignEnding, restoreCampaign, succeed } from './campaign.js';
+import { CAMPAIGN_KEY, closingReport, depose, newCampaign, openingTerms, REIGN, reignEnding, restoreCampaign, succeed, unattendedLoss } from './campaign.js';
 import { nextRealm, REALMS, realmById } from './realms/index.js';
 
 const LIVE_SPEEDS = [1, 4, 10];
@@ -85,6 +85,10 @@ let watching = false;
 let previousFrame = Date.now();
 let previousSave = Date.now();
 let awayStartedAt = document.hidden ? state.savedAt : null;
+// The last season in which the player did anything (opening the game counts). See unattendedLoss.
+let attendedTurn = state.turn;
+// A season the calendar stopped at because the court sat unattended: { turn, loss }.
+let held = null;
 const SUBVIEWS = new Set(['shire', 'settings', 'reference', 'debug']);
 const returnViews = new Map();
 let returnPosition;
@@ -1329,6 +1333,7 @@ function render() {
     <main id="main">
       ${masthead()}
       ${tab === 'petitions' || tab === 'council' ? '' : shireStrip()}
+      ${held?.turn === state.turn && attendedTurn < state.turn ? `<p class="absence-notice" role="status">The calendar stopped at the close of ${dateLabel(state.turn)}: nobody has attended court this season, and closing it now would cost ${held.loss} legitimacy. Answer the petitions waiting, or resume to let the season close.</p>` : ''}
       ${state.legitimacy < REIGN.warnBelow ? `<p class="absence-notice" role="alert">Legitimacy is ${state.legitimacy}. If a season ends with none, the Crown is deposed and ${REALM.name.toLowerCase()} begins again.</p>` : ''}
       ${saveReadFailed ? '<p class="absence-notice" role="alert">Your previous save could not be loaded. It is still stored on this device. This new realm is for this session only.</p>' : ''}
       ${gameViews()}
@@ -1384,7 +1389,14 @@ function step(now) {
   if (state.elapsed >= SEASON_MS && !liveReceipts(journal, state.turn, now).length) {
     journal = null;
     while (state.elapsed >= SEASON_MS && !currentEnding()) {
-      state = advanceSeason({ ...state, elapsed: state.elapsed - SEASON_MS });
+      const next = advanceSeason({ ...state, elapsed: state.elapsed - SEASON_MS });
+      const loss = unattendedLoss(state, next, attendedTurn);
+      if (loss) {
+        held = { turn: state.turn, loss };
+        state = { ...state, elapsed: SEASON_MS, resumeSpeed: state.speed, speed: 0 };
+        break;
+      }
+      state = next;
     }
     if (currentEnding()) state = { ...state, elapsed: 0, resumeSpeed: state.speed || state.resumeSpeed, speed: 0 };
     save(now);
@@ -1553,6 +1565,7 @@ app.addEventListener('click', (event) => {
   const target = event.target.closest('button[data-action]');
   if (!target || target.disabled) return;
   step(Date.now());
+  attendedTurn = state.turn;
   const { action, value, petition } = target.dataset;
   const order = { action, value, petition, shire: target.dataset.shire ?? selectedShire, to: target.dataset.to };
   const before = state;
@@ -1562,6 +1575,8 @@ app.addEventListener('click', (event) => {
     case 'new-game': {
       if (!window.confirm('Start a new game? This will replace your current realm and its saved progress.')) return;
       state = { ...freshRealm(), awayEnabled: state.awayEnabled };
+      attendedTurn = state.turn;
+      held = null;
       previousFrame = state.savedAt;
       storageAvailable = true;
       saveReadFailed = false;
@@ -1674,6 +1689,8 @@ app.addEventListener('click', (event) => {
       if (campaign) return reloadInto(depose(campaign, reignReport('deposed')), [STORAGE_KEY]);
       state = freshRealm();
       journal = null;
+      attendedTurn = state.turn;
+      held = null;
       updateReceipts();
       message = `${REALM.name} begins again.`;
       break;

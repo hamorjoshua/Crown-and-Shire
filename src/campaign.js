@@ -16,6 +16,14 @@ export const REIGN = {
   warnBelow: 15,         // the council warns of deposition below this legitimacy
 };
 
+// An untended court. When nobody has touched the game since a season began and closing it would cost legitimacy
+// (petitions left unheard, a raid, a defection), the calendar stops at the season's end instead, and waits for the
+// player. Returns the legitimacy that closing the season would cost, or 0 when the season may close. A player who
+// has done anything this season is never held: ignoring a petition on purpose still costs what it costs.
+export function unattendedLoss(state, next, attendedTurn) {
+  return attendedTurn < state.turn && next.legitimacy < state.legitimacy ? state.legitimacy - next.legitimacy : 0;
+}
+
 export function newCampaign() {
   return { version: CAMPAIGN_VERSION, realmId: REALMS[0].pack.id, preview: false, closed: [], carried: null, depositions: [] };
 }

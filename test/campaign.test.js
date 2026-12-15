@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
-import { closingReport, depose, newCampaign, REIGN, reignEnding, restoreCampaign, succeed } from '../src/campaign.js';
+import { closingReport, depose, newCampaign, REIGN, reignEnding, restoreCampaign, succeed, unattendedLoss } from '../src/campaign.js';
 import { advanceSeason, gameStats, newRealm } from '../src/realm.js';
 import { defineRealm } from '../src/realms/define.js';
 import { REALMS } from '../src/realms/index.js';
@@ -86,3 +86,23 @@ for (const { pack } of REALMS) {
     assert.deepEqual(result, { realm: pack.id, turn: 100, same: true });
   });
 }
+
+test('an unattended court stops the calendar before it loses legitimacy, so an idle player is never deposed', () => {
+  // Played the way an idle screen plays: nobody touches the game, so a season that would cost legitimacy is held.
+  let state = newRealm(0);
+  let holds = 0;
+  for (let season = 0; season < 40; season++) {
+    const next = advanceSeason(state);
+    if (unattendedLoss(state, next, -1)) { holds++; break; }
+    state = next;
+  }
+  assert.equal(holds, 1);
+  assert.equal(state.deposed, undefined);
+  assert.ok(state.legitimacy >= newRealm(0).legitimacy);
+  // A player who acted this season is never held: ignoring a petition on purpose still costs what it costs.
+  const next = advanceSeason(state);
+  assert.ok(unattendedLoss(state, next, -1) > 0);
+  assert.equal(unattendedLoss(state, next, state.turn), 0);
+  // A season that costs nothing closes as usual.
+  assert.equal(unattendedLoss(state, { ...next, legitimacy: state.legitimacy }, -1), 0);
+});

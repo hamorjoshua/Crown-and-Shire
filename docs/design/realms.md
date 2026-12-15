@@ -55,6 +55,12 @@ Silver and legitimacy, scaled so that neither a hoard nor a collapse decides the
 
 Everything else stays behind: shires, works, the chronicle, the reeves' memories.
 
+## An unattended court
+
+Left untended at live speed, a realm's petitions go unheard and its legitimacy drains. On the standard seed the vale would close a season at zero in season 26, about 12 minutes at 1×; the north in season 22 and the march around season 15. In the worst untended season, legitimacy fell by as much as 26. In the background the calendar already stops (away work collects income but closes no seasons), so the risk is only a visible screen nobody is touching.
+
+So the calendar holds itself. When nobody has done anything since a season began and closing it would cost legitimacy, for whatever reason (unheard petitions, a raid, a defection), the season does not close. The calendar pauses at the season's end, and a notice names the season and what closing it would cost. Any tap counts as attending, and resuming lets the season close. A player who has done anything that season is never held, so a petition ignored on purpose still costs what it costs. See `unattendedLoss` in `src/campaign.js`.
+
 ## Saves
 
 - **The campaign record:** stored under `crown-and-shire-campaign-v1`. It holds:
@@ -67,10 +73,6 @@ Everything else stays behind: shires, works, the chronicle, the reeves' memories
 
 ## Open questions
 
-- **Idle play and deposition.** Left untended at live speed, the vale's petitions go unheard, and a season closes at zero legitimacy in season 26 on the standard seed. That is about 12 minutes at 1×, and sooner at 4× or 10×. Untended, the north reaches zero in season 22 and the march around season 15. Before deposition existed this cost nothing. Now an idle player is deposed. The options:
-  - pause the calendar automatically when legitimacy is low;
-  - let unanswered petitions settle locally instead of costing legitimacy while nobody is playing;
-  - accept it.
 - **The closing chronicle.** The end-of-reign dialog is placeholder copy. It should become a closing page in the manner of Counterintel's closing report:
   - how each shire ended;
   - the works built;
