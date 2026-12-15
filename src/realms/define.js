@@ -47,6 +47,8 @@ export function defineRealm(pack) {
     }
     if (typeof weather.factor !== 'number') fail(`weather ${name} needs a harvest factor`);
   }
+  if ('reliefLegitimacy' in pack && (!Number.isInteger(pack.reliefLegitimacy) || pack.reliefLegitimacy < 0)) fail('reliefLegitimacy must be a nonnegative whole number');
+  if ('reliefCost' in pack && (!Number.isInteger(pack.reliefCost) || pack.reliefCost <= 0)) fail('reliefCost must be a positive whole number of silver');
   if (pack.rules && 'routeCapacity' in pack.rules && typeof pack.rules.routeCapacity !== 'function') {
     fail('rules.routeCapacity must be a function');
   }

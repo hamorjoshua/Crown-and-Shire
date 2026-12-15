@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import north, { LAKE_CROSSINGS, PASS } from '../src/realms/north/index.js';
+import north, { LAKE_CROSSINGS, PASS, WAYSTATION_BARNS } from '../src/realms/north/index.js';
 
 // node --test isolates each file in a child process. Select its pack before loading the engine.
 process.env.CROWN_REALM = 'north';
 const { newRealm, advanceSeason, setPolicy, takeRoyalAction, petitionDetails, rule, shireRoutes, commission } = await import('../src/realm.js');
-const { getShire, needs } = await import('../src/realm-state.js');
+const { getShire, needs, ruleTools, WORKS } = await import('../src/realm-state.js');
 const { grievanceKind, matchingAnswer } = await import('../src/allegiance.js');
 const { forecastSeason } = await import('../src/observatory.js');
 const { grainPlea, movingAccount } = await import('../src/prose.js');
@@ -352,4 +352,46 @@ test('ice crews clear the pass for two seasons or one landing through its next t
   const seat = takeRoyalAction(original, 'bellness', 'breakIce');
   seat.weather = 'thaw';
   for (const pair of LAKE_CROSSINGS) assert.ok(capacity(seat, pair) > 0);
+});
+
+test('scarce grain makes relief dear and earns little standing', () => {
+  const state = newRealm(0);
+  state.petitions = [{ id: 'sillwick-grain-0', shire: 'sillwick', kind: 'grain', opened: 0, cause: 'We need bread.' }];
+  const option = petitionDetails(state, state.petitions[0]).options.find(o => o.id === 'relief');
+  assert.equal(option.cost, north.reliefCost);
+  assert.match(option.text, new RegExp(`\\+${north.reliefLegitimacy} legitimacy`));
+  const relieved = rule(state, 'sillwick-grain-0', 'relief');
+  assert.equal(relieved.silver, state.silver - north.reliefCost);
+  assert.equal(relieved.legitimacy, state.legitimacy + north.reliefLegitimacy);
+});
+
+test('a waystation keeps the crews working through a blizzard and its Rimegate barns add grain outside winter', () => {
+  assert.equal(WORKS.waystation.upkeep, 0);
+  const pleas = (site, { weather, turn, shortage }) => {
+    const state = market();
+    state.turn = turn;
+    state.weather = weather;
+    if (site) getShire(state, site).built.push('waystation');
+    for (const s of state.shires) s.report = { ...s.report, shortage: 0, harvest: 0 };
+    getShire(state, 'rimegate').report.shortage = shortage;
+    north.rules.afterSeason(state, { ...ruleTools(state), roll: () => 0 });
+    return state.petitions.filter(p => p.kind === 'passEscort');
+  };
+  // A blizzard brings Rimegate to court only while no waystation shelters the pass.
+  assert.equal(pleas(null, { weather: 'blizzard', turn: 6, shortage: 0 }).length, 1);
+  for (const site of PASS) assert.equal(pleas(site, { weather: 'blizzard', turn: 6, shortage: 0 }).length, 0);
+  // A winter shortage still does.
+  const [winter] = pleas('rimegate', { weather: 'blizzard', turn: 7, shortage: 5 });
+  assert.match(winter.cause, /5 grain short/);
+
+  for (const [site, turn, added] of [['rimegate', 5, WAYSTATION_BARNS], ['rimegate', 7, 0], ['tarnfoot', 5, 0]]) {
+    const state = market();
+    state.turn = turn;
+    getShire(state, site).built.push('waystation');
+    for (const s of state.shires) s.report = { ...s.report, harvest: 10 };
+    const before = getShire(state, 'rimegate').grain;
+    north.rules.afterHarvest(state, ruleTools(state));
+    assert.equal(getShire(state, 'rimegate').grain, before + added);
+    assert.equal(getShire(state, 'rimegate').report.harvest, 10 + added);
+  }
 });

@@ -14,8 +14,13 @@ export default defineConfig({
         type: 'asset', fileName: 'sw.js', source: `
 const key = 'crown-and-shire-${version}';
 const home = new URL('./', self.registration.scope).href;
+// Files under assets/ carry a content hash in their names, so a copy cached by an earlier release is still exact:
+// reuse it rather than download the whole game again. Everything else is fetched fresh.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(key).then((cache) => cache.addAll(${JSON.stringify(files)})).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(key).then((cache) => Promise.all(${JSON.stringify(files)}.map(async (file) => {
+    const kept = file.startsWith('./assets/') && await caches.match(file, { ignoreVary: true });
+    return kept ? cache.put(file, kept) : cache.add(file);
+  }))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys

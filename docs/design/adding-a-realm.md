@@ -37,6 +37,8 @@ A realm is one `defineRealm({...})` call in `src/realms/<id>/index.js`, listed i
 | `name` | How the realm is named in the game, e.g. "The north". Shown in the end-of-reign dialog. |
 | `saveKey` | Its own save key. Never reuse another realm's. |
 | `startYear` | Year of the first spring. The vale starts in 1284, the north in 1309, the march in 1334. |
+| `reliefCost` | Optional. Silver for relief grain at a grain or granary hearing. Default 24 (the vale). |
+| `reliefLegitimacy` | Optional. Legitimacy that relief earns when no reeve backs the claimant. Default 4 (the vale). |
 | `opening` | The opening state: `silver` and `legitimacy` (used only when nothing was carried in), the first season's `weather`, the shire `selected` when the game opens, starting `tolls` by shire, and the opening `petitions` and `chronicle` entries. See the vale's for the shapes. |
 
 ### Shires
@@ -195,8 +197,10 @@ A few lines of copy still assume the vale. They only appear when the vale's own 
 
    | After 100 seasons | Vale | North | March |
    | --- | --- | --- | --- |
-   | Petitions ignored | 0 legitimacy (first zero in season 26) | 0 (first zero in season 22) | 0 (from season 15) |
-   | Relief and arbitration | 77 legitimacy | 56 | 39 |
+   | Petitions ignored | 0 legitimacy (first zero in season 26) | 0 (by season 40) | 0 (by season 20) |
+   | Relief and arbitration only | 77 legitimacy | deposed by season 60 | deposed by season 40 |
+
+   The standard seed starts each realm from its opening purse. In the campaign a realm starts from what the Crown carried out of the last one, often little silver. `npm run balance:campaign` plays the realms in order on carried terms for four rulers over 32 seeds (`SEEDS=` to change). With the current packs, the strongest scripted ruler is deposed in none of 32 vale reigns, about 5 of 32 in the north (2 if it builds waystations) and about 15 of 32 in the march.
 
    The scripts' strategies are vale-shaped (they buy relief and arbitrate; they don't build). A managed strategy for the realm's own problems, such as stockpiling before winter in the north or defending the outer shires in the march, is worth adding to `scripts/balance.js`.
 

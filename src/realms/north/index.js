@@ -119,13 +119,27 @@ function openPlea(state, tools, kind, shire, cause, title) {
   tools.addEntry(state, 'petition', title, cause, shire);
 }
 
+// A waystation at either end of the pass lets its crews keep the pass through a blizzard without a plea to court
+// (a winter shortage still brings one). One at Rimegate also has barns that keep the pass farms' seed and hay dry,
+// adding WAYSTATION_BARNS grain to each harvest outside winter. Rimegate grows about 60 grain a year against 80
+// needed, and the pass rarely limits what Tarnfoot can spare, so the barns are what make the work pay.
+export const WAYSTATION_BARNS = 3;
+const passSheltered = (state, tools) => PASS.some(id => tools.inService(tools.getShire(state, id), 'waystation'));
+
+function afterHarvest(state, tools) {
+  const gate = tools.getShire(state, 'rimegate');
+  if (state.turn % 4 === 3 || !tools.inService(gate, 'waystation')) return;
+  gate.grain += WAYSTATION_BARNS;
+  gate.report.harvest += WAYSTATION_BARNS;
+  gate.report.barns = WAYSTATION_BARNS;
+}
+
 function afterSeason(state, tools) {
   const gate = tools.getShire(state, 'rimegate');
-  const blizzard = state.weather === 'blizzard';
-  if (state.turn > (state.passEscortUntil ?? -1) && (blizzard || (state.turn % 4 === 3 && gate.report.shortage))) {
-    const sheltered = PASS.some(id => tools.inService(tools.getShire(state, id), 'waystation'));
-    const passReport = sheltered ? 'Our waystation crews can handle only three loads in these drifts.' : 'Snow has closed our only road down to Tarnfoot.';
-    const evidence = blizzard ? passReport : `We came up ${gate.report.shortage} grain short above the falls.`;
+  const closed = state.weather === 'blizzard' && !passSheltered(state, tools);
+  const pleads = closed || (state.turn % 4 === 3 && gate.report.shortage);
+  if (state.turn > (state.passEscortUntil ?? -1) && pleads) {
+    const evidence = closed ? 'Snow has closed our only road down to Tarnfoot.' : `We came up ${gate.report.shortage} grain short above the falls.`;
     const request = tools.choose(state.turn + gate.record.length, [
       'Pay the sled crews to keep a way through for us.',
       'Hire teams at both ends so the men from Tarnfoot can hand the loads on.',
@@ -163,6 +177,10 @@ function afterSeason(state, tools) {
 export default defineRealm({
   id: 'north', name: 'The north', saveKey: 'crown-and-shire-north-v1', startYear: 1309,
   seat: 'bellness',
+  // Grain is scarce, so relief costs more than in the vale (24), and northern households expect the Crown to see them
+  // through a hard year: relief earns 1 legitimacy here, not 4.
+  reliefCost: 26,
+  reliefLegitimacy: 1,
   opening: {
     silver: 126, legitimacy: 66, weather: 'thaw', selected: 'bellness', tolls: { tarnfoot: 2 },
     petitions: [
@@ -215,15 +233,15 @@ export default defineRealm({
   works: {
     drainage: { sites: [] },
     waystation: { name: 'Pass waystation', shortName: 'Waystation', icon: 'mountain',
-      cost: 24, duration: 2, upkeep: 1, sites: PASS,
-      description: 'Crews carry 3 loads through a blizzard and cut the extra pass penalty in snow or freeze to 1 load. At Rimegate, shelter saves up to 2 grain from the crop in snow or freeze.' },
+      cost: 24, duration: 2, upkeep: 0, sites: PASS,
+      description: 'Crews carry 3 loads through a blizzard and cut the extra pass penalty in snow or freeze to 1 load. A blizzard alone no longer brings Rimegate to court for sled teams. At Rimegate, barns add 3 grain to each harvest outside winter, and shelter saves up to 2 grain from the crop in snow or freeze.' },
     boathouse: { name: 'Thaw boathouse', shortName: 'Boathouse', icon: 'waves',
       cost: 26, duration: 2, upkeep: 1, sites: landings,
       description: 'Boats carry up to 4 loads on each lake crossing at this landing during thaw. Hired skiffs can carry the full road allowance.' },
     timber: { sites: ['larchbank'] }, court: { sites: ['bellness'] },
     fair: { sites: [] }, terraces: { sites: [] }, kiln: { sites: [] },
   },
-  rules: { routeCapacity, afterSeason },
+  rules: { routeCapacity, afterHarvest, afterSeason },
   petitions: { passEscort, lakePassage },
   weather: {
     mild: { name: 'Clear cold', factor: 1, icon: 'sun' },
@@ -238,8 +256,8 @@ export default defineRealm({
   },
   // Summer supplies just over half the annual crop. No winter harvest or damp rot: a full
   // store can carry a shire through winter, but the small pass crop still needs outside grain.
-  // On the balance seed, ignoring court costs the Crown in season 22. The opening purse
-  // covers relief and crews until taxes come in; that strategy closes season 100 at 56.
+  // Harder than the vale through dear relief (reliefCost, reliefLegitimacy above). Compare realms with
+  // npm run balance:campaign, which plays the whole campaign on carried terms.
   harvest: [0.55, 1.95, 1.15, 0],
   weatherBySeason: [
     ['thaw', 'snow', 'mild', 'thaw', 'snow'],
@@ -254,7 +272,7 @@ export default defineRealm({
     bellness: 'the harbour', birchfold: 'the barley slopes', sillwick: 'the fishing grounds',
   },
   traits: {
-    rimegate: ['The smallest harvest', 'One road down to Tarnfoot', 'A waystation shelters the crop and keeps the pass open in a blizzard'],
+    rimegate: ['The smallest harvest', 'One road down to Tarnfoot', 'A waystation adds 3 grain to each harvest outside winter and keeps the pass open in a blizzard'],
     tarnfoot: ['Mill at the foot of the pass', 'Joins the pass to the western shore road', 'Meltwater costs 3 grain in thaw', 'A waystation serves the pass and a boathouse serves the lake'],
     larchbank: ['Small fields beside the timber lots', 'Can build the royal timber yard and a thaw boathouse'],
     bellness: ['The richest shire in silver', 'Four lake crossings', 'Can build the royal courthouse', 'A boathouse serves all four crossings here'],

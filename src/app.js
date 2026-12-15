@@ -1205,10 +1205,12 @@ function gameViews() {
 }
 
 // How this realm's reign has ended, if it has (see reignEnding). A served term whose successor is not open yet, or
-// the last realm's, is carried on past its end once the player has read the report (state.extended).
+// the last realm's, is carried on past its end once the player has read the report (state.extended). If the
+// successor opens later (a new release), the report returns so the reign can move on.
 function currentEnding() {
   const ending = reignEnding(state);
-  return ending === 'served' && state.extended ? null : ending;
+  if (ending !== 'served' || !state.extended) return ending;
+  return campaign && succeed(campaign, reignReport('served')).moved ? ending : null;
 }
 
 function reignReport(ending) {
