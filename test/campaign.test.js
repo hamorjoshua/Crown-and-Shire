@@ -106,3 +106,21 @@ test('an unattended court stops the calendar before it loses legitimacy, so an i
   // A season that costs nothing closes as usual.
   assert.equal(unattendedLoss(state, { ...next, legitimacy: state.legitimacy }, -1), 0);
 });
+
+test('a closing report tells how each shire ended and names the hardest seasons', async () => {
+  const { closingFacts } = await import('../src/realm.js');
+  let state = newRealm(0);
+  for (let season = 0; season < 30 && state.deposed == null; season++) state = advanceSeason(state);
+  const report = closingReport(state, { ...gameStats(state), ...closingFacts(state) }, 'vale', reignEnding(state) ?? 'served');
+  assert.equal(state.annals.length, state.turn);
+  assert.deepEqual(report.begun, { ...gameStats(newRealm(0)), turn: 0 });
+  assert.equal(report.shires.length, vale.shires.length);
+  for (const shire of report.shires) assert.ok(Array.isArray(shire.built) && typeof shire.claimant === 'boolean' && shire.status);
+  // Untended, the realm has hard seasons; the worst come first and at most three are kept.
+  assert.ok(report.hardest.length > 0 && report.hardest.length <= 3);
+  const severity = s => s.shortage + 4 * Math.max(0, -s.change);
+  for (let i = 1; i < report.hardest.length; i++) assert.ok(severity(report.hardest[i - 1]) >= severity(report.hardest[i]));
+  assert.ok(report.low.legitimacy <= report.legitimacy);
+  // The report is plain data, as the campaign record stores it.
+  assert.deepEqual(JSON.parse(JSON.stringify(report)), report);
+});

@@ -1451,3 +1451,26 @@ body::before { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height
 .works-register .disclosure-button svg { order: 2; }
 .works-register .disclosure-body { padding: 2px 0 9px; }
 .watch-button:disabled { opacity: .5; cursor: default; }
+
+/* The closing chronicle: the end-of-reign dialog, wider than the away report and scrolling on its own. */
+.reign-dialog { width: min(560px, 100%); }
+.reign-span { margin: 0 0 var(--space-1); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: #826434; }
+.reign-dialog #away-details > p { margin: var(--space-3) 0 0; font-size: .92rem; line-height: 1.45; }
+.reign-dialog h3 { margin: var(--space-5) 0 var(--space-2); font: 520 1.02rem/1.25 var(--serif); border-bottom: 1px solid var(--hairline); padding-bottom: var(--space-1); }
+.reign-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; }
+.reign-figures div { border-left: 2px solid #c9b78c; padding-left: var(--space-2); }
+.reign-figures dt { font-size: .75rem; color: #6d5d42; }
+.reign-figures dd { margin: 0; font-variant-numeric: tabular-nums; }
+.reign-figures strong { font: 560 1.1rem/1.3 var(--serif); }
+.reign-before { font-size: .82rem; color: #6d5d42; }
+.away-dialog ul.reign-shires, .away-dialog ul.reign-seasons { list-style: none; padding: 0; margin: 0; }
+.reign-shire { display: flex; gap: var(--space-3); align-items: start; padding: var(--space-2) 0; }
+.reign-shire + .reign-shire, .reign-seasons li + li { border-top: 1px solid var(--hairline); }
+.reign-shire .shire-mark { flex: none; width: 28px; }
+.reign-shire p, .reign-seasons p { margin: 2px 0 0; font-size: .86rem; line-height: 1.4; }
+.reign-shire p:first-child { margin: 0; }
+.reign-status { font-size: .75rem; color: #6d5d42; }
+.reign-shire.is-claimant .muted { color: #8b3b2b; }
+.reign-seasons li { padding: var(--space-2) 0; font-size: .9rem; }
+.reign-seasons .muted { margin-left: var(--space-1); font-size: .8rem; }
+.reign-outcome { margin: var(--space-5) 0 0; padding-top: var(--space-3); border-top: 1px solid #c9b78c; font-size: .92rem; line-height: 1.45; }

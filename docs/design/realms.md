@@ -55,6 +55,18 @@ Silver and legitimacy, scaled so that neither a hoard nor a collapse decides the
 
 Everything else stays behind: shires, works, the chronicle, the reeves' memories.
 
+## The closing chronicle
+
+When a reign ends, served or deposed, the closing chronicle opens over the page. It shows:
+
+- the span of the reign and how it ended;
+- legitimacy, silver, households and grain, from where the reign began to where it ended;
+- each shire as it was left: households, grain, its state, the royal works built there, and whether its reeve kept faith or backs the rival claimant;
+- the three hardest seasons, ranked by grain shortfall plus four for each point of legitimacy lost, each with its weather and the season's headline;
+- what the Crown carries on, or that the realm begins again.
+
+The page reads the same closing report the campaign keeps in `campaign.closed` and `campaign.depositions`. So the campaign's ending can retell each realm from the record alone. The chronicle keeps only its latest 48 entries, so the simulation also writes a line per season to `state.annals`, and `newRealm` records where the reign began in `state.begun`. Both are read by `closingFacts` in `src/realm.js`. A save from before annals existed starts them when it loads, and a report kept without them shows only the totals.
+
 ## An unattended court
 
 Left untended at live speed, a realm's petitions go unheard and its legitimacy drains. On the standard seed the vale would close a season at zero in season 26, about 12 minutes at 1×; the north in season 22 and the march around season 15. In the worst untended season, legitimacy fell by as much as 26. In the background the calendar already stops (away work collects income but closes no seasons), so the risk is only a visible screen nobody is touching.
@@ -73,14 +85,6 @@ So the calendar holds itself. When nobody has done anything since a season began
 
 ## Open questions
 
-- **The closing chronicle.** The end-of-reign dialog is placeholder copy. It should become a closing page in the manner of Counterintel's closing report:
-  - how each shire ended;
-  - the works built;
-  - the hardest seasons;
-  - the reeves' standing;
-  - what the Crown carried on.
-
-  The data is in the realm's save when the dialog opens, and the report should be kept in `campaign.closed`.
 - **The end of the campaign.** What the player sees after the march's term.
 - **Balance.** Each later realm is much harder than the vale. The north makes relief dear: 26 silver instead of 24, and it earns 1 legitimacy instead of 4. The march charges 28 for relief, also earning 1. In the north a pass waystation pays for itself: it needs no upkeep, spares the court a sled-team plea in a blizzard, and its barns add 3 grain to each Rimegate harvest outside winter. The march's raids grow 0.5% likelier each year, up to 10% more, and a raid on an outer shire without a palisade costs 1 legitimacy. `npm run balance:campaign` plays the campaign in order on carried terms. Across 32 seeds the strongest scripted ruler is deposed in none of the vale's reigns, about a sixth of the north's and nearly half of the march's. Playtesting should confirm the north and march are hard but fair.
 - **The march's war.** Whether raids should escalate or an outer shire can be lost permanently remains open for playtesting.
