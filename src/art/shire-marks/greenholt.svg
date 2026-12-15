@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9;stroke-width:1">
-  <path fill="#38553b" d="M1 1H23V26L12 22.5 1 26Z"/>
-  <g transform="translate(4.5 4.4) scale(.9375)" fill="currentColor">
-    <path d="M2 6.4Q2 2.6 7 2L7.1 0H9L9 2Q14 2.6 14 6.4ZM3 7.8H13Q13 14 8 16Q3 14 3 7.8Z"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" style="color:#fff4d9;stroke-width:1"> <path fill="#38553b" d="M1 1H23V26L12 22.5 1 26Z"/> <g transform="translate(4.5 4.4) scale(.9375)" fill="currentColor"> <path d="M2 6.4Q2 2.6 7 2L7.1 0H9L9 2Q14 2.6 14 6.4ZM3 7.8H13Q13 14 8 16Q3 14 3 7.8Z"/> </g> </svg>
